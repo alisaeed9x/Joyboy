@@ -1,552 +1,4 @@
-L']
-
-======================================================================
-[INFO][2026-12-30 23:14:28,495 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1231.7s
-[INFO] 4 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
-                - props.Logic.test_home_and_back_keeps_screen
-                - props.Logic.test_open_video
-                - props.Logic.test_rotation_keeps_screen
- - test_open_video (props.Logic.test_open_video) ... ok
-[INFO][2026-12-30 23:14:34,113 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1237.4s
-[INFO] 0 Checkable property.
-[INFO][2026-12-30 23:14:34,405 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1237.7s
-[INFO][2026-12-30 23:14:34,405 keaUtils:485 pid:4817] Sending monkeyEvent (104)
-[INFO] 0 Checkable property.
-[INFO][2026-12-30 23:14:36,256 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1239.5s
-[INFO][2026-12-30 23:14:36,256 keaUtils:485 pid:4817] Sending monkeyEvent (105)
-[INFO] 3 Checkable properties:
-                - props.Logic.test_back_leaves_player
-                - props.Logic.test_home_pauses_or_pip
-                - props.Logic.test_next_changes_video
- - test_home_pauses_or_pip (props.Logic.test_home_pauses_or_pip) ... ok
-[INFO][2026-12-30 23:14:47,258 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1250.5s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.']
-
-======================================================================
-[INFO][2026-12-30 23:14:50,367 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1253.6s
-[INFO] 4 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
-                - props.Logic.test_home_and_back_keeps_screen
-                - props.Logic.test_open_video
-                - props.Logic.test_rotation_keeps_screen
- - test_open_video (props.Logic.test_open_video) ... ok
-[INFO][2026-12-30 23:14:56,842 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1260.1s
-[INFO] 0 Checkable property.
-[INFO][2026-12-30 23:14:57,221 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1260.5s
-[INFO][2026-12-30 23:14:57,221 keaUtils:485 pid:4817] Sending monkeyEvent (106)
-[INFO] 3 Checkable properties:
-                - props.Logic.test_back_leaves_player
-                - props.Logic.test_home_pauses_or_pip
-                - props.Logic.test_next_changes_video
- - test_home_pauses_or_pip (props.Logic.test_home_pauses_or_pip) ... FAIL
-
-======================================================================
-FAIL: test_home_pauses_or_pip (props.Logic.test_home_pauses_or_pip)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 75, in test_home_pauses_or_pip
-    assert pip or not playing, "الفيديو فضل شغال في الخلفية من غير نافذة صغيرة"
-           ^^^^^^^^^^^^^^^^^^
-AssertionError: الفيديو فضل شغال في الخلفية من غير نافذة صغيرة
-
-======================================================================
-[INFO][2026-12-30 23:15:07,560 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1270.8s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:08,159 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1271.4s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:08,711 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1272.0s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:09,262 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1272.5s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:09,871 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1273.1s
-[INFO] 4 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
-                - props.Logic.test_home_and_back_keeps_screen
-                - props.Logic.test_open_video
-                - props.Logic.test_rotation_keeps_screen
- - test_rotation_keeps_screen (props.Logic.test_rotation_keeps_screen) ... ok
-[INFO][2026-12-30 23:15:15,126 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1278.4s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:15,645 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1278.9s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:16,201 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1279.4s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:16,774 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1280.0s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:17,308 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1280.6s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:17,823 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1281.1s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:18,401 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1281.6s
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-[INFO] 3 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
-                - props.Logic.test_home_and_back_keeps_screen
-                - props.Logic.test_rotation_keeps_screen
- - test_rotation_keeps_screen (props.Logic.test_rotation_keeps_screen) ... ok
-[INFO][2026-12-30 23:15:23,573 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1286.8s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:24,143 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1287.4s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:24,652 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1287.9s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:25,192 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1288.4s
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-[INFO] 3 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
-                - props.Logic.test_home_and_back_keeps_screen
-                - props.Logic.test_rotation_keeps_screen
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:25,709 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1289.0s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:26,281 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1289.5s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
-
-======================================================================
-[INFO][2026-12-30 23:15:26,837 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1290.1s
-[INFO] 4 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
-                - props.Logic.test_home_and_back_keeps_screen
-                - props.Logic.test_open_video
-                - props.Logic.test_rotation_keeps_screen
- - test_open_video (props.Logic.test_open_video) ... ok
-[INFO][2026-12-30 23:15:32,278 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1295.5s
-[INFO] 0 Checkable property.
-[INFO][2026-12-30 23:15:32,575 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1295.8s
-[INFO][2026-12-30 23:15:32,575 keaUtils:485 pid:4817] Sending monkeyEvent (107)
-[INFO] 0 Checkable property.
-[INFO][2026-12-30 23:15:34,995 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1298.2s
-[INFO][2026-12-30 23:15:34,995 keaUtils:485 pid:4817] Sending monkeyEvent (108)
-props.Logic.test_home_pauses_or_pip will not execute due to probability (@prob). Skip.
-props.Logic.test_next_changes_video will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_back_leaves_player
- - test_back_leaves_player (props.Logic.test_back_leaves_player) ... FAIL
-
-======================================================================
-FAIL: test_back_leaves_player (props.Logic.test_back_leaves_player)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 82, in test_back_leaves_player
-    assert False, "زرار الرجوع ٤ مرات ومابيخرجش من المشغّل"
-           ^^^^^
-AssertionError: زرار الرجوع ٤ مرات ومابيخرجش من المشغّل
-
-======================================================================
-[INFO][2026-12-30 23:15:51,894 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1315.1s
-[INFO] 3 Checkable properties:
-                - props.Logic.test_back_leaves_player
-                - props.Logic.test_home_pauses_or_pip
-                - props.Logic.test_next_changes_video
- - test_back_leaves_player (props.Logic.test_back_leaves_player) ... FAIL
-
-======================================================================
-FAIL: test_back_leaves_player (props.Logic.test_back_leaves_player)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 82, in test_back_leaves_player
-    assert False, "زرار الرجوع ٤ مرات ومابيخرجش من المشغّل"
-           ^^^^^
-AssertionError: زرار الرجوع ٤ مرات ومابيخرجش من المشغّل
-
-======================================================================
-[INFO][2026-12-30 23:16:05,675 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1328.9s
-props.Logic.test_home_pauses_or_pip will not execute due to probability (@prob). Skip.
-props.Logic.test_next_changes_video will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_back_leaves_player
- - test_back_leaves_player (props.Logic.test_back_leaves_player) ... FAIL
-
-======================================================================
-FAIL: test_back_leaves_player (props.Logic.test_back_leaves_player)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 82, in test_back_leaves_player
-    assert False, "زرار الرجوع ٤ مرات ومابيخرجش من المشغّل"
-           ^^^^^
-AssertionError: زرار الرجوع ٤ مرات ومابيخرجش من المشغّل
-
-======================================================================
-[INFO][2026-12-30 23:16:18,002 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1341.2s
-props.Logic.test_home_pauses_or_pip will not execute due to probability (@prob). Skip.
-props.Logic.test_next_changes_video will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_back_leaves_player
- - test_back_leaves_player (props.Logic.test_back_leaves_player) ... FAIL
-
-======================================================================
-FAIL: test_back_leaves_player (props.Logic.test_back_leaves_player)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 82, in test_back_leaves_player
-    assert False, "زرار الرجوع ٤ مرات ومابيخرجش من المشغّل"
-           ^^^^^
-AssertionError: زرار الرجوع ٤ مرات ومابيخرجش من المشغّل
-
-======================================================================
-[INFO][2026-12-30 23:16:28,611 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1351.9s
-[INFO] 3 Checkable properties:
-                - props.Logic.test_back_leaves_player
-                - props.Logic.test_home_pauses_or_pip
-                - props.Logic.test_next_changes_video
- - test_home_pauses_or_pip (props.Logic.test_home_pauses_or_pip) ... FAIL
-
-======================================================================
-FAIL: test_home_pauses_or_pip (props.Logic.test_home_pauses_or_pip)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 75, in test_home_pauses_or_pip
-    assert pip or not playing, "الفيديو فضل شغال في الخلفية من غير نافذة صغيرة"
-           ^^^^^^^^^^^^^^^^^^
-AssertionError: الفيديو فضل شغال في الخلفية من غير نافذة صغيرة
-
-======================================================================
-[INFO][2026-12-30 23:16:38,343 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1361.6s
-[INFO] 0 Checkable property.
-[INFO][2026-12-30 23:16:38,747 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1362.0s
-[INFO][2026-12-30 23:16:38,747 keaUtils:485 pid:4817] Sending monkeyEvent (109)
-[INFO] 0 Checkable property.
-[INFO][2026-12-30 23:16:39,686 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1362.9s
-[INFO][2026-12-30 23:16:39,686 keaUtils:485 pid:4817] Sending monkeyEvent (110)
-[INFO] 0 Checkable property.
-[INFO][2026-12-30 23:16:41,195 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1364.4s
-[INFO][2026-12-30 23:16:41,195 keaUtils:485 pid:4817] Sending monkeyEvent (111)
-[INFO] 0 Checkable property.
-[INFO][2026-12-30 23:16:43,729 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1367.0s
-[INFO][2026-12-30 23:16:43,729 keaUtils:485 pid:4817] Sending monkeyEvent (112)
-[INFO] 0 Checkable property.
-[INFO][2026-12-30 23:16:44,416 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1367.7s
-[INFO][2026-12-30 23:16:44,416 keaUtils:485 pid:4817] Sending monkeyEvent (113)
-[INFO] 0 Checkable property.
-[INFO][2026-12-30 23:16:47,644 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1370.9s
-[INFO][2026-12-30 23:16:47,644 keaUtils:485 pid:4817] Sending monkeyEvent (114)
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-[INFO] 3 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
-                - props.Logic.test_home_and_back_keeps_screen
-                - props.Logic.test_rotation_keeps_screen
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.']
-
-======================================================================
-[INFO][2026-12-30 23:16:51,351 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1374.6s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.']
-
-======================================================================
-[INFO][2026-12-30 23:16:52,883 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1376.1s
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-[INFO] 3 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
-                - props.Logic.test_home_and_back_keeps_screen
-                - props.Logic.test_rotation_keeps_screen
- - test_rotation_keeps_screen (props.Logic.test_rotation_keeps_screen) ... ok
-[INFO][2026-12-30 23:17:00,187 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1383.4s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
-props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
-[INFO] 1 Checkable properties:
-                - props.Logic.test_arabic_has_no_english_sentences
- - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
-
-======================================================================
-FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
-    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
-           ^^^^^^^
-AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.']
-
-======================================================================
-[INFO][2026-12-30 23:17:02,455 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1385.7s
-props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
-props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+xecute due to probability (@prob). Skip.
 props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
 [INFO] 1 Checkable properties:
                 - props.Logic.test_arabic_has_no_english_sentences
@@ -879,4 +331,554 @@ AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal
                 - props.Logic.test_home_and_back_keeps_screen
                 - props.Logic.test_open_video
                 - props.Logic.test_rotation_keeps_screen
- - test_open_video (props.Logic.test_open_video) ... 
+ - test_open_video (props.Logic.test_open_video) ... ok
+[INFO][2026-12-30 23:18:03,871 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1447.1s
+[INFO] 0 Checkable property.
+[INFO][2026-12-30 23:18:04,262 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1447.5s
+[INFO][2026-12-30 23:18:04,262 keaUtils:485 pid:4817] Sending monkeyEvent (118)
+[INFO] 0 Checkable property.
+[INFO][2026-12-30 23:18:05,766 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1449.0s
+[INFO][2026-12-30 23:18:05,766 keaUtils:485 pid:4817] Sending monkeyEvent (119)
+[INFO] 3 Checkable properties:
+                - props.Logic.test_back_leaves_player
+                - props.Logic.test_home_pauses_or_pip
+                - props.Logic.test_next_changes_video
+ - test_home_pauses_or_pip (props.Logic.test_home_pauses_or_pip) ... ok
+[INFO][2026-12-30 23:18:16,244 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1459.5s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:18:18,592 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1461.8s
+[INFO] 4 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+                - props.Logic.test_home_and_back_keeps_screen
+                - props.Logic.test_open_video
+                - props.Logic.test_rotation_keeps_screen
+ - test_open_video (props.Logic.test_open_video) ... ok
+[INFO][2026-12-30 23:18:24,184 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1467.4s
+[INFO] 0 Checkable property.
+[INFO][2026-12-30 23:18:24,715 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1468.0s
+[INFO][2026-12-30 23:18:24,715 keaUtils:485 pid:4817] Sending monkeyEvent (120)
+[INFO] 0 Checkable property.
+[INFO][2026-12-30 23:18:27,198 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1470.4s
+[INFO][2026-12-30 23:18:27,198 keaUtils:485 pid:4817] Sending monkeyEvent (121)
+[INFO] 3 Checkable properties:
+                - props.Logic.test_back_leaves_player
+                - props.Logic.test_home_pauses_or_pip
+                - props.Logic.test_next_changes_video
+ - test_back_leaves_player (props.Logic.test_back_leaves_player) ... FAIL
+
+======================================================================
+FAIL: test_back_leaves_player (props.Logic.test_back_leaves_player)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 82, in test_back_leaves_player
+    assert False, "زرار الرجوع ٤ مرات ومابيخرجش من المشغّل"
+           ^^^^^
+AssertionError: زرار الرجوع ٤ مرات ومابيخرجش من المشغّل
+
+======================================================================
+[INFO][2026-12-30 23:18:41,288 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1484.5s
+[INFO] 3 Checkable properties:
+                - props.Logic.test_back_leaves_player
+                - props.Logic.test_home_pauses_or_pip
+                - props.Logic.test_next_changes_video
+ - test_back_leaves_player (props.Logic.test_back_leaves_player) ... FAIL
+
+======================================================================
+FAIL: test_back_leaves_player (props.Logic.test_back_leaves_player)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 82, in test_back_leaves_player
+    assert False, "زرار الرجوع ٤ مرات ومابيخرجش من المشغّل"
+           ^^^^^
+AssertionError: زرار الرجوع ٤ مرات ومابيخرجش من المشغّل
+
+======================================================================
+[INFO][2026-12-30 23:18:55,088 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1498.3s
+[INFO] 3 Checkable properties:
+                - props.Logic.test_back_leaves_player
+                - props.Logic.test_home_pauses_or_pip
+                - props.Logic.test_next_changes_video
+ - test_home_pauses_or_pip (props.Logic.test_home_pauses_or_pip) ... ok
+[INFO][2026-12-30 23:19:02,937 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1506.2s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.']
+
+======================================================================
+[INFO][2026-12-30 23:19:06,050 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1509.3s
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+[INFO] 3 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+                - props.Logic.test_home_and_back_keeps_screen
+                - props.Logic.test_rotation_keeps_screen
+ - test_home_and_back_keeps_screen (props.Logic.test_home_and_back_keeps_screen) ... FAIL
+
+======================================================================
+FAIL: test_home_and_back_keeps_screen (props.Logic.test_home_and_back_keeps_screen)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 49, in test_home_and_back_keeps_screen
+    assert len(lost) <= len(before) * 0.4, f"رجعت للبرنامج على شاشة تانية، اختفى: {sorted(lost)[:12]}"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: رجعت للبرنامج على شاشة تانية، اختفى: ['&#127760;', '&#127769; ترجم في الخلفية', '&#127902;', '&#127925;', '&#128065; المُشاهَد: ظاهر', '&#128250;', '&#128266; صوت بس', '&#128344;', '3:22', '3:58', 'Dany Ome', 'Sazón']
+
+======================================================================
+[INFO][2026-12-30 23:19:14,718 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1518.0s
+[INFO] 0 Checkable property.
+[INFO][2026-12-30 23:19:15,025 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1518.3s
+[INFO][2026-12-30 23:19:15,025 keaUtils:485 pid:4817] Sending monkeyEvent (122)
+[INFO] 0 Checkable property.
+[INFO][2026-12-30 23:19:16,977 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1520.2s
+[INFO][2026-12-30 23:19:16,977 keaUtils:485 pid:4817] Sending monkeyEvent (123)
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:20,666 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1523.9s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:21,193 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1524.4s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:21,744 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1525.0s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:22,308 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1525.6s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:22,825 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1526.1s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:23,336 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1526.6s
+[INFO] 4 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+                - props.Logic.test_home_and_back_keeps_screen
+                - props.Logic.test_open_video
+                - props.Logic.test_rotation_keeps_screen
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:23,890 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1527.1s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:24,413 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1527.7s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:24,958 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1528.2s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:25,450 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1528.7s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:25,983 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1529.2s
+[INFO] 4 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+                - props.Logic.test_home_and_back_keeps_screen
+                - props.Logic.test_open_video
+                - props.Logic.test_rotation_keeps_screen
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.', 'Search Google or type URL', 'Pin the sites you visit most. Tap here to add one', 'Search Google or type URL']
+
+======================================================================
+[INFO][2026-12-30 23:19:26,522 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1529.8s
+[INFO] 4 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+                - props.Logic.test_home_and_back_keeps_screen
+                - props.Logic.test_open_video
+                - props.Logic.test_rotation_keeps_screen
+ - test_rotation_keeps_screen (props.Logic.test_rotation_keeps_screen) ... ok
+[INFO][2026-12-30 23:19:31,648 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1534.9s
+[INFO] 4 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+                - props.Logic.test_home_and_back_keeps_screen
+                - props.Logic.test_open_video
+                - props.Logic.test_rotation_keeps_screen
+ - test_rotation_keeps_screen (props.Logic.test_rotation_keeps_screen) ... ok
+[INFO][2026-12-30 23:19:36,810 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1540.1s
+[INFO] 4 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+                - props.Logic.test_home_and_back_keeps_screen
+                - props.Logic.test_open_video
+                - props.Logic.test_rotation_keeps_screen
+ - test_open_video (props.Logic.test_open_video) ... ok
+[INFO][2026-12-30 23:19:42,307 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1545.6s
+[INFO] 0 Checkable property.
+[INFO][2026-12-30 23:19:42,611 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1545.9s
+[INFO][2026-12-30 23:19:42,611 keaUtils:485 pid:4817] Sending monkeyEvent (124)
+[INFO] 3 Checkable properties:
+                - props.Logic.test_back_leaves_player
+                - props.Logic.test_home_pauses_or_pip
+                - props.Logic.test_next_changes_video
+ - test_home_pauses_or_pip (props.Logic.test_home_pauses_or_pip) ... ok
+[INFO][2026-12-30 23:19:58,166 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1561.4s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone three bars.']
+
+======================================================================
+[INFO][2026-12-30 23:20:03,562 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1566.8s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.']
+
+======================================================================
+[INFO][2026-12-30 23:20:07,680 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1570.9s
+props.Logic.test_home_and_back_keeps_screen will not execute due to probability (@prob). Skip.
+props.Logic.test_open_video will not execute due to probability (@prob). Skip.
+props.Logic.test_rotation_keeps_screen will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+ - test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences) ... FAIL
+
+======================================================================
+FAIL: test_arabic_has_no_english_sentences (props.Logic.test_arabic_has_no_english_sentences)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 54, in test_arabic_has_no_english_sentences
+    assert not bad, f"كلام إنجليزي والتطبيق عربي: {bad[:8]}"
+           ^^^^^^^
+AssertionError: كلام إنجليزي والتطبيق عربي: ['Wifi signal full.', 'Phone signal full.']
+
+======================================================================
+[INFO][2026-12-30 23:20:11,626 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1574.9s
+[INFO] 4 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+                - props.Logic.test_home_and_back_keeps_screen
+                - props.Logic.test_open_video
+                - props.Logic.test_rotation_keeps_screen
+ - test_home_and_back_keeps_screen (props.Logic.test_home_and_back_keeps_screen) ... FAIL
+
+======================================================================
+FAIL: test_home_and_back_keeps_screen (props.Logic.test_home_and_back_keeps_screen)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 49, in test_home_and_back_keeps_screen
+    assert len(lost) <= len(before) * 0.4, f"رجعت للبرنامج على شاشة تانية، اختفى: {sorted(lost)[:12]}"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: رجعت للبرنامج على شاشة تانية، اختفى: ['&#128065; المُشاهَد: ظاهر', '3:22', '3:58', 'Dany Ome', 'Sazón', 'Tony Aguirre', 'Tony Aguirre Ft. Melany Murillo - Exagerado Amor [En Vivo]', 'أخبار', 'ألعاب', 'أنا', 'إعدادات يوتيوب', 'الاشتراكات']
+
+======================================================================
+[INFO][2026-12-30 23:20:19,678 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1582.9s
+[INFO] 4 Checkable properties:
+                - props.Logic.test_arabic_has_no_english_sentences
+                - props.Logic.test_home_and_back_keeps_screen
+                - props.Logic.test_open_video
+                - props.Logic.test_rotation_keeps_screen
+ - test_open_video (props.Logic.test_open_video) ... ok
+[INFO][2026-12-30 23:20:25,314 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1588.6s
+[INFO] 0 Checkable property.
+[INFO][2026-12-30 23:20:25,743 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1589.0s
+[INFO][2026-12-30 23:20:25,743 keaUtils:485 pid:4817] Sending monkeyEvent (125)
+[INFO][2026-12-30 23:20:28,012 resultSyncer:61 pid:4817] Syncing data: pulling from /storage/emulated/0/.kea2/output_2026123022_5349759458 to /tmp/kea/output/res_2026123022_5349759458/output_2026123022_5349759458
+[INFO] 0 Checkable property.
+[INFO][2026-12-30 23:20:28,249 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1591.5s
+[INFO][2026-12-30 23:20:28,250 keaUtils:485 pid:4817] Sending monkeyEvent (126)
+[INFO][2026-12-30 23:20:28,543 resultSyncer:64 pid:4817] Cleaning up pulled screenshots from device directory: /storage/emulated/0/.kea2/output_2026123022_5349759458
+props.Logic.test_home_pauses_or_pip will not execute due to probability (@prob). Skip.
+props.Logic.test_next_changes_video will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_back_leaves_player
+ - test_back_leaves_player (props.Logic.test_back_leaves_player) ... FAIL
+
+======================================================================
+FAIL: test_back_leaves_player (props.Logic.test_back_leaves_player)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 82, in test_back_leaves_player
+    assert False, "زرار الرجوع ٤ مرات ومابيخرجش من المشغّل"
+           ^^^^^
+AssertionError: زرار الرجوع ٤ مرات ومابيخرجش من المشغّل
+
+======================================================================
+[INFO][2026-12-30 23:20:43,898 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1607.1s
+[INFO] 3 Checkable properties:
+                - props.Logic.test_back_leaves_player
+                - props.Logic.test_home_pauses_or_pip
+                - props.Logic.test_next_changes_video
+ - test_next_changes_video (props.Logic.test_next_changes_video) ... ok
+[INFO][2026-12-30 23:20:52,496 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1615.7s
+[INFO] 3 Checkable properties:
+                - props.Logic.test_back_leaves_player
+                - props.Logic.test_home_pauses_or_pip
+                - props.Logic.test_next_changes_video
+ - test_back_leaves_player (props.Logic.test_back_leaves_player) ... FAIL
+
+======================================================================
+FAIL: test_back_leaves_player (props.Logic.test_back_leaves_player)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 82, in test_back_leaves_player
+    assert False, "زرار الرجوع ٤ مرات ومابيخرجش من المشغّل"
+           ^^^^^
+AssertionError: زرار الرجوع ٤ مرات ومابيخرجش من المشغّل
+
+======================================================================
+[INFO][2026-12-30 23:21:05,083 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1628.3s
+[INFO] 3 Checkable properties:
+                - props.Logic.test_back_leaves_player
+                - props.Logic.test_home_pauses_or_pip
+                - props.Logic.test_next_changes_video
+ - test_next_changes_video (props.Logic.test_next_changes_video) ... ok
+[INFO][2026-12-30 23:21:13,330 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1636.6s
+[INFO] 3 Checkable properties:
+                - props.Logic.test_back_leaves_player
+                - props.Logic.test_home_pauses_or_pip
+                - props.Logic.test_next_changes_video
+ - test_back_leaves_player (props.Logic.test_back_leaves_player) ... FAIL
+
+======================================================================
+FAIL: test_back_leaves_player (props.Logic.test_back_leaves_player)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 82, in test_back_leaves_player
+    assert False, "زرار الرجوع ٤ مرات ومابيخرجش من المشغّل"
+           ^^^^^
+AssertionError: زرار الرجوع ٤ مرات ومابيخرجش من المشغّل
+
+======================================================================
+[INFO][2026-12-30 23:21:27,691 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1650.9s
+[INFO] 3 Checkable properties:
+                - props.Logic.test_back_leaves_player
+                - props.Logic.test_home_pauses_or_pip
+                - props.Logic.test_next_changes_video
+ - test_next_changes_video (props.Logic.test_next_changes_video) ... ok
+[INFO][2026-12-30 23:21:35,572 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1658.8s
+props.Logic.test_home_pauses_or_pip will not execute due to probability (@prob). Skip.
+props.Logic.test_next_changes_video will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_back_leaves_player
+ - test_back_leaves_player (props.Logic.test_back_leaves_player) ... FAIL
+
+======================================================================
+FAIL: test_back_leaves_player (props.Logic.test_back_leaves_player)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kea/props.py", line 82, in test_back_leaves_player
+    assert False, "زرار الرجوع ٤ مرات ومابيخرجش من المشغّل"
+           ^^^^^
+AssertionError: زرار الرجوع ٤ مرات ومابيخرجش من المشغّل
+
+======================================================================
+[INFO][2026-12-30 23:21:49,537 keaUtils:458 pid:4817] [Property based testing] [New Iteration] Elapsed: 1672.8s
+props.Logic.test_home_pauses_or_pip will not execute due to probability (@prob). Skip.
+props.Logic.test_next_changes_video will not execute due to probability (@prob). Skip.
+[INFO] 1 Checkable properties:
+                - props.Logic.test_back_leaves_player
+ - test_back_leaves_player (props.Logic.test_back_leaves_player) ... 
