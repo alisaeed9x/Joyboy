@@ -11,3 +11,13 @@
 <details><summary>التفاصيل التقنية</summary>
 Main.kt showTabFn: ensureMusic قبل حساب prevView/target، وvis مايتخطاش prevView لو التبويب نفسه.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2347.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2346-run765` (للرجوع: Actions ← Rollback)
