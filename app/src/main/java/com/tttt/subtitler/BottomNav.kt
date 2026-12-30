@@ -126,8 +126,8 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         if (!tvDev && !lite) ctl.add(MoreItem("📱", "الريموت", false) { try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); loggedPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } })
         if (!tvDev) ctl.add(MoreItem("📡", "ريموت IR", false) { try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } })
         if (!tvDev) ctl.add(MoreItem("📺", "وضع TV", PlayTarget.enabled(), {
-            val labels = arrayOf(TvModeFab.alwaysLabel())
-            GAlert(act).setTitle("📺 التلفزيون").setItems(labels) { _, _ -> TvModeFab.toggleAlways(act) }.setNegativeButton("إغلاق", null).show()
+            val labels = arrayOf(TvModeFab.alwaysLabel(), TvNotif.label(), "📶  بيانات الهوت سبوت للتلفزيون")
+            GAlert(act).setTitle("📺 التلفزيون").setItems(labels) { _, w -> when (w) { 0 -> TvModeFab.toggleAlways(act); 1 -> TvNotif.toggle(act); else -> HotspotLink.ask(act) { Notice.show(act, "📶 اتحفظ", 2000L) } } }.setNegativeButton("إغلاق", null).show()
         }) { TvModeFab.toggle(act) })
         val sys = ArrayList<MoreItem>()
         if (!tvDev) sys.add(MoreItem("▶", "المشغّل: " + PlayerRegistry.chosen().nameAr, false) {

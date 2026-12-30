@@ -271,6 +271,7 @@ class TvActivity : Activity() {
         IconPacks.onChange(iconPackRepaint)   // (v598 م3) تبديل/تحميل باك الأيقونات ← إعادة رسم
         DeviceUi.applyOrientation(this)   // (v494) وضع التلفزيون على موبايل = لاندسكيب تلقائي
         th = Themes.byId(Cfg.str("theme", "mx")); ui = Ui(this, th)
+        HotspotLink.watch(this)   // (v2346) يلقط هوت سبوت الموبايل لو مفيش شبكة
         TvLink.start(this)   // (v518) ريموت الموبايل (بيفضل متزامن: بيسجّل تتبّع الـactivity قبل أول onResume)
         // (v834) الباقي بعد أول رسمة وفي خيط خلفي: TypeServer · TvWatchNext · FtPeers (قراءة سجل النقل + مفتاح EC أول مرة) كانوا بيعطّلوا فتح الرئيسية
         val actBoot = this
