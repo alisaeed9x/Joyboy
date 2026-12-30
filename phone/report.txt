@@ -1,19 +1,23 @@
-[18s] STEP | فتح فيديو :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[29s] STEP | pause :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[34s] STEP | play :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[38s] STEP | seek right :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[43s] STEP | next بعد تقديم على طول :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[47s] STEP | next مرتين بسرعة :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[51s] STEP | prev :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[55s] STEP | home :: fg=com.google.android.apps.nexuslauncher :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[60s] STEP | رجوع :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[66s] STEP | لف الشاشة :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[72s] STEP | لف رجوع :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[81s] STEP | قفل وفتح :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[83s] STEP | إظهار الأزرار :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[108s] STEP | زرار «➕ إضافة ترجمة (من الموبايل) وترجمتها» :: fg=com.tttt.joyboy :: state=PlaybackState {state=PLAYING(3), position=10696 description=jb_a, null, null state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
-[117s] SHEET | «➕ إضافة ترجمة (من الموبايل) وترجمتها» -> Got it
-[128s] SCREEN | s01 الرئيسية :: 📋 · ⚙️ · 🕒 الأحدث · 📁 فولدرات · ⋯ المزيد · 🧩 شبكة · 🔍 ابحث باسم الفيديو · 🗑 مسح السجل · 📂 jb_a.mp4 2 د · 1 MB 📂 · 📁 Movies NEW 3 ⋮ ‹ · ⋮ · ▶ · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
-[179s] DEAD | الرئيسية > «📁 فولدرات» [1932, 242, 2150, 332]
-[194s] DEAD | الرئيسية > «⋯ المزيد» [1729, 242, 1918, 332]
-[223s] DEAD | الرئيسية > «🔍 ابحث باسم الفيديو» [159, 352, 2369, 444]
+[8s] SETUP | مفيش ميديا jb_a.mp4
+[22s] SCREEN | s01 الرئيسية :: 📋 · ⚙️ · 🕒 الأحدث · 📁 فولدرات · ⋯ المزيد · 🧩 شبكة · 🔍 ابحث باسم الفيديو · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
+[143s] DEAD | الرئيسية > «🎞 فيديو» [926, 2175, 1054, 2322]
+[269s] SCREEN | s02 📋 :: Back · Search · More actions · Queue 0 · Library 0 · Open library · Download from clipboard · View · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
+[523s] DEAD | 📋 > «⬇ التحميل» [284, 2174, 413, 2321]
+[565s] SCREEN | s03 ⚙️ :: ✕ · ابحث عن أي إعداد… (مثلًا: مشغل · صوت · بطارية) · 🎬 المشغّلات ‹ · 🗣 الترجمة ‹ · 🔑 المفاتيح ‹ · 🧠 المحركات ‹ · ▶ يوتيوب ‹ · 🎬 المشغّل ‹ · 🔤 شكل الترجمة ‹ · 🎵 الموسيقى ‹ · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
+[753s] LOST | 🕒 الأحدث
+[762s] LOST | 📁 فولدرات
+[775s] SCREEN | s04 ⋯ المزيد :: ⭐ المفضلة · 🆕 غير مُشاهَد · ▶ قيد المشاهدة · 🌟 المقيّمة عاليًا · 🕘 آخر المشغّل · 🔗 تشغيل من رابط · 📂 فتح من الملفات · 📊 إحصائيات المكتبة · 🧹 فيديوهات مكررة · 📈 إحصائيات المشاهدة · 🎲 شغّل عشوائي
+[896s] LEFT | ⋯ المزيد > «📂 فتح من الملفات» [287, 1082, 1044, 1191] -> com.android.intentresolver
+[923s] LOST | 🧩 شبكة
+[931s] LOST | 🔍 ابحث باسم الفيديو
+[939s] LOST | 🎵 الموسيقى
+[947s] LOST | ▶ يوتيوب
+[955s] LOST | 🌐 المتصفح
+[963s] LOST | 🕘 السجل
+[971s] LOST | ⬇ التحميل
+[979s] LOST | 📺 تلفزيون
+[987s] LOST | ⋯ المزيد
+[995s] LOST | 📋 > Back
+[1003s] LOST | 📋 > Search
+[1011s] LOST | 📋 > More actions
+[1019s] LOST | 📋 > Library 0
