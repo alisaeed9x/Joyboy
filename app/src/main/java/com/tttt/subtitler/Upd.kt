@@ -190,6 +190,27 @@ object Upd {
     private fun verName(c: Context): String = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "" } catch (_: Throwable) { "" }
 
 
+    /** (v2341) كل ملف تحديث مخزّن على الجهاز (جوه البرنامج أو في التنزيلات) بحجمه، ويتمسح لوحده */
+    class Stored(val label: String, val bytes: Long, val delete: () -> Unit)
+
+    fun stored(c: Context): List<Stored> {
+        val out = ArrayList<Stored>()
+        try {
+            for (f in dir(c).listFiles() ?: emptyArray()) {
+                if (!f.isFile || !f.name.startsWith("app-")) continue
+                val v = c.packageManager.getPackageArchiveInfo(f.path, 0)?.versionName
+                out.add(Stored(if (v != null) "v" + v.replace(".", "") else "ملف ناقص", f.length()) { f.delete() })
+            }
+            val dm = com.jhaiian.clint.downloads.ClintDownloadManager
+            for (it in dm.downloadsFlow.value) {
+                if (!it.filename.startsWith("JoyboyUpd-")) continue
+                val size = it.file?.takeIf { f -> f.isFile }?.length() ?: it.bytesDownloaded
+                out.add(Stored("v" + it.filename.removePrefix("JoyboyUpd-").removeSuffix(".apk").replace(".", "") + " (في التنزيلات)", size) { dm.remove(c.applicationContext, it.id, true) })
+            }
+        } catch (e: Throwable) { LogStore.err("Upd:stored", e) }
+        return out
+    }
+
     /** ملفات التحديث القديمة (اللي بقت هي المثبّتة أو أقدم) بتتمسح */
     private fun cleanOld(c: Context) {
         try {

@@ -24,6 +24,7 @@ object UpdPage {
 
     private fun open(a: Activity, auto: Boolean) {
         if (!Design.isNeo()) return openClassic(a, auto)
+        if (!DeviceUi.isTv(a)) { var d: Dialog? = null; d = UpdNeo.show(a, auto) { if (shown === d) shown = null }; shown = d; return }   // (v2341) التلفزيون فاضل على الصفحة اللي تحت
         val th = Themes.current(); val ui = Ui(a, th)
         val tv = DeviceUi.isTv(a)
         val dir = I18n.pageDir

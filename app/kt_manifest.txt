@@ -490,3 +490,4 @@ com/tttt/subtitler/LocalDock.kt
 com/tttt/subtitler/NeoMenu.kt
 com/tttt/subtitler/NeoLinkBubble.kt
 com/tttt/subtitler/YtShortsNeo.kt
+com/tttt/subtitler/UpdNeo.kt
