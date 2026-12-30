@@ -1851,6 +1851,11 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun showPrompt(msg: String, vararg acts: Pair<String, () -> Unit>) {
         spin(false); statusTv.visibility = View.GONE
         promptBox.removeAllViews()
+        if (neo()) {   // (v2357) نيو: أيقونة كبيرة فوق رسالة الفاضي/الخطأ
+            val ico = ui.text(if (msg.startsWith("⚠")) "⚠" else "📺", 40f, th.primary).apply { gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(th.card) } }
+            promptBox.addView(ico, LinearLayout.LayoutParams(ui.dp(96), ui.dp(96)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = ui.dp(16) })
+            ico.scaleX = 0.6f; ico.scaleY = 0.6f; ico.animate().scaleX(1f).scaleY(1f).setDuration(350L).start()
+        }
         promptBox.addView(ui.text(msg, 15f, th.text).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, ui.dp(14)) }, LinearLayout.LayoutParams(-1, -2))
         acts.forEachIndexed { k, a -> promptBox.addView(ui.button(a.first, k == 0) { a.second() }, LinearLayout.LayoutParams(-1, -2)) }
         lv.visibility = View.GONE; promptBox.visibility = View.VISIBLE
@@ -1898,6 +1903,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         skelHide()   // (v2027) أي حالة نص/خطأ معناها إن مفيش انتظار داتا
         hidePrompt()
         retry = onTap
+        if (neo() && onTap != null && !t.startsWith("⏳")) { showPrompt(t, "↻ إعادة المحاولة" to { onTap() }); return }
         if (t.startsWith("⏳")) { statusTv.visibility = View.GONE; spin(true) }   // (v337) لودينج بدل النص
         else { spin(false); statusTv.text = t; statusTv.visibility = View.VISIBLE }
     }
