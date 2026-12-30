@@ -21,7 +21,7 @@ import java.io.File
 object AllRail {
     private const val CAP = 40
 
-    private class Item(val key: String, val title: String, val src: Int, val durSec: Double, val pct: Int, val ts: Long,
+    private data class Item(val key: String, val title: String, val src: Int, val durSec: Double, val pct: Int, val ts: Long,
                        val recent: Recent?, val web: WebVid?, val prot: Boolean = false)
 
     /** بصمة المحتوى: لو ما اتغيّرتش مابنعيدش بناء الرف */
@@ -97,7 +97,12 @@ object AllRail {
         head.addView(clr, LinearLayout.LayoutParams(-2, -2))
         box.addView(head, LinearLayout.LayoutParams(-1, -2).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
         box.addView(sc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
-        for (m in list) row.addView(card(act, ui, th, m, cw, chh, gate, openRecent, openHidden, onChanged), LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(12) })
+        list.forEachIndexed { i, m ->
+            // (v2335) نيو: آخر واحد هو «كمّل» وبكارت أكبر
+            val w = if (neo && i == 0) ui.dp(210) else cw
+            row.addView(card(act, ui, th, if (neo && i == 0) m.copy(title = "▶ كمّل: " + m.title) else m, w, chh, gate, openRecent, openHidden, onChanged),
+                LinearLayout.LayoutParams(w, -2).apply { marginEnd = ui.dp(12) })
+        }
         return box
     }
 

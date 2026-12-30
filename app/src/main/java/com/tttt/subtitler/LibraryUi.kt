@@ -130,6 +130,7 @@ class LibraryUi(
         setOnClickListener { f(this) }
     }
     private fun popup(anchor: View, items: List<Pair<String, () -> Unit>>) {
+        if (Design.isNeo() && !TvFocus.onCtx(act)) { NeoMenu.show(act, ui, th, items); return }
         val pm = PopupMenu(act, anchor)
         items.forEachIndexed { i, it -> pm.menu.add(0, i, i, Icons.convert(it.first)) }
         pm.setOnMenuItemClickListener { m -> items[m.itemId].second(); true }
@@ -175,15 +176,61 @@ class LibraryUi(
     /** (v2330) مؤقت النوم بييجي من صفحة الموسيقى */
     var onSleep: (() -> Unit)? = null
     /** (v2330) نيو: بطل الصفحة وتحته أزرار بعرض الصفحة */
+    /** (v2335) الرسم المعتمد: شريط عرض صغير + تصفية، من غير زحمة */
     private fun neoHeader(): View = LinearLayout(act).apply {
-        orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(4))
-        addView(JbFloor(act, th, JbUi.fx(act)), LinearLayout.LayoutParams(-1, ui.dp(44)))
-        val all3 = JbUi.action(act, ui, th, "▶ شغّل الكل", true) { playPool(false) }
-        val second = if (audio) JbUi.action(act, ui, th, "🔀 عشوائي", false) { playPool(true) }
-                     else JbUi.action(act, ui, th, "📊 إحصائيات", false) { libStats() }
-        val third = if (audio) JbUi.action(act, ui, th, "⏰ مؤقت النوم", false) { onSleep?.invoke() }
-                    else JbUi.action(act, ui, th, "🧹 المكررة", false) { dupesSheet() }
-        addView(JbUi.cols(act, ui, listOf(all3, second, third)), LinearLayout.LayoutParams(-1, -2))
+        orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(4))
+        addView(allRailHost, LinearLayout.LayoutParams(-1, -2))   // «آخر المشغّل» فوق
+        if (audio) addView(JbUi.cols(act, ui, listOf(
+            JbUi.action(act, ui, th, "▶ شغّل الكل", true) { playPool(false) },
+            JbUi.action(act, ui, th, "🔀 عشوائي", false) { playPool(true) })), LinearLayout.LayoutParams(-1, -2))
+        addView(neoBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
+        paintNeoBar()
+    }
+    private val neoBar by lazy { LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL } }
+    private fun neoView(): Int = when (dist()) { "folders" -> 2; "smart" -> 3; else -> if (grid()) 1 else 0 }
+    private fun setNeoView(n: Int) {
+        if (n < 2) { gridOn = n == 1; Cfg.put(K + "lib_grid", if (n == 1) "1" else "0") }
+        setDist(if (n == 2) "folders" else if (n == 3) "smart" else "flat")
+    }
+    private fun paintNeoBar() {
+        val d = act.resources.displayMetrics.density
+        neoBar.removeAllViews()
+        fun chip(text: String, on: Boolean, f: (View) -> Unit) = ui.text(text, 12.5f, if (on) th.primary else th.muted, true).apply {
+            gravity = Gravity.CENTER; minHeight = ui.dp(38); setSingleLine(); isFocusable = true
+            background = JbUi.surface(th, 12 * d, d, on); Glass.pressable(this); setOnClickListener { v -> f(v) }
+        }
+        val cur = neoView()
+        listOf("☰" to "قايمة", "▦" to "شبكة", "📁" to "فولدرات", "🧠" to "ذكي").forEachIndexed { i, (icon, name) ->
+            val on = i == cur
+            neoBar.addView(chip(if (on) "$icon $name" else icon, on) { setNeoView(i) },
+                LinearLayout.LayoutParams(0, -2, if (on) 2f else 1f).apply { marginEnd = ui.dp(4) })
+        }
+        neoBar.addView(chip(if (smartFilter == null) "تصفية" else "تصفية ✕", smartFilter != null) { v ->
+            if (smartFilter != null) setSmart(null) else popup(v, listOf("fav" to "⭐ المفضلة", "unwatched" to "🆕 غير مُشاهَد",
+                "progress" to "▶ قيد المشاهدة", "top" to "🌟 المقيّمة عاليًا").map { p -> p.second to { setSmart(p.first) } })
+        }, LinearLayout.LayoutParams(0, -2, 2f))
+    }
+
+    /** (v2335) «آخر المشغّل» للموسيقى */
+    private fun neoSongRail(show: Boolean) {
+        allRailHost.removeAllViews()
+        if (!show) return
+        val by = all.associateBy { it.uri }
+        val list = RecentSongs.list().mapNotNull { by[it] }.filter { RecKind.of(it) == RecKind.SONG }.take(12)
+        if (list.isEmpty()) return
+        val d = act.resources.displayMetrics.density
+        val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        list.forEachIndexed { i, v ->
+            row.addView(ui.text((if (i == 0) "▶ كمّل\n" else "🎵\n") + v.title, 12.5f, th.text, true).apply {
+                gravity = Gravity.CENTER; maxLines = 3; ellipsize = TextUtils.TruncateAt.END; isFocusable = true
+                setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
+                background = JbUi.surface(th, 16 * d, d, i == 0); Glass.pressable(this); setOnClickListener { playGo(v) }
+            }, LinearLayout.LayoutParams(ui.dp(if (i == 0) 170 else 110), ui.dp(86)).apply { marginEnd = ui.dp(8) })
+        }
+        allRailHost.addView(HorizontalScrollView(act).apply {
+            isHorizontalScrollBarEnabled = false; tag = SwipeFrame.NO_SWIPE
+            setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(4)); addView(row)
+        }, FrameLayout.LayoutParams(-1, -2))
     }
     private fun playPool(shuffle: Boolean) {
         val src = try { smartList(visible()) } catch (_: Exception) { visible() }
@@ -965,6 +1012,7 @@ class LibraryUi(
     fun render() {
         updateSourceBar()
         neoHead?.visibility = if (curFolder == null && !inRecents && mode != "perm") View.VISIBLE else View.GONE
+        if (neoHead != null) paintNeoBar()
         resumeBtn.visibility = View.GONE
         recMap = try { recents() } catch (_: Exception) { emptyMap() }
         val sort = sortKey()
@@ -985,6 +1033,7 @@ class LibraryUi(
             val fromBlocked = { w: WebVid -> try { SiteBlock.keyOf(w.page.ifEmpty { w.ref })?.let { k -> SiteBlock.has(act, k) } == true } catch (_: Throwable) { false } }
             webList = all0.filter { !it.hidden && !fromBlocked(it) && !Protected.hide(it.title, it.page.ifEmpty { it.ref }, it.url, it.id) }; webHidList = all0.filter { it.hidden || fromBlocked(it) } }
         refreshAllRail(!audio && !inHidden && query.isEmpty() && cf == null && mode == "ready")   // (v1696)
+        if (audio && neoHead != null) neoSongRail(!inHidden && !inRecents && query.isEmpty() && cf == null && smartFilter == null && mode == "ready")
         // (v2282) الموسيقى: التسجيلات والمكالمات في فولدرين لوحدهم ومش داخلين مع الأغاني
         val split = audio && !inHidden
         val songs = if (split) src.filter { RecKind.of(it) == RecKind.SONG } else src
@@ -993,7 +1042,11 @@ class LibraryUi(
             if (vs.isEmpty()) null else FolderItem(if (kind == RecKind.CALL) RecKind.CALL_KEY else RecKind.VOICE_KEY, title, "", VideoLib.sortVideos(vs, sort), icon = RecKind.icon(kind), virtual = true)
         }
         val folders = buildTree(songs)
-        if (recFolders.isNotEmpty()) nodeIdx = nodeIdx + recFolders.associateBy { it.key }
+        // (v2335) نيو: المكالمات والتسجيلات جوه فولدر واحد «الريكوردات» فوق
+        val recTop: List<FolderItem> = if (Design.isNeo() && recFolders.isNotEmpty()) listOf(FolderItem("__rec__", "الريكوردات", "",
+            recFolders.flatMap { it.videos }, icon = "🎙", virtual = true,
+            kids = recFolders.map { f -> FolderItem(f.key, f.name, "", f.videos, icon = f.icon, parentKey = "__rec__", virtual = true) })) else recFolders
+        if (recTop.isNotEmpty()) nodeIdx = nodeIdx + (recTop + recTop.flatMap { it.kids }).associateBy { it.key }
         val folder = if (!inHidden && cf != null && !inWeb) nodeIdx[cf] else null
         if (!inHidden && cf != null && !inWeb && folder == null) curFolder = null
         if (smartFilter != null && query.isEmpty() && !inHidden && !inRecents && !inWeb) {
@@ -1021,14 +1074,14 @@ class LibraryUi(
             titleTv.text = (if (folder.icon.isNotEmpty()) folder.icon + " " else "📂 ") + folder.name; subTv.text = "${folder.videos.size} $noun · ${VideoLib.fmtSize(folder.totalSize)}"; backV.visibility = View.VISIBLE
         } else if (dist() == "flat") {
             val head0: List<Any> = if (audio) emptyList() else (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())
-            rows = head0 + recFolders + VideoLib.sortVideos(songs, sort) + protRows()
+            rows = head0 + recTop + VideoLib.sortVideos(songs, sort) + protRows()
             titleTv.text = if (audio) "🗂 كل الأغاني" else "🗂 كل الفيديوهات"; subTv.text = "${songs.size} $noun · ${VideoLib.fmtSize(songs.sumOf { it.size })}"; backV.visibility = View.GONE
         } else {
             // (v432) التوزيع الذكي: المسلسلات/الفنانين المجمّعين الأول (مرتّبين لوحدهم) وبعدهم الفولدرات العادية — مش مخلوطين بالأبجدية
             val smart = dist() == "smart"
             val (grp, plain) = if (smart) folders.partition { it.virtual } else Pair(emptyList<FolderItem>(), folders)
             val ordered = VideoLib.sortFolders(grp, sort) + VideoLib.sortFolders(plain, sort)
-            rows = (if (audio) emptyList<Any>() else (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())) + recFolders + ordered + protRows()
+            rows = (if (audio) emptyList<Any>() else (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())) + recTop + ordered + protRows()
             titleTv.text = if (audio) "🎵 الموسيقى" else "📁 الفيديوهات"
             subTv.text = if (smart && grp.isNotEmpty()) "${grp.size} ${if (audio) "فنان" else "مسلسل"} · ${plain.size} مجلد · ${songs.size} $noun" else "${folders.size} مجلد · ${songs.size} $noun"
             backV.visibility = View.GONE

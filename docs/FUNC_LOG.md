@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2335
+- `AllRail.kt` — عدّل: build
+- `LibraryUi.kt` — أضاف: chip, neoSongRail, neoView, paintNeoBar, setNeoView | عدّل: neoHeader, popup, render
+- `NeoMenu.kt` — أضاف: cell, rows, section, show
+
 ## v2334
 - `JoyApp.kt` — عدّل: onCreate
 - `LocalDock.kt` — أضاف: close, durMs, expand, has, lend, pause, playing, posMs, put, seek, toggle
