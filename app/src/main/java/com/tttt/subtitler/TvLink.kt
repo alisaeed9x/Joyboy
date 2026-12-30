@@ -253,7 +253,7 @@ object TvLink {
             "/keys" -> keys(r, rm)
             "/wifisave" -> {   // (v2346) بيانات هوت سبوت الموبايل
                 val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
-                if (HotspotLink.save(app, top?.get(), j.optString("ssid"), j.optString("pass"))) ok(JSONObject()) else err(409, "wifi")
+                if (HotspotLink.save(app, top?.get(), j.optString("ssid"), j.optString("pass"), j.optBoolean("force"))) ok(JSONObject()) else err(409, "wifi")
             }
             "/offer" -> offer(r, rm)
             "/rpc" -> BrainRpc.exec(r)

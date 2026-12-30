@@ -118,6 +118,7 @@ class MainActivity : Activity() {
     private var uiRef: Ui? = null                    // (v1350)
     private fun openYoutube() { showTabFn(4) }   // (v1105 Y5)
     private var musicUi: MusicUi? = null            // (v189) صفحة الموسيقى
+    private var tvMusicBack = false
     private var tasksUiRef: TasksUi? = null
     private var showTabFn: (Int) -> Unit = {}
     private var mediaSw: MediaSwitch? = null   // (v654) زرارين فيديوهات/موسيقى فوق «ميديا»
@@ -835,6 +836,7 @@ class MainActivity : Activity() {
             music.onYtPlay = { n -> playYtAudio(n.id, n.title, n.channel, n.thumb) }   // (v340)   // (v339) ⬇ تحميل صوت يوتيوب من مشغّل الموسيقى
             music.onLoadCancel = { ytAudTok++ }                 // قفلت المشغّل وإحنا بنجيب الصوت: النتيجة المتأخرة تتجاهل
             music.onFullClosed = {                              // (v339) قفلت مشغّل صوت يوتيوب: ارجع لصفحة يوتيوب في نفس المكان
+                if (tvMusicBack) { tvMusicBack = false; finish() }   // (v2348) مشغّل اتفتح من موسيقى التلفزيون: الرجوع لصفحتها
                 val t = musicReturnTab
                 if (t >= 0 && curTab == 1) { musicReturnTab = -1; showTabFn(t) }
             }
@@ -1068,7 +1070,8 @@ class MainActivity : Activity() {
             // (v1476) فتح من اللانشر بدون تبويب صريح: صفحة البداية (وفحص النت) بتكسب على آخر تبويب محفوظ؛ إعادة إنشاء النظام (b != null) بتفضل بالمحفوظ
             val launcherOpen = intent?.getStringExtra("tab") == null && b == null && !fromTv && intent?.getStringExtra("reopen_tab") == null && (intent?.action == null || intent?.action == Intent.ACTION_MAIN) && NavCustom.startPage().isNotEmpty() && !DeviceUi.isTv(this)
             val t0 = intent?.getStringExtra("tab") ?: if (launcherOpen) null else when (savedTab) { 1 -> "music"; 4 -> if (netUp()) "youtube" else null; 5 -> "tasks"; else -> null }   // (v886)
-            if (t0 == "music") frame.post { showTabFn(1) }
+            tvMusicBack = intent?.getBooleanExtra("tv_music", false) == true; intent?.removeExtra("tv_music")   // (v2348)
+            if (t0 == "music") frame.post { showTabFn(1); if (intent?.getBooleanExtra("fullmusic", false) == true) { intent?.removeExtra("fullmusic"); musicOpenFn?.invoke() } }
             else if (t0 == "tasks") frame.post { showTabFn(5) }
             else if (t0 == "settings") frame.post { settingsShow?.invoke(null) }
             else if (t0 == "hist") frame.post { openHistRails() }   // (v2056) زرار السجل والتطبيق اتبنى من الصفر: كان بيقع على صفحة الميديا
@@ -2144,7 +2147,6 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        window.decorView.postDelayed({ if (!isFinishing && !isDestroyed && hasWindowFocus()) try { PermAsk.linkBubble(this) } catch (e: Throwable) { LogStore.err("Main:linkPerm", e) } }, 1500L)
         try {   // (v1162) صفحة يوتيوب اتصغّرت لدوك: خد المشغّل الشغّال وحطّه في الدوك السفلي (لو مش في تبويب يوتيوب: اقفله)
             YtDockHold.take()?.let { dk ->
                 val pip = ensureYtPip()   // (v1350) الـPiP بتكمّل على أي تبويب مش بس يوتيوب (بطلب علي)
@@ -2205,6 +2207,7 @@ class MainActivity : Activity() {
         // (v547 م3) «📚 مكتبة التلفزيون» من شاشة الريموت
         if (i?.getBooleanExtra("lib_tv", false) == true) { i.removeExtra("lib_tv"); libSourceFn?.invoke(true) }
         if (i?.getBooleanExtra("lib_phone", false) == true) { i.removeExtra("lib_phone"); libSourceFn?.invoke(false) }   // (v691) «📱 مكتبة الموبايل» من صفحة المشغّل
+        if (i?.getBooleanExtra("tv_music", false) == true) { tvMusicBack = true; i.removeExtra("tv_music") }   // (v2348)
         if (i?.getBooleanExtra("fullmusic", false) == true) musicOpenFn?.invoke()   // (v344) ⤢ من المشغّل المصغّر في المتصفح/الملفات
         if (i?.getStringExtra("tab") != null) ytTvMode = i?.getBooleanExtra("tv_target", false) == true   // (v532)
         if (i?.getStringExtra("reopen_tab") != null) { val rt = i.getStringExtra("reopen_tab"); i.removeExtra("reopen_tab"); settingsShow?.invoke(rt) }   // (v820) المتصفح ← قسم من الإعدادات الشاملة (مثلًا 🔗 الاصطياد)

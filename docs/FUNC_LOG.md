@@ -1,5 +1,12 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2349
+- `HotspotLink.kt` — عدّل: ask, push, save
+- `LibraryUi.kt` — عدّل: add, chip, dist, neoHeader, paintNeoBar, render
+- `Main.kt` — عدّل: ensureMusic, onNewIntent, onResume
+- `TvHome.kt` — أضاف: musicCard, openMusicPlayer, playTvMusic, showMusicPage | عدّل: builtinApps, moreMenu, onBackPressed, onRequestPermissionsResult, showHome
+- `TvLink.kt` — عدّل: route
+
 ## v2347
 - `Main.kt` — عدّل: vis
 

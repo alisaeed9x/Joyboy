@@ -173,6 +173,7 @@ class LibraryUi(
     private var webSrc = 0                       // (v337) فولدر المصطادة: 0 الكل · 1 من يوتيوب (اللي اتشغّل من صفحة يوتيوب) · 2 من المتصفح/اللينكات
     private var srcRow: View? = null
     private var neoHead: View? = null
+    private var neoPlayRow: View? = null
     /** (v2330) مؤقت النوم بييجي من صفحة الموسيقى */
     var onSleep: (() -> Unit)? = null
     /** (v2330) نيو: بطل الصفحة وتحته أزرار بعرض الصفحة */
@@ -182,33 +183,46 @@ class LibraryUi(
         addView(allRailHost, LinearLayout.LayoutParams(-1, -2))   // «آخر المشغّل» فوق
         if (audio) addView(JbUi.cols(act, ui, listOf(
             JbUi.action(act, ui, th, "▶ شغّل الكل", true) { playPool(false) },
-            JbUi.action(act, ui, th, "🔀 عشوائي", false) { playPool(true) })), LinearLayout.LayoutParams(-1, -2))
+            JbUi.action(act, ui, th, "🔀 عشوائي", false) { playPool(true) })).also { neoPlayRow = it }, LinearLayout.LayoutParams(-1, -2))
         addView(neoBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
         paintNeoBar()
     }
-    private val neoBar by lazy { LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL } }
+    private val neoBar by lazy { LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir } }
     private fun neoView(): Int = when (dist()) { "folders" -> 2; "smart" -> 3; else -> if (grid()) 1 else 0 }
     private fun setNeoView(n: Int) {
         if (n < 2) { gridOn = n == 1; Cfg.put(K + "lib_grid", if (n == 1) "1" else "0") }
         setDist(if (n == 2) "folders" else if (n == 3) "smart" else "flat")
     }
+    /** (v2348) فوق: مستطيل «طريقة العرض» (الفولدرات الأول) · تحته: الترتيب لوحده والتصفية لوحدها */
     private fun paintNeoBar() {
         val d = act.resources.displayMetrics.density
         neoBar.removeAllViews()
-        fun chip(text: String, on: Boolean, f: (View) -> Unit) = ui.text(text, 12.5f, if (on) th.primary else th.muted, true).apply {
-            gravity = Gravity.CENTER; minHeight = ui.dp(38); setSingleLine(); isFocusable = true
-            background = JbUi.surface(th, 12 * d, d, on); Glass.pressable(this); setOnClickListener { v -> f(v) }
+        fun chip(text: String, on: Boolean, boxed: Boolean, f: (View) -> Unit) = ui.text(text, 12.5f, if (on) th.primary else th.muted, true).apply {
+            gravity = Gravity.CENTER; minHeight = ui.dp(if (boxed) 50 else 40); maxLines = 2; isFocusable = true
+            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
+            background = if (on || !boxed) JbUi.surface(th, 12 * d, d, on) else null
+            Glass.pressable(this); setOnClickListener { v -> f(v) }
         }
-        val cur = neoView()
-        listOf("☰" to "قايمة", "▦" to "شبكة", "📁" to "فولدرات", "🧠" to "ذكي").forEachIndexed { i, (icon, name) ->
-            val on = i == cur
-            neoBar.addView(chip(if (on) "$icon $name" else icon, on) { setNeoView(i) },
-                LinearLayout.LayoutParams(0, -2, if (on) 2f else 1f).apply { marginEnd = ui.dp(4) })
+        if (curFolder == null && !inRecents) {
+            val box = LinearLayout(act).apply {
+                layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
+                background = JbUi.surface(th, 16 * d, d, false)
+            }
+            val cur = neoView()
+            listOf(Triple(2, "📁", "فولدرات"), Triple(0, "☰", "قايمة"), Triple(1, "🧩", "شبكة"), Triple(3, "🧠", "ذكي")).forEach { (n, icon, name) ->
+                box.addView(chip(icon + "\n" + name, n == cur, true) { setNeoView(n) }, LinearLayout.LayoutParams(0, -2, 1f))
+            }
+            neoBar.addView(box, LinearLayout.LayoutParams(-1, -2))
         }
-        neoBar.addView(chip(if (smartFilter == null) "تصفية" else "تصفية ✕", smartFilter != null) { v ->
+        val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        fun add(v: View, w: Float) = row.addView(v, LinearLayout.LayoutParams(0, -2, w).apply { marginStart = ui.dp(2); marginEnd = ui.dp(2) })
+        add(chip(VideoLib.sortLabelOf(sortKey()) + " ▾", false, false) { v -> popup(v, VideoLib.sortLabels.map { p -> p.second to { setSort(p.first) } }) }, 1.2f)
+        add(chip(if (smartFilter == null) "تصفية" else "تصفية ✕", smartFilter != null, false) { v ->
             if (smartFilter != null) setSmart(null) else popup(v, listOf("fav" to "⭐ المفضلة", "unwatched" to "🆕 غير مُشاهَد",
                 "progress" to "▶ قيد المشاهدة", "top" to "🌟 المقيّمة عاليًا").map { p -> p.second to { setSmart(p.first) } })
-        }, LinearLayout.LayoutParams(0, -2, 2f))
+        }, 1f)
+        add(chip("⋯ المزيد", false, false) { v -> smartMenu(v) }, 1f)
+        neoBar.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
     }
 
     /** (v2335) «آخر المشغّل» للموسيقى */
@@ -531,6 +545,8 @@ class LibraryUi(
         musicDefaults()
         // (v390) الافتراضي بقى «فولدرات» (مرتّبة بالاسم A→Z) بدل «ذكي»؛ مرة واحدة بس بتتطبّق على اللي قبل كده، وبعدها اختيارك بيتحفظ
         if (Cfg.str(K + "lib_dist_mig", "") != "390") { Cfg.put(K + "lib_dist", "folders"); Cfg.put(K + "lib_dist_mig", "390") }
+        // (v2348) طلب علي: في «نيو» الفولدرات هي الأساس (مرة واحدة، وبعدها اختيارك بيتحفظ)
+        if (!audio && Design.isNeo() && Cfg.str("neo_dist_mig", "") != "1") { Cfg.put(K + "lib_dist", "folders"); Cfg.put("neo_dist_mig", "1") }
         val d = Cfg.str(K + "lib_dist", "folders"); return if (DISTS.any { it.first == d }) d else "folders"
     }
     /** شجرة الفولدرات اللي بتتعرض: ذكي = مسلسلات/مغنيين مجمّعين + باقي الفولدرات الأصلية، غير كده الفولدرات الأصلية */
@@ -634,7 +650,7 @@ class LibraryUi(
         val toolRow = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2)) }
         toolRow.addView(sortBtn); toolRow.addView(distBtn); toolRow.addView(smartBtn); toolRow.addView(gridBtn)
         // سكرول أفقي بعرض كامل: كل زرار بعرضه الطبيعي — مفيش وزن ولا ضغط ولا زرار بيتقص
-        root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(toolRow) }, LinearLayout.LayoutParams(-1, -2))
+        if (!Design.isNeo() || TvFocus.onCtx(act)) root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(toolRow) }, LinearLayout.LayoutParams(-1, -2))   // (v2348) نيو: الصف ده مكرر مع اللي تحت
 
         // (v337) تقسيم المصطادة (بيظهر جوه فولدر المصطادة بس): الكل / من يوتيوب / من المتصفح
         if (!audio) {
@@ -1012,7 +1028,8 @@ class LibraryUi(
 
     fun render() {
         updateSourceBar()
-        neoHead?.visibility = if (curFolder == null && !inRecents && mode != "perm") View.VISIBLE else View.GONE
+        neoHead?.visibility = if (mode != "perm") View.VISIBLE else View.GONE   // (v2348) الترتيب يفضل ظاهر جوه الفولدر
+        neoPlayRow?.visibility = if (curFolder == null && !inRecents) View.VISIBLE else View.GONE
         if (neoHead != null) paintNeoBar()
         resumeBtn.visibility = View.GONE
         recMap = try { recents() } catch (_: Exception) { emptyMap() }
