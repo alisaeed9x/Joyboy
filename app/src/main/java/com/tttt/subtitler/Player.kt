@@ -6650,6 +6650,11 @@ open class PlayerActivity : Activity(), Host {
         }
         say("🔎 مفيش جملة فيها «" + t.take(20) + "»")
     }
+    // (v2332) التلفزيون: أي طلب بورتريه (تبديل فيديو / حجم مؤقت) بيقلب الواجهة كلها بالعرض ← يتحوّل لاندسكيب
+    override fun setRequestedOrientation(requestedOrientation: Int) {
+        val portrait = requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT || requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        super.setRequestedOrientation(if (portrait && DeviceUi.isTv(this)) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else requestedOrientation)
+    }
     private var rotLaunch = false
     // (v1866 — بند A) تتبّع زمن فتح الفيديو: من الضغطة لأول فريم + تغيّر حالة المشغّل.
     //   بيتفعّل بس لما الإعداد المخفي «open_trace» يكون شغّال — مش لوج دايم، ومابيغيّرش أي سلوك.
