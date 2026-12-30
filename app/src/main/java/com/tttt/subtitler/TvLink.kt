@@ -498,7 +498,9 @@ object TvLink {
         val a = j.optString("a")
         if (a == "list") {   // (v2351) القايمة كلها: التلفزيون يقلّب لوحده
             val arr = j.optJSONArray("items") ?: return err(403, "bad")
-            TvAudio.pending = (0 until arr.length()).mapNotNull { n -> arr.optJSONObject(n)?.let { o -> o.optString("url").takeIf { it.startsWith("http") }?.let { it to o.optString("title") } } }
+            TvAudio.pending = (0 until arr.length()).mapNotNull { n -> arr.optJSONObject(n)?.let { o -> o.optString("url").takeIf { it.startsWith("http") }?.let { u ->
+                val b = Links.trackOf(u, o.optString("title"))
+                Track(b.id, u, b.title, o.optString("artist"), o.optLong("dur", 0L), "lnk", "لينكات") } } }
             h.post { try { TvAudio.adopt() } catch (e: Throwable) { LogStore.err("TvLink:list", e) } }
             return ok(JSONObject().put("list", true))
         }
