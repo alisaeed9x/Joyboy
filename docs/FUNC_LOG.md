@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2336
+- `LibraryUi.kt` — عدّل: bindVideo, smartMenu
+- `NeoMenu.kt` — تعديل بره الدوال
+
 ## v2335
 - `AllRail.kt` — عدّل: build
 - `LibraryUi.kt` — أضاف: chip, neoSongRail, neoView, paintNeoBar, setNeoView | عدّل: neoHeader, popup, render

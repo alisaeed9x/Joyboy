@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2336** — Joyboy v2336 — كروت وقوايم «نيو» أقرب للرسم (فوق v2335)
+  - ملفات: LibraryUi.kt, NeoMenu.kt
 - **v2335** — Joyboy v2335 — الفيديوهات والموسيقى في «نيو» (فوق v2334)
   - ملفات: AllRail.kt, LibraryUi.kt, NeoMenu.kt
 - **v2334** — Joyboy v2334 — فيديو الموبايل في المصغّر وحركة التكبير (فوق v2333)
@@ -16,8 +18,6 @@
 - **v2328** — Joyboy v2328 — نيو: جزء من المرحلة ٤ (فوق v2327)
   - ملفات: AllRail.kt, AppearanceUi.kt, ClipHistory.kt, CrashLog.kt, HistRails.kt, IrCatalogUi.kt, IrProfilesUi.kt, IrWizardUi.kt, JbUi.kt, LogArchiveUi.kt, MySetups.kt, PermAsk.kt, PromptsUi.kt, SafeFolderUi.kt, Settings.kt, Theme.kt, TrLibUi.kt
 - **v2327** — Joyboy v2327 — نيو: باقي م٢ وم٣
-- **v2326** — Joyboy v2326 — إصلاح بيلد «نيو» (فوق v2325)
-  - ملفات: AppearanceUi.kt, BottomNav.kt, Changelog.kt, ClipHistory.kt, CrashAct.kt, DlQuality.kt, Glass.kt, HtmlUi.kt, JoyFx.kt, KeyStatus.kt, LangPicker.kt, Main.kt, MobileDataGuard.kt, NeoPlayer.kt, NetStatsUi.kt, NetStatsUiClassic.kt, Notice.kt, Onboarding.kt, PlayQueueUi.kt, PlayTarget.kt, Player.kt, PlayerRail.kt, PlayersUi.kt, QueueUi.kt, SafeFolderUi.kt, Settings.kt, StatsUi.kt, Theme.kt, Ui.kt, UpdPage.kt, VaultPin.kt, JoyIcon.kt, JoyLazy.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
