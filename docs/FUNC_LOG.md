@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2362
+- `MusicService.kt` — عدّل: onEnded, play, step
+- `Notice.kt` — عدّل: show
+- `Player.kt` — أضاف: applyRepeat | عدّل: buildPlayer, dispatchKeyEvent, loopAllToggle, onPlaybackStateChanged, rAct, remote, setSleepTimer, stepOrSeek, swapVideo
+
 ## v2361
 - `YtProUi.kt` — عدّل: paintNav | حذف: buildNeoBar, cell, inset, paintNeoBar
 

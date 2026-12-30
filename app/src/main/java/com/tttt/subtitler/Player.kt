@@ -685,8 +685,8 @@ open class PlayerActivity : Activity(), Host {
             "toggle" -> togglePlay()
             "seek" -> tvSeek(v)
             "seekto" -> player.seekTo(v.coerceIn(0L, if (durMs > 0) durMs else Long.MAX_VALUE))
-            "prev" -> stepEpisode(-1)
-            "next" -> stepEpisode(1)
+            "prev" -> stepOrSeek(-1)
+            "next" -> stepOrSeek(1)
             "speed" -> tvCycleSpeed()
             "fit" -> runOnUiThread { try { cycleFitNow() } catch (e: Throwable) { LogStore.err("Player:fit", e) } }   // (v707) الأمر بييجي من خيط الشبكة: تغيير حجم السطح لازم على خيط الواجهة
             "rotate" -> runOnUiThread { rotateVideoNow() }   // (v604) تدوير صورة الفيديو من الموبايل
@@ -1968,8 +1968,8 @@ open class PlayerActivity : Activity(), Host {
                 if (down) {
                     when {
                         media -> togglePlay()
-                        k == android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> stepEpisode(1)
-                        k == android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> stepEpisode(-1)
+                        k == android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> stepOrSeek(1)
+                        k == android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> stepOrSeek(-1)
                         else -> tvDigit(k - android.view.KeyEvent.KEYCODE_0)
                     }
                 }
@@ -2743,8 +2743,8 @@ open class PlayerActivity : Activity(), Host {
             try {
                 when (cmd) {
                     "toggle" -> togglePlay()
-                    "prev" -> stepEpisode(-1)
-                    "next" -> stepEpisode(1)
+                    "prev" -> stepOrSeek(-1)
+                    "next" -> stepOrSeek(1)
                     "seek" -> if (durMs > 0) player.seekTo(arg.coerceIn(0L, durMs))
                     "tr" -> if (engineStarted && !engine.userPaused) pauseTranslate() else beginTranslate()   // (v228) من غير translateFrom بعدها: كان بيلغي إعداد «ترجم من الأول» ويبدأ من مكان التشغيل
                     "exit" -> exitAll()
@@ -4460,6 +4460,11 @@ open class PlayerActivity : Activity(), Host {
         try { player.volume = 1f } catch (_: Throwable) {}
         if (min > 0) { sleepAtMs = System.currentTimeMillis() + min * 60_000L; h.postDelayed(sleepTick, 1000L) }
         else if (min < 0) sleepEndOfVideo = true
+        applyRepeat()
+    }
+    /** التكرار بيقف مؤقتًا طول ما «لما الفيديو يخلص» متفعّل، وإلا الفيديو عمره ما «يخلص» */
+    private fun applyRepeat() {
+        try { player.exo()?.repeatMode = if (loopAllOn && !sleepEndOfVideo) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF } catch (_: Throwable) {}
     }
     private fun sleepDialog() {
         var dlg: android.app.Dialog? = null
@@ -4982,7 +4987,7 @@ open class PlayerActivity : Activity(), Host {
     private var loopAllOn = false
     fun loopAllToggle() {
         loopAllOn = !loopAllOn
-        try { player.exo()?.repeatMode = if (loopAllOn) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF } catch (_: Throwable) {}
+        applyRepeat()
         say(if (loopAllOn) "🔁 الفيديو هيتكرر — «التالي» التلقائي متوقف لحد ما تلغيها" else "✖ تكرار الفيديو اتلغى")
     }
 
@@ -8801,7 +8806,7 @@ open class PlayerActivity : Activity(), Host {
                 // (v97) الفيديو خلص: لو اللوب شغّال يعيد من الأول، وإلا يروح للحلقة اللي بعدها (لو في)
                 if (st == Player.STATE_ENDED && !isFinishing) {
                     markFinished()   // (v1056) الفيديو المخلّص يتفتح من الأول
-                    if (sleepEndOfVideo) { sleepEndOfVideo = false; say("😴 مؤقت النوم: الفيديو خلص") }
+                    if (sleepEndOfVideo) { sleepEndOfVideo = false; applyRepeat(); say("😴 مؤقت النوم: الفيديو خلص") }
                     else if (Cfg.str("loop", "0") == "1") { player.seekTo(0); player.play() }
                     else if (!remote && PlayQueue.hasNext(this@PlayerActivity)) h.post { if (PlayQueue.playNext(this@PlayerActivity)) h.postDelayed({ if (!isFinishing) finish() }, 700L) }   // (v694) طابور التشغيل: التالي لوحده (له الأولوية على الحلقة اللي بعدها)
                     else if (hasNextEpisode() || intent.getStringExtra("ytid") != null) h.post { v469AutoNext() }   // (v469) يوتيوب: بطاقة «التالي بعد…» · (v1056) المحلي: أزرار ⏮ 🔄 ⏭
@@ -9636,10 +9641,12 @@ open class PlayerActivity : Activity(), Host {
     }
     private fun wrapOn(): Boolean = Cfg.str("autoplay_wrap", if (DeviceUi.isTv(this)) "1" else "0") == "1"
 
+    private var queueLeaving = false
     fun stepOrSeek(d: Int) {
         if (remote && TvQueue.active) { TvQueue.step(this, d); showChrome(); return }   // (v658) قايمة «تشغيل على التلفزيون»: ⏮ ⏭ بينقلوا بين فيديوهاتها
         // (v2211) فيه قايمة مختارة/ليستة؟ ⏭ يمشي عليها زي نهاية الفيديو، مش على ترتيب الفولدر
-        if (d > 0 && !remote && intent.getStringExtra("ytid") == null && PlayQueue.hasNext(this) && PlayQueue.playNext(this)) { h.postDelayed({ if (!isFinishing) finish() }, 700L); return }
+        if (queueLeaving) return   // لسه بينقل لعنصر الطابور: دوسة تانية ماتسحبش عنصر كمان
+        if (d > 0 && !remote && intent.getStringExtra("ytid") == null && PlayQueue.hasNext(this) && PlayQueue.playNext(this)) { queueLeaving = true; h.postDelayed({ queueLeaving = false; if (!isFinishing) finish() }, 700L); return }
         // (v1877 — طلب علي) يوتيوب: ⏭/⏮ بيتبعوا ترتيب ليستة «فيديوهات قد تعجبك» اللي تحت الفيديو (مش أي طابور تاني).
         // الفيديو المحلي ووضع الصوت (ytAudioOnly) مالهمش علاقة — بيكمّلوا على مسارهم القديم تحت.
         if (d != 0 && !ytAudioOnly && (intent.getStringExtra("ytid")?.length == 11)) {
@@ -9671,6 +9678,7 @@ open class PlayerActivity : Activity(), Host {
     /** بدّل الفيديو في نفس الشاشة من غير ما تفتح Activity جديدة */
     fun swapVideo(newUri: Uri) {
         try { EndOverlay.hide(); ResumeAsk.dismiss() } catch (_: Throwable) {}   // (v1056)
+        tvScrubDone(false)   // تقديم لسه ما اتطبّقش مايروحش على الفيديو الجديد
         dubNewVideo()
         stopVoice()   // (v334) الصوت النضيف بتاع الفيديو القديم
         saveRecent()

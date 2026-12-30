@@ -349,6 +349,7 @@
 | `setLock` | 5 · ControlsKit |
 | `setQualLabel` | Classic-only (يتصنّف في مرحلته) |
 | `setSleepTimer` | 5 · ControlsKit |
+| `applyRepeat` | 5 · ControlsKit |
 | `setSpeedFull` | 5 · ControlsKit |
 | `setSpeedSt` | 5 · ControlsKit |
 | `setStopAt` | Classic-only (يتصنّف في مرحلته) |

@@ -59,6 +59,7 @@ object MusicEngine {
     @Volatile var shuffle = false; private set
     private var pendingNext = -1          // الأغنية العشوائية الجاية (متحددة قبل الضغط عشان الشاشة تعرض غلافها)
     private val history = ArrayList<Int>()
+    private val played = HashSet<String>()   // اللي اتشغّل من القايمة دي (للعشوائي من غير تكرار)
     private val rnd = java.util.Random()
     fun cycleMode(): Int { setMode((mode + 1) % 3); return mode }
     fun setMode(m: Int) { mode = m.coerceIn(0, 2); try { Cfg.put("music_mode", mode.toString()) } catch (_: Throwable) {}; changed() }
@@ -264,7 +265,8 @@ object MusicEngine {
         if (volWatch == null) volWatch = SysVol.watch(ctx.applicationContext) { syncSys() }   // (v302) زراري الفوليوم بيغيّروا التضخيم فورًا حتى والشاشة مقفولة/المشغّل مقفول
         syncSys()
         if (!fromHistory && queue === q && idx in q.indices && idx != i) { history.add(idx); if (history.size > 50) history.removeAt(0) }
-        if (queue !== q) history.clear()
+        if (queue !== q) { history.clear(); played.clear() }
+        played.add(q[i].uri)
         queue = q; idx = i; resumeMs = startMs; ready = false; endedNow = false; endSince = 0L; wantPlay = true; pendingNext = -1; ytBroken = false
         if (!stallOn) { stallOn = true; stallPos = -1; stallSince = 0L; stallResumes = 0; main.postDelayed(stallTick, 1000L) }   // (v1309)
         release()
@@ -406,12 +408,12 @@ object MusicEngine {
         if (TvAudio.remote()) { TvAudio.want = d; return }   // القايمة على الموبايل
         if (cu != null && YtAudio.isRemote(cu.uri)) {   // (v341) صوت يوتيوب: مفيش «سابق» — بيرجّع لأول الفيديو بس
             if (d < 0) { seekTo(0); return }
-            if (ytStep?.invoke(1) == true) return
+            if (ytStep?.invoke(1) != true) Notice.show(a, "مفيش أغنية تالية")
             return
         }
         if (d < 0 && posMs > 3000) { seekTo(0); return }   // السابق بعد 3 ثواني = من أول الأغنية
         if (shuffle) {
-            if (d < 0 && history.isNotEmpty()) { play(a, queue, history.removeAt(history.size - 1), true); return }
+            if (d < 0) { if (history.isNotEmpty()) play(a, queue, history.removeAt(history.size - 1), true) else seekTo(0); return }
             play(a, queue, randomOther()); return
         }
         val n = idx + d
@@ -432,7 +434,12 @@ object MusicEngine {
         if (mode != 2 && cu != null && YtAudio.isRemote(cu.uri) && ytStep?.invoke(1) == true) return   // (v341) صوت يوتيوب: كمّل على الفيديو التالي
         when {
             mode == 2 -> { endedNow = false; try { mp?.seekTo(0); mp?.start() } catch (_: Throwable) {}; changed() }
-            shuffle -> play(a, queue, randomOther())
+            shuffle && mode == 1 -> play(a, queue, randomOther())
+            shuffle -> {   // التكرار مقفول: كل أغنية مرة واحدة وبعدين يقف
+                val left = queue.indices.filter { queue[it].uri !in played }
+                if (left.isEmpty()) { played.clear(); current?.let { played.add(it.uri) }; wantPlay = false; try { mp?.pause(); mp?.seekTo(0) } catch (_: Throwable) {}; changed() }
+                else { val n = if (pendingNext in left) pendingNext else left[rnd.nextInt(left.size)]; pendingNext = -1; play(a, queue, n) }
+            }
             mode == 1 -> play(a, queue, if (idx + 1 in queue.indices) idx + 1 else 0)
             else -> if (idx + 1 in queue.indices) play(a, queue, idx + 1) else { wantPlay = false; try { mp?.pause(); mp?.seekTo(0) } catch (_: Throwable) {}; changed() }
         }
