@@ -148,6 +148,7 @@ object Cfg {
         Thread {
             try { PromptStore.init(c.applicationContext) } catch (e: Throwable) { LogStore.err("Cfg:prompts", e) }   // (v288) البرومبتات المعدّلة
             try { ModelDl.init(c.applicationContext.filesDir, listOfNotNull(c.applicationContext.externalMediaDirs.firstOrNull()?.let { File(it, "models") })) } catch (e: Throwable) { LogStore.err("Cfg:modeldl", e) }   // (v1532) مركز الموديلات
+            try { ModelKeep.start(c.applicationContext) } catch (e: Throwable) { LogStore.err("Cfg:keep", e) }   // (v2354)
         }.also { it.isDaemon = true }.start()
         try { CheckLog.init(c.applicationContext) } catch (_: Throwable) {}   // (v1574) تشيك لوج: سجل الفحص التفاعلي
         try { EngineRegistry.attach() } catch (e: Throwable) { LogStore.err("Cfg:engines", e) }
