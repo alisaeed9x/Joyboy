@@ -163,7 +163,7 @@ object TvModeFab {
             else -> onTap(a)
         }
     }
-    private fun always(): Boolean = try { Cfg.str("tv_fab_always", "0") == "1" } catch (_: Throwable) { false }
+    private fun always(): Boolean = try { Cfg.str("tv_fab_always", "1") == "1" } catch (_: Throwable) { false }
     fun label(): String = if (PlayTarget.enabled()) "📺  خروج من وضع التلفزيون" else "📺  اتصال بالتلفزيون (وضع التلفزيون)"
     fun alwaysLabel(): String = if (always()) "📌  زرار التلفزيون: ظاهر دايمًا (دوس يخليه يظهر لما يلاقي تلفزيون بس)" else "📌  زرار التلفزيون: يظهر لما يلاقي تلفزيون (دوس يخليه ظاهر دايمًا)"
     fun toggleAlways(a: Activity) {
