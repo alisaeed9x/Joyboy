@@ -39,3 +39,5 @@
 [1365s] DEAD | 📋 > Search > «Search downloads…» [148, 145, 932, 271]
 [1389s] SCREEN | s06 📋 > More actions :: Resume all · Pause all · Grabber · Downloads
 [1486s] SCREEN | s07 📋 > Library 0 :: Back · Search · Sort · More actions · Queue 0 · Library 0 · Download from clipboard · View · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
+[1553s] SCREEN | s08 📋 > Download from clipboard :: Back · Search · More actions · Queue 0 · Library 0 · Open library · Download from clipboard · View · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
+[1578s] SCREEN | s09 📋 > View :: Download URL · File name · Extension · Download Location Download · Categorize Downloads Sort downloads into folders l · Cancel
