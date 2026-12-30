@@ -836,10 +836,19 @@ object YtStore {
         val c = synchronized(mem) { mem[key] } ?: parse(key).also { p -> synchronized(mem) { mem[key] = p } }
         synchronized(c) { return c.toMutableList() }
     }
-    private fun parse(key: String): MutableList<NpItem> = Cfg.str(key, "").lineSequence().filter { it.isNotBlank() }.mapNotNull { l ->
+    private fun parse(key: String): MutableList<NpItem> = parseText(Cfg.str(key, ""))
+    private fun parseText(raw: String): MutableList<NpItem> = raw.lineSequence().filter { it.isNotBlank() }.mapNotNull { l ->
         val p = l.split(SEP)
         if (p.size < 7) null else NpItem(p[0], p[1], p[2], p[3], p[4], p[5].toLongOrNull() ?: -1L, 0L, "", p[6].toIntOrNull() ?: 0, p.getOrElse(7) { "" })
     }.toMutableList()
+
+    /** (v2345) قنوات جاية من الموبايل: بنضيف الناقص بس */
+    fun merge(key: String, raw: String): Int {
+        val l = read(key); var n = 0
+        for (x in parseText(raw)) if (l.none { same(it, x) }) { l.add(x); n++ }
+        if (n > 0) write(key, l)
+        return n
+    }
 
     fun write(key: String, l: List<NpItem>) {
         val cp = l.toMutableList(); synchronized(mem) { mem[key] = cp }

@@ -604,6 +604,13 @@ object RemoteClient {
         }
         j.put("place", true)
         j.put("engine", EngineRegistry.current().id)   // (v1519) W1: الحمولة محددة المحرك — التلفزيون بيتحقق من التسجيل ومخطط الحقول
+        // (v2345) قنوات الاشتراكات بتتنقل مع المفاتيح
+        try {
+            var s = Cfg.str(YtStore.SUBS, "")
+            if (s.isBlank() && YtAccount.loggedIn()) { YtAccount.syncSubs(); s = Cfg.str(YtStore.SUBS, "") }
+            if (s.length > 90_000) s = s.substring(0, maxOf(0, s.lastIndexOf('\n', 90_000)))
+            if (s.isNotBlank()) j.put("ytsubs", s)
+        } catch (e: Throwable) { LogStore.err("RemoteClient:subs", e) }
         val (c, _) = post("/keys", j)
         return if (c == 200) null else if (c < 0) "ما قدرتش أوصل للتلفزيون" else "فشل ($c)"
     }
