@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2353
+- `YtShortsNeo.kt` — أضاف: cacheHead, headers, preload, stopPreload | عدّل: close, onAnimationEnd, onPlayerError, onRenderedFirstFrame, play, settle
+
 ## v2352
 - `CastServer.kt` — عدّل: locks
 - `MusicService.kt` — عدّل: around, prefetch
