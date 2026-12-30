@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2350
+- `TvModeFab.kt` — عدّل: always
+
 ## v2349
 - `HotspotLink.kt` — عدّل: ask, push, save
 - `LibraryUi.kt` — عدّل: add, chip, dist, neoHeader, paintNeoBar, render
