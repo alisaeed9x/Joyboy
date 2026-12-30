@@ -4460,6 +4460,11 @@ open class PlayerActivity : Activity(), Host {
         try { player.volume = 1f } catch (_: Throwable) {}
         if (min > 0) { sleepAtMs = System.currentTimeMillis() + min * 60_000L; h.postDelayed(sleepTick, 1000L) }
         else if (min < 0) sleepEndOfVideo = true
+        applyRepeat()
+    }
+    /** التكرار بيقف مؤقتًا طول ما «لما الفيديو يخلص» متفعّل، وإلا الفيديو عمره ما «يخلص» */
+    private fun applyRepeat() {
+        try { player.exo()?.repeatMode = if (loopAllOn && !sleepEndOfVideo) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF } catch (_: Throwable) {}
     }
     private fun sleepDialog() {
         var dlg: android.app.Dialog? = null
@@ -4982,7 +4987,7 @@ open class PlayerActivity : Activity(), Host {
     private var loopAllOn = false
     fun loopAllToggle() {
         loopAllOn = !loopAllOn
-        try { player.exo()?.repeatMode = if (loopAllOn) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF } catch (_: Throwable) {}
+        applyRepeat()
         say(if (loopAllOn) "🔁 الفيديو هيتكرر — «التالي» التلقائي متوقف لحد ما تلغيها" else "✖ تكرار الفيديو اتلغى")
     }
 
@@ -8801,7 +8806,7 @@ open class PlayerActivity : Activity(), Host {
                 // (v97) الفيديو خلص: لو اللوب شغّال يعيد من الأول، وإلا يروح للحلقة اللي بعدها (لو في)
                 if (st == Player.STATE_ENDED && !isFinishing) {
                     markFinished()   // (v1056) الفيديو المخلّص يتفتح من الأول
-                    if (sleepEndOfVideo) { sleepEndOfVideo = false; say("😴 مؤقت النوم: الفيديو خلص") }
+                    if (sleepEndOfVideo) { sleepEndOfVideo = false; applyRepeat(); say("😴 مؤقت النوم: الفيديو خلص") }
                     else if (Cfg.str("loop", "0") == "1") { player.seekTo(0); player.play() }
                     else if (!remote && PlayQueue.hasNext(this@PlayerActivity)) h.post { if (PlayQueue.playNext(this@PlayerActivity)) h.postDelayed({ if (!isFinishing) finish() }, 700L) }   // (v694) طابور التشغيل: التالي لوحده (له الأولوية على الحلقة اللي بعدها)
                     else if (hasNextEpisode() || intent.getStringExtra("ytid") != null) h.post { v469AutoNext() }   // (v469) يوتيوب: بطاقة «التالي بعد…» · (v1056) المحلي: أزرار ⏮ 🔄 ⏭
