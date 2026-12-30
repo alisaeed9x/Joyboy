@@ -43,3 +43,5 @@
 [1578s] SCREEN | s09 📋 > View :: Download URL · File name · Extension · Download Location Download · Categorize Downloads Sort downloads into folders l · Cancel
 [1724s] SCREEN | s10 📋 > 🎞 فيديو :: 📋 · ⚙️ · ⏱ المدة · 🗂 الكل · ⋯ المزيد · ☰ قايمة · 🔍 ابحث باسم الفيديو · 🗑 مسح السجل · 📂 jb_a.mp4 2 د · 1 MB 📂 · 🎞   NEW 01:30 jb_a ⋮ 1 MB 📱 على الموبايل · FrameLayout · ⋮ · 🎞   01:30 jb_b ⋮ 1 MB 📱 على الموبايل · FrameLayout · ⋮ · 🎞   NEW 01:30 jb_c ⋮ 1 MB 📱 على الموبايل · FrameLayout · ⋮ · ▶ · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
 [1875s] DEAD | 📋 > 🎞 فيديو > «⋮» [560, 1298, 663, 1385]
+[1900s] DEAD | 📋 > 🎞 فيديو > «🎞   01:30 jb_b ⋮ 1 MB 📱 على الموبايل» [41, 1016, 530, 1492]
+[1971s] DEAD | 📋 > 🎞 فيديو > «🎞   NEW 01:30 jb_c ⋮ 1 MB 📱 على الموبايل» [550, 1529, 1039, 2005]
