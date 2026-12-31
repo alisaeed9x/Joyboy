@@ -542,7 +542,7 @@ class TvActivity : Activity() {
     private fun handleShow(i: Intent?) {
         val w = i?.getStringExtra("tv_show") ?: return
         i.removeExtra("tv_show")
-        when (w) { "apps" -> showApps(); "home" -> showHome(); "youtube" -> showYtPage(); "browser" -> openBrowser(); "sd" -> showStorage("sd"); "int" -> showStorage("int"); "settings" -> guardPin { openMain("settings") }; "mic" -> voiceToSearch(); "videos" -> showVideosPage()
+        when (w) { "apps" -> showApps(); "home" -> showHome(); "youtube" -> showYtPage(); "browser" -> openBrowser(); "sd" -> showStorage("sd"); "int" -> showStorage("int"); "settings" -> guardPin { openMain("settings") }; "mic" -> voiceToSearch(); "videos" -> showVideosPage(); "music" -> showMusicPage()
             "search" -> { val q = i.getStringExtra("tv_q") ?: ""; i.removeExtra("tv_q"); wake(); if (q.isNotBlank()) h.post { showSearch(q) } } }   // (v522) اختصارات الريموت · (v533) بحث من الموبايل
     }
     private fun saverLimit(): Int { val m = Cfg.str("tv_saver_min", "3").toIntOrNull() ?: 3; return if (m <= 0) Int.MAX_VALUE else m * 60 }
@@ -1014,6 +1014,7 @@ class TvActivity : Activity() {
         when (t) {
             "int:youtube" -> showYtPage()
             "int:browser" -> openBrowser()
+            "int:music" -> showMusicPage()
             "int:videos" -> showVideosPage()
             "int:files" -> guardPin { startActivity(Intent(this, FileManagerActivity::class.java)) }
             "int:voice" -> voiceToSearch()
@@ -1069,7 +1070,7 @@ class TvActivity : Activity() {
 
     /** الخطوة 2: اختار التطبيق */
     private fun pickTarget(id: String) {
-        val internals = listOf("int:youtube" to "▶️ يوتيوب (جوه Subtitler)", "int:browser" to "🌐 المتصفح", "int:videos" to "🎬 الفيديوهات",
+        val internals = listOf("int:youtube" to "▶️ يوتيوب (جوه Subtitler)", "int:browser" to "🌐 المتصفح", "int:music" to "🎵 الموسيقى", "int:videos" to "🎬 الفيديوهات",
             "int:files" to "📁 الملفات", "int:transfer" to "📤 نقل الملفات", "int:voice" to "🎤 بحث صوتي")
         val pm = packageManager
         val apps = try { allLaunchApps().sortedBy { it.loadLabel(pm).toString().lowercase() } } catch (_: Throwable) { emptyList() }
