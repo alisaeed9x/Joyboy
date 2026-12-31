@@ -75,6 +75,7 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         if (Design.isNeo()) logRow.getChildAt(0)?.let { first -> (first.layoutParams as LinearLayout.LayoutParams).marginEnd = ui.dp(8) }
         content.addView(logRow, lp(-1, -2, if (Design.isNeo()) 8 else 4))
         if (!DeviceUi.isTv(act)) content.addView(ui.button("📺 نسخ لوج التلفزيون") { TvLogPull.copy(act) }, lp(-1, -2, 4))   // (v2375)
+        if (!DeviceUi.isTv(act)) content.addView(ui.button("📤 مشاركة ملف لوج التلفزيون") { TvLogPull.share(act) }, lp(-1, -2, 4))
         content.addView(ui.button("🗑 مسح كل السجل") { clearAll() }, lp(-1, -2, 4))
         content.addView(ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(listCol) }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = ui.dp(6) })
         return content

@@ -272,6 +272,7 @@ class TvActivity : Activity() {
         DeviceUi.applyOrientation(this)   // (v494) وضع التلفزيون على موبايل = لاندسكيب تلقائي
         th = Themes.byId(Cfg.str("theme", "mx")); ui = Ui(this, th)
         HotspotLink.watch(this)   // (v2346) يلقط هوت سبوت الموبايل لو مفيش شبكة
+        UiWatchdog.start(); window.decorView.post { UiWatchdog.arm() }   // تهنيج رئيسية التلفزيون يتسجل
         TvLink.start(this)   // (v518) ريموت الموبايل (بيفضل متزامن: بيسجّل تتبّع الـactivity قبل أول onResume)
         // (v834) الباقي بعد أول رسمة وفي خيط خلفي: TypeServer · TvWatchNext · FtPeers (قراءة سجل النقل + مفتاح EC أول مرة) كانوا بيعطّلوا فتح الرئيسية
         val actBoot = this
@@ -408,6 +409,7 @@ class TvActivity : Activity() {
     private fun wake() { idleSec = 0; if (::saver.isInitialized && saver.visibility == View.VISIBLE) saver.visibility = View.GONE }
     override fun onUserInteraction() { super.onUserInteraction(); wake() }
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
+        TvLogPull.key(this, ev)
         // (v500) شاشة التوقف: أول ضغطة بتصحّيها بس ومش بتتنفّذ (كانت OK بتفتح التطبيق اللي تحتها)
         val wasSaver = ::saver.isInitialized && saver.visibility == View.VISIBLE
         wake(); TvKill.watch(this, ev); muteHold(ev)

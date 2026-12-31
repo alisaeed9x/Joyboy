@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2376
+- `LogArchiveUi.kt` — عدّل: content
+- `Player.kt` — عدّل: buildPlayer, dispatchKeyEvent, onPlaybackStateChanged, onPlayerError
+- `TvHome.kt` — عدّل: dispatchKeyEvent, onCreate
+- `TvLogPull.kt` — أضاف: key, label, share | عدّل: copy
+
 ## v2375
 - `CastCache.kt` — عدّل: factory, loadControl
 - `JoyApp.kt` — عدّل: onCreate
