@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2378
+- `PlayTarget.kt` — عدّل: pushAllNow
+- `Player.kt` — عدّل: tvTabRows
+- `RemoteClient.kt` — أضاف: subsForTv | عدّل: sendKeys
+- `TvLink.kt` — عدّل: startWatcher
+
 ## v2377
 - `Main.kt` — أضاف: tvMusicAsk, tvMusicHome, tvMusicLeave | عدّل: ensureMusic, onBackPressed, onStop, openClintBrowser, webSearch, ytAudioStep | حذف: afterTextChanged, askShared, askTv, backupFromFile, backupToFile, beforeTextChanged, clipAction, clipAskHls, clipDownload, clipHeaders, clipPlay, clipResolveThen, ensureYtPip, fullFromFile, fullJson, fullToFile, globalSearch, go, head, hideBrowserLoading, histOpenTarget, onTextChanged, openHistRails, openSettingsRoot, openSettingsTab, openTaskOutput, openYtFromIntent, openYtPage, playClip, playWeb, playYt, playYtAudio, playYtHere, px, restoreAuto, restoreBackup, restoreFull, row, run, sendYtToTv, showBrowserLoading, showYtHistory, startupPopups, syncNav, tvToLauncher, updateUpdBadge, updateYtBadge, ytBackgroundSync, ytDownload, ytDownloadAsk, ytStart, ytStartLegacy, ytStartPage
 - `MainBackup.kt` — أضاف: afterTextChanged, askShared, askTv, backupFromFile, backupToFile, beforeTextChanged, clipAction, clipAskHls, clipDownload, clipHeaders, clipPlay, clipResolveThen, ensureYtPip, fullFromFile, fullJson, fullToFile, globalSearch, go, head, hideBrowserLoading, histOpenTarget, onTextChanged, openHistRails, openSettingsRoot, openSettingsTab, openTaskOutput, openYtFromIntent, openYtPage, playClip, playWeb, playYt, playYtAudio, playYtHere, px, restoreAuto, restoreBackup, restoreFull, row, run, sendYtToTv, showBrowserLoading, showYtHistory, startupPopups, syncNav, tvToLauncher, updateUpdBadge, updateYtBadge, ytBackgroundSync, ytDownload, ytDownloadAsk, ytStart, ytStartLegacy, ytStartPage

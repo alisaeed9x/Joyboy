@@ -136,7 +136,7 @@ object TvLink {
             while (started) {
                 try {
                     for (rm in remotes.values) {
-                        if (rm.announced && !rm.alive()) {
+                        if (rm.announced && System.currentTimeMillis() - rm.lastSeen > 10 * 60_000L) {   // (v2378) قفل شاشة الموبايل مش فصل: الإشعار بعد ١٠ دقايق سكوت
                             rm.announced = false
                             phoneLost = true
                             notice("📱 الاتصال فصل — " + rm.name)   // (v2377) كلام واضح بدل «انقطع»

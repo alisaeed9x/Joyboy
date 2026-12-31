@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2378** — Joyboy v2378 — اشتراكات التلفزيون و«شاهد أيضاً» (فوق v2377)
+  - ملفات: PlayTarget.kt, Player.kt, RemoteClient.kt, TvLink.kt
 - **v2377** — Joyboy v2377 — ميني بلاير التلفزيون وخروجه من الموسيقى (فوق v2376)
   - ملفات: Main.kt, MainBackup.kt, MediaOps.kt, MusicService.kt, MusicUi.kt, Player.kt, PlayerQuiz.kt, TvHome.kt, TvHomeStorage.kt, TvLink.kt, TvMiniPlay.kt, VideoScan.kt
 - **v2376** — Joyboy v2376 — لوج التلفزيون كامل (فوق v2375)
@@ -19,8 +21,6 @@
   - ملفات: MediaCaptureDetector.kt
 - **v2369** — Joyboy v2369 — رجوع الشكل الجديد من غير نقرشة، ودايرة التحديث (فوق v2368)
   - ملفات: JbUi.kt, Theme.kt, UpdNeo.kt, UpdRing.kt
-- **v2368** — Joyboy v2368 — شكل واحد بكل الحركات (فوق v2367)
-  - ملفات: AllRail.kt, AppearanceUi.kt, BottomNav.kt, Glass.kt, JbUi.kt, JoyFx.kt, LibraryUi.kt, Main.kt, MusicUi.kt, Settings.kt, Theme.kt, JoyLazy.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
