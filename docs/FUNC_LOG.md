@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2382
+- `BottomNav.kt` — تعديل بره الدوال
+- `DownloadsInside.kt` — أضاف: back, close, show
+- `Main.kt` — أضاف: openDownloadsPage, openHistFromDownloads | عدّل: onBackPressed, onDestroy, onNewIntent, onRequestPermissionsResult, onResume, openClintDownloads
+- `ModelCenterUi.kt` — عدّل: openDownloads
+- `TvUpdate.kt` — أضاف: waitingApk | عدّل: install, resumePending
+- `Upd.kt` — عدّل: viaBrowser
+
 ## v2378
 - `PlayTarget.kt` — عدّل: pushAllNow
 - `Player.kt` — عدّل: tvTabRows

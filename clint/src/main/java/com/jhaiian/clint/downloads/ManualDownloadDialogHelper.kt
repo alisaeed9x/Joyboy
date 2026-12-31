@@ -18,7 +18,7 @@ import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 internal fun resolveFilename(url: String, contentDisposition: String, contentType: String): String =
     DownloadFilenameResolver.resolve(url, contentDisposition, contentType)
 
-internal fun DownloadsActivity.performManualDownload(
+internal fun DownloadsPage.performManualDownload(
     submission: ManualDownloadSubmission,
     userAgent: String,
     onDismiss: () -> Unit,
@@ -54,7 +54,7 @@ internal fun DownloadsActivity.performManualDownload(
     continueManualDownload(submission, userAgent, onDismiss, onRename)
 }
 
-internal fun DownloadsActivity.confirmMeteredWarningThenProceed(
+internal fun DownloadsPage.confirmMeteredWarningThenProceed(
     unmeteredOnly: Boolean,
     onDecided: (effectiveUnmeteredOnly: Boolean) -> Unit
 ) {
@@ -75,7 +75,7 @@ internal fun DownloadsActivity.confirmMeteredWarningThenProceed(
     onDecided(unmeteredOnly)
 }
 
-private fun DownloadsActivity.continueManualDownload(
+private fun DownloadsPage.continueManualDownload(
     submission: ManualDownloadSubmission,
     userAgent: String,
     onDismiss: () -> Unit,
@@ -86,7 +86,7 @@ private fun DownloadsActivity.continueManualDownload(
     }
 }
 
-private fun DownloadsActivity.checkConflictAndEnqueueManual(
+private fun DownloadsPage.checkConflictAndEnqueueManual(
     submission: ManualDownloadSubmission,
     userAgent: String,
     onDismiss: () -> Unit,
@@ -108,7 +108,7 @@ private fun DownloadsActivity.checkConflictAndEnqueueManual(
     checkFilenameConflictAndEnqueueManual(submission, userAgent, onDismiss, onRename)
 }
 
-private fun DownloadsActivity.enqueueManualDownload(
+private fun DownloadsPage.enqueueManualDownload(
     submission: ManualDownloadSubmission,
     userAgent: String,
     onDismiss: () -> Unit
@@ -156,7 +156,7 @@ private fun DownloadsActivity.enqueueManualDownload(
     )
 }
 
-private fun DownloadsActivity.checkFilenameConflictAndEnqueueManual(
+private fun DownloadsPage.checkFilenameConflictAndEnqueueManual(
     submission: ManualDownloadSubmission,
     userAgent: String,
     onDismiss: () -> Unit,
@@ -188,7 +188,7 @@ private fun DownloadsActivity.checkFilenameConflictAndEnqueueManual(
     ))
 }
 
-private fun DownloadsActivity.deleteExistingManual(
+private fun DownloadsPage.deleteExistingManual(
     filename: String,
     locationMode: String,
     customLocationUri: String?,

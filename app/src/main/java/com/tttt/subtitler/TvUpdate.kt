@@ -301,9 +301,34 @@ object TvUpdate {
 
     private fun sameVer(a: List<Int>, b: List<Int>): Boolean { val n = maxOf(a.size, b.size); for (i in 0 until n) if (a.getOrElse(i) { 0 } != b.getOrElse(i) { 0 }) return false; return true }
 
+    private var askedPath = ""
+
+    /** (v2380 — بلاغ علي) التنزيل بياخد وقت والشاشة اللي بدأته ممكن تكون اتقفلت: السؤال بيطلع على الشاشة اللي قدّامك دلوقتي،
+     *  ولو البرنامج في الخلفية بيستنى أول ما ترجعله. */
     fun install(a: Activity, f: File) {
-        PermAsk.installApps(a, { doInstall(a, f) }, { })
+        val act = TvLink.topActivity() ?: a.takeIf { !it.isFinishing && !it.isDestroyed }
+        if (act == null || act.isFinishing || act.isDestroyed) { pendingApk = f; return }
+        askedPath = f.absolutePath + ":" + f.lastModified()
+        pendingApk = null
+        try {
+            GAlert(act).setTitle("⬇ التحديث نزل").setMessage("تثبّته دلوقتي؟")
+                .setPositiveButton("تثبيت") { _, _ -> PermAsk.installApps(act, { doInstall(act, f) }, { }) }
+                .setNegativeButton("بعدين", null).show()
+        } catch (e: Throwable) { LogStore.err("TvUpdate:ask", e); pendingApk = f }
     }
+
+    /** ملف متحمّل ونسخته أحدث من المتثبّتة ولسه ماسألناش عنه من ساعة ما البرنامج فتح */
+    private fun waitingApk(a: Activity): File? = try {
+        val f = File(a.cacheDir, "tv_update.apk")
+        if (downloading || !f.isFile || askedPath == f.absolutePath + ":" + f.lastModified()) null
+        else {
+            val pm = a.packageManager
+            val new = pm.getPackageArchiveInfo(f.absolutePath, 0)
+            @Suppress("DEPRECATION")
+            val newer = new != null && new.versionCode > pm.getPackageInfo(a.packageName, 0).versionCode
+            if (newer) f else { askedPath = f.absolutePath + ":" + f.lastModified(); null }
+        }
+    } catch (e: Throwable) { LogStore.err("TvUpdate:waiting", e); null }
 
     private fun doInstall(a: Activity, f: File) {
         try {
@@ -316,10 +341,8 @@ object TvUpdate {
 
     /** بيتنادى لما أي شاشة ترجع قدّام: لو كنا مستنيين صلاحية التثبيت وبقت متاحة نكمل */
     fun resumePending(a: Activity) {
-        val f = pendingApk ?: return
-        try {
-            if (Build.VERSION.SDK_INT >= 26 && a.packageManager.canRequestPackageInstalls() && f.isFile) install(a, f)
-        } catch (_: Throwable) {}
+        val f = pendingApk?.takeIf { it.isFile } ?: (if (DeviceUi.isTv(a)) waitingApk(a) else null) ?: return
+        install(a, f)
     }
 }
 
