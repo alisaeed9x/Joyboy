@@ -512,7 +512,7 @@ object TvLink {
             TvAudio.pending = (0 until arr.length()).mapNotNull { n -> arr.optJSONObject(n)?.let { o -> o.optString("url").takeIf { it.startsWith("http") }?.let { u ->
                 val b = Links.trackOf(u, o.optString("title"))
                 Track(b.id, u, b.title, o.optString("artist"), o.optLong("dur", 0L), "lnk", "لينكات") } } }
-            h.post { try { TvAudio.adopt() } catch (e: Throwable) { LogStore.err("TvLink:list", e) } }
+            h.post { try { TvAudio.adoptAt(j.optInt("i", -1)) } catch (e: Throwable) { LogStore.err("TvLink:list", e) } }   // (v2377) مع مكان الأغنية الشغالة
             return ok(JSONObject().put("list", true))
         }
         if (a == "queue") {   // عنوان اللي قبلها واللي بعدها من قايمة الموبايل

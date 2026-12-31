@@ -442,7 +442,8 @@ object TvQueue {
                                 .put("artist", fx?.second ?: m?.artist ?: "").put("dur", m?.durMs ?: 0L))
                         }
                         if (arr.length() > 1) {
-                            val (c, body) = RemoteClient.postJson("/music", org.json.JSONObject().put("a", "list").put("items", arr))
+                            // (v2377) + مكان الأغنية الشغالة: التلفزيون يروح لنفس الأغنية بدل ما يفضل على اللي قبله
+                            val (c, body) = RemoteClient.postJson("/music", org.json.JSONObject().put("a", "list").put("items", arr).put("i", from + idx.coerceIn(0, (all.size - from - 1).coerceAtLeast(0))))
                             if (c == 200 && body.contains("\"list\"")) { if (items === all) clear(); return@Thread }
                         }
                     } catch (e: Throwable) { LogStore.err("TvQueue:list", e) }
