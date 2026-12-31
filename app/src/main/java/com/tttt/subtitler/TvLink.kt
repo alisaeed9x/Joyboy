@@ -387,6 +387,7 @@ object TvLink {
         if (a != "state" && a.isNotEmpty()) {
             if (dup(j.optString("cid"))) return ok(JSONObject().put("dup", true))
             val handled = PlayerHub.remoteAct(a, j.optLong("v"))
+            LogStore.add("🎮 مشغّل: " + a + " " + j.optLong("v") + (if (handled) "" else " ✕ محدش نفّذه"))   // (v2375)
             if (!handled) return ok(JSONObject().put("none", true))
         }
         val st = PlayerHub.remoteState() ?: return ok(JSONObject().put("none", true))
