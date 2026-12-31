@@ -1935,6 +1935,7 @@ open class PlayerActivity : Activity(), Host {
     override fun dispatchKeyEvent(ev: android.view.KeyEvent): Boolean {
         if (gone) return super.dispatchKeyEvent(ev)
         TvKill.watch(this, ev)   // (v486) 0 لمدة 5 ثواني = إلغاء تثبيت
+        if (DeviceUi.realTvCached) TvLogPull.key(this, ev)
         // (v469) والقفل شغّال: مفاتيح الصوت الجانبية كمان تتبلع (حماية جيب/أطفال كاملة — اللمس كان محجوب أصلًا)
         if (remote && !DeviceUi.isRemote(this) && (ev.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP || ev.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || ev.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_MUTE)) {
             if (ev.action == android.view.KeyEvent.ACTION_DOWN && !uiLocked) rmVolumeKey(ev.keyCode)   // (v568) زراير صوت الموبايل = صوت التلفزيون
