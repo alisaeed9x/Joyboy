@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2383
+- `MediaOps.kt` — عدّل: playCur
+- `MusicUi.kt` — أضاف: local, sendQueueToTv | عدّل: buildFull
+
 ## v2382
 - `BottomNav.kt` — تعديل بره الدوال
 - `DownloadsInside.kt` — أضاف: back, close, show
