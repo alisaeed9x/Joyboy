@@ -650,6 +650,7 @@ class TvActivity : Activity() {
         if (!compactUi) {
             tc.addView(roundBtn("📋", "القايمة", 42) { mainMenu() })   // (v553) زرار القايمة (كل الأزرار اللي تحت) مكان كلمة «Subtitler»
             tc.addView(roundBtn("🔧", "الإعدادات", 42) { guardPin { openMain("settings") } })   // (v550) زرار الإعدادات جنب القايمة
+            tc.addView(roundBtn("🎨", "المظهر", 42) { showAppearance() })   // (v2374)
             tc.addView(View(this).apply { setBackgroundColor((fg and 0x00FFFFFF) or 0x66000000) }, LinearLayout.LayoutParams(ui.dp(2), ui.dp(20)).apply { setMargins(ui.dp(12), 0, ui.dp(12), 0) })
         }
         tcV = tc
@@ -2054,6 +2055,7 @@ class TvActivity : Activity() {
             Grp("🎨 الشكل", listOf(
                 Opt("🧩 تخطيط الرئيسية", { TvSkins.cur().name }, { lookDialog() }),
                 Opt("🖼 الخلفية", { wallModeName() }, { wallHub() }),
+                Opt("🌈 الألوان والثيم", { "" }, { AppearanceUi.show(this) }),
                 Opt("⭕ الأيقونات والحجم", { IconPacks.nameOf(IconPacks.activeId()) }, { iconsHub() })
             )),
             Grp("✨ الحركة والرئيسية", listOf(
@@ -3376,12 +3378,10 @@ class TvActivity : Activity() {
             if (!scanned && VideoScan.hasPermission(this)) content.addView(ui.text("⏳ بقرا الفيديوهات… وبدوّر في يوتيوب لـ «$ql»", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(16), ui.dp(10), ui.dp(0)) })
             else content.addView(ui.text("مفيش نتايج محلية لـ «$ql» — بدوّر في يوتيوب…", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(16), ui.dp(10), ui.dp(0)) })
             content.addView(yh); ytSearchLater(ql, yh)
-            addBrowserRow(ql)   // (v521) «ابحث في المتصفح» آخر حاجة تحت (كان فوق يوتيوب)
         } else {
             // (v530) فيه نتايج محلية: نتايج يوتيوب بتظهر تحتها لوحدها (من غير دوسة)
             content.addView(yh)
             ytSearchLater(ql, yh)
-            addBrowserRow(ql)   // (v521) آخر حاجة تحت
         }
     }
 
@@ -3647,7 +3647,50 @@ class TvActivity : Activity() {
         try { openJoyboyBrowser() } catch (e: Throwable) { LogStore.err("TvHome:browser", e) }
     }
 
+    /** (v2374 — طلب علي) 🔧 على التلفزيون: صفحة فيها اللي يخص التلفزيون والترجمة بس */
+    private fun showTvSettings() {
+        h.removeCallbacks(searchRun)
+        muteSearch = true; searchEt?.setText(""); muteSearch = false; inSearch = false
+        storageKind = null; openFolder = null; foldersHost = null; setTab(-1); prayerCd = null
+        content.removeAllViews()
+        val w = (((resources.displayMetrics.widthPixels / resources.displayMetrics.density - 68f) / 4f).toInt() - 14).coerceIn(96, 218)
+        fun tile(icon: String, title: String, sub: String, f: () -> Unit): View = card(w, 112, { c ->
+            c.gravity = Gravity.CENTER
+            c.addView(ui.text(icon, 26f, th.primary, true).apply { gravity = Gravity.CENTER })
+            c.addView(ui.text(title, 14f, th.text, true).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, ui.dp(4), 0, 0) })
+            c.addView(ui.text(sub, 11f, th.muted).apply { gravity = Gravity.CENTER; maxLines = 2 })
+        }, f)
+        content.addView(sectionTitle("🗣 الترجمة"))
+        val tr = listOf(
+            tile("🗣", "الترجمة", "اللغة واللهجة والمحرك") { openSettingsTab("general") },
+            tile("🔤", "شكل الترجمة", "الخط والحجم واللون") { openSettingsTab("look") },
+            tile("🔑", "المفاتيح", "بتتنقل من الموبايل") { openSettingsTab("keys") })
+        gridInto(content, tr, 4)
+        content.addView(sectionTitle("📺 التلفزيون"))
+        gridInto(content, listOf(
+            tile("🎨", "المظهر", "السكنات والخلفية والألوان") { showAppearance() },
+            tile("📱", "وصّل الموبايل", "ريموت ونقل") { TvLinkUi.show(this) },
+            tile("📺", "إعدادات التلفزيون", "الرئيسية والصفوف والصلاة") { openSettingsTab("tvset") },
+            tile("🔄", "التحديث", "نسخة البرنامج") { openSettingsTab("update") }), 4)
+        content.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER; setPadding(0, ui.dp(14), 0, ui.dp(24))
+            addView(pill("→ الرئيسية") { showHome() })
+            addView(pill("⚙️ باقي الإعدادات") { openSettingsTab(null) })
+        })
+        tr.first().post { try { tr.first().requestFocus() } catch (_: Throwable) {} }
+    }
+
+    private fun openSettingsTab(id: String?) {
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra("force_phone", true); putExtra("from_tv", true)
+            if (id == null) putExtra("tab", "settings") else putExtra("reopen_tab", id)
+        })
+        try { overridePendingTransition(0, 0) } catch (_: Throwable) { }
+    }
+
     private fun openMain(tab: String?) {
+        if (tab == "settings") { showTvSettings(); return }
         startActivity(Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra("force_phone", true)

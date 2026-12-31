@@ -351,6 +351,7 @@ object RemoteClient {
                     if (nm.isNotBlank() && nm != tv.name) { tv.name = nm; saveTv(tv) }
                     parseCtx(j)
                     if (j.optBoolean("crash")) pullTvCrash(tv)
+                    if (j.optBoolean("openbrowser")) android.os.Handler(android.os.Looper.getMainLooper()).post { app().openJoyboyBrowser() }   // (v2374) التلفزيون طلب المتصفح
                     if (j.optBoolean("ytrefresh")) try { MtFeed.maybePush(true) } catch (_: Throwable) {}   // (v929) 🔄 من التلفزيون
                     if (j.optBoolean("ytlogin")) try { MtFeed.onLoginRequest() } catch (_: Throwable) {}   // (v929) التلفزيون طلب تسجيل دخول يوتيوب
                     val mf = j.optString("mfr"); if (mf.isNotBlank()) try { IrTv.saveTvInfo(app(), mf, j.optString("model")) } catch (_: Throwable) {}   // (v809) ماركة وموديل التلفزيون لريموت IR
