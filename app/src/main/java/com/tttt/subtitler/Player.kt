@@ -839,6 +839,12 @@ open class PlayerActivity : Activity(), Host {
             override fun trColor(): Int = tvTrColor()
             override fun translate(anchor: View) { if (::engine.isInitialized && engineStarted) trLaneSheet(anchor) else tvTrPanel() }
             override fun tabRows(i: Int): List<PlayerRail.Row>? = tvTabRows(i)
+            override fun hasSubs(): Boolean = TvRelated.hasSubs()
+            override fun hasChannel(): Boolean = curYtId.length == 11
+            override fun qualityLabel(): String {
+                val h = qOpts.getOrNull(qCur)?.h?.takeIf { it > 0 } ?: if (vidW > 0 && vidH > 0) minOf(vidW, vidH) else 0
+                return if (h > 0) "${h}p" else "الجودة"
+            }
             override fun hasQuality(): Boolean = qualPopFn != null && (qOpts.size > 1 || uri == null)
             override fun quality(anchor: View) { qualPopFn?.invoke(anchor) }
             override fun subDialog() { tvSubDialog() }
@@ -6705,8 +6711,9 @@ open class PlayerActivity : Activity(), Host {
         if (u.isNullOrEmpty() && y.isNullOrEmpty()) { setIntent(i); return }
         try { setIntent(i) } catch (_: Throwable) {}
         try {
-            startActivity(Intent(i).setClass(this, javaClass))
+            // (v2374) finish الأول: على التلفزيون (singleTop) كان النظام بيرجّع الطلب لنفس الشاشة وهي بتتقفل فالفيديو الجديد مايفتحش
             finish()
+            startActivity(Intent(i).setClass(this, javaClass))
             try { overridePendingTransition(0, 0) } catch (_: Throwable) {}
         } catch (e: Throwable) {
             LogStore.err("Player:onNewIntent", e)
@@ -10570,12 +10577,13 @@ open class PlayerActivity : Activity(), Host {
     private fun tvTabRows(i: Int): List<PlayerRail.Row>? {
         fun yt(items: List<NpItem>) = PlayerRail.itemRows(items.filter { it.id != curYtId && !Protected.hide(it.title, it.url, "", it.id) }.take(30)) { n -> playNextYt(n) }
         return when (i) {
-            0 -> if (curYtId.length == 11) yt(YtNext.fetch(curYtId).first) else {
+            0 -> if (curYtId.length == 11) yt(TvRelated.related(curYtId)) else {
                 val out = ArrayList<PlayerRail.Row>()
                 libSibs()?.let { sib ->
                     out.addAll(PlayerRail.localRows(uri?.toString() ?: "", sib.first.filter { !Protected.hide(it.name, "", it.uri) }) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) })
                 }
-                out.addAll(yt(PlayerRail.subsItemsRaw().first.filter { it.kind == 0 }.shuffled()))
+                val subs = PlayerRail.subsItemsRaw().first.filter { it.kind == 0 }
+                out.addAll(yt(if (subs.isEmpty()) TvRelated.general() else subs.shuffled()))
                 out
             }
             1 -> {
@@ -10585,11 +10593,11 @@ open class PlayerActivity : Activity(), Host {
                     if (r.first.isEmpty() && !r.second) null else yt(r.first)
                 }
             }
-            2 -> PlayerRail.continueRows(this, intent.getStringExtra("ytid"), uri?.toString() ?: "") { r -> openRailRecent(r) }
+            2 -> PlayerRail.continueRows(this, intent.getStringExtra("ytid"), uri?.toString() ?: "") { r -> openRailRecent(r) }.let { rows -> val ok = Recents.merged(this, 60).filter { TvRelated.reachable(this, it) }.map { it.title.ifBlank { Recents.titleOf(it.id) } }.toHashSet(); rows.filter { it.title in ok } }
             else -> {
                 val vid = curYtId
                 if (vid.length != 11) emptyList() else {
-                    if (curChUrl.isBlank()) YtNp.details(vid)?.let { curChUrl = it.channelUrl }
+                    if (curChUrl.isBlank()) curChUrl = TvRelated.channelUrl(vid)
                     val cached = RailCache.channel(vid)
                     if (cached != null) yt(cached) else if (curChUrl.isBlank()) null else yt(PlayerRail.channelItems(curChUrl))
                 }
