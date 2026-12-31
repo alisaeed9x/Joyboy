@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2367
+- `AllRail.kt` — أضاف: clearAsk, strip | عدّل: build
+- `JbUi.kt` — عدّل: draw, ring
+- `LibraryUi.kt` — عدّل: chip, neoHeader, neoSongRail, paintNeoBar, render
+- `Prewarm.kt` — عدّل: run
+
 ## v2365
 - `BottomNav.kt` — عدّل: withTv
 - `HistRails.kt` — أضاف: afterTextChanged, beforeTextChanged, closeOverlay, dayOf, enter, note, onTextChanged, paintChips, renderPhone, renderTv, showOver | عدّل: build, card, recentCard | حذف: batch, rail, renderWatch
