@@ -8760,6 +8760,7 @@ open class PlayerActivity : Activity(), Host {
         try { stallWatch?.stop(); stallWatch = if (remote) null else VideoStallWatch(this, h, { player.exo() }, { if (::svRef.isInitialized) svRef else null }, isCastSrc()).also { it.start() } } catch (e: Throwable) { LogStore.err("Player:stallWatch", e) }   // (v1483)
         if (!remote) { val wdP = player.exo(); h.postDelayed({ try { if (!ffShown && !gone && !isFinishing && wdP != null && wdP === player.exo() && ::svRef.isInitialized) { wdP.clearVideoSurfaceView(svRef); wdP.setVideoSurfaceView(svRef) } } catch (_: Throwable) {} }, 2000L) }
         val plst = object : Player.Listener {
+            private var bufAt = 0L
             override fun onAudioSessionIdChanged(audioSessionId: Int) { try { loud?.release() } catch (_: Throwable) {}; loud = null; applyBoost() }
             override fun onVideoSizeChanged(v: VideoSize) {
                 if (v.width > 0 && v.height > 0) {
@@ -8805,6 +8806,10 @@ open class PlayerActivity : Activity(), Host {
             override fun onPlaybackStateChanged(st: Int) {
                 OpenTrace.mark("حالة=" + when (st) { Player.STATE_IDLE -> "IDLE"; Player.STATE_BUFFERING -> "BUFFERING"; Player.STATE_READY -> "READY"; else -> "ENDED" } + " · pos=" + try { player.currentPosition } catch (_: Throwable) { 0L } + " · buf=" + try { player.bufferedPosition } catch (_: Throwable) { 0L })   // (v1866 — بند A)
                 setBuffering(st == Player.STATE_BUFFERING)
+                // واقف على التحميل من غير خطأ: بعد ١٥ ثانية يتسجل
+                val mine = if (st == Player.STATE_BUFFERING) System.nanoTime() else 0L
+                bufAt = mine
+                if (mine != 0L) h.postDelayed({ if (bufAt == mine && !gone && !isFinishing) LogStore.add("⏳ الفيديو واقف على التحميل من ١٥ث: " + (intent.getStringExtra("title") ?: "").take(60)) }, 15_000L)
                 if (st != Player.STATE_ENDED) { finishedMark = false; try { EndOverlay.hide() } catch (_: Throwable) {} }   // (v1056)
                 if (st == Player.STATE_READY) h.post { try { maybeEndCheck() } catch (e: Throwable) { LogStore.err("Player:endCheck", e) } }   // (v1056)
                 if (st == Player.STATE_READY) { ytBusy(false); castRecover = 0 }   // (v362) · (v767)
@@ -8864,6 +8869,7 @@ open class PlayerActivity : Activity(), Host {
                 if (pendingYt) return   // (v351)
                 log("❌ خطأ في التشغيل: ${e.errorCodeName} — ${e.cause?.message ?: e.message}")
                 try { LogStore.add(failWhy(e)) } catch (_: Throwable) {}   // (v1918) سبب الفشل بالتفصيل
+                LogStore.add("❌ ماشتغلش: " + (intent.getStringExtra("title") ?: "").take(60) + " · " + (url?.substringBefore('?') ?: "ملف على الجهاز").take(120))
                 if (e.errorCode in 3000..3999) probeBody()   // (v1922) الحاوية مش مفهومة: نطلب أول بايتات الرابط بنفس الهيدرز ونسجّل السيرفر رجّع إيه (صفحة؟ صورة؟ رفض؟)
                 if (liveSrc) {   // (v1868) بث مباشر: رسالة واضحة بدل صورة واقفة
                     if (intent.getBooleanExtra("browserhdrs", false)) {   // (v1954) بث جاي من المتصفح: محاولة تانية بالتجديد، وبعدها عرض تجديد اللينك مش رسالة يوتيوب
