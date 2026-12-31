@@ -606,8 +606,23 @@ object RemoteClient {
     val PLACE_FIELDS = listOf("keys", "backup", "extra", "keymodes", "nmain", "nback")
     val KEY_FIELDS = listOf("keys", "backup", "extra", "keymodes", "nmain", "nback", "prefine", "model", "audd_token", "tx_order", "ext_primary", "ext_strict", "tr_s_model", "vc_model")
 
+    @Volatile private var subsSynced = false
+
+    /** (v2378) قنوات الحساب بتتزامن مرة كل تشغيلة قبل ما تتبعت — مش بس لما القايمة المحلية تبقى فاضية */
+    private fun subsForTv(): String = try {
+        if (!subsSynced && YtAccount.loggedIn()) try { YtAccount.syncSubs(); subsSynced = true } catch (e: Throwable) { LogStore.err("RemoteClient:syncSubs", e) }
+        var s = Cfg.str(YtStore.SUBS, "")
+        if (s.length > 90_000) s = s.substring(0, maxOf(0, s.lastIndexOf('\n', 90_000)))
+        LogStore.add("📺 اشتراكات للتلفزيون: " + s.lineSequence().count { it.isNotBlank() } + " · الحساب: " + (if (YtAccount.loggedIn()) "داخل" else "مش داخل"))
+        s
+    } catch (e: Throwable) { LogStore.err("RemoteClient:subs", e); "" }
+
     fun sendKeys(): String? {
-        if (!hasKeys()) return "مفيش مفاتيح ${EngineRegistry.nm} على الموبايل"
+        if (!hasKeys()) {
+            val s = subsForTv()
+            if (s.isNotBlank()) post("/keys", JSONObject().put("ytsubs", s))
+            return "مفيش مفاتيح ${EngineRegistry.nm} على الموبايل"
+        }
         val j = JSONObject()
         for (f in KEY_FIELDS) {
             var v = when (f) {
@@ -622,12 +637,8 @@ object RemoteClient {
         j.put("place", true)
         j.put("engine", EngineRegistry.current().id)   // (v1519) W1: الحمولة محددة المحرك — التلفزيون بيتحقق من التسجيل ومخطط الحقول
         // (v2345) قنوات الاشتراكات بتتنقل مع المفاتيح
-        try {
-            var s = Cfg.str(YtStore.SUBS, "")
-            if (s.isBlank() && YtAccount.loggedIn()) { YtAccount.syncSubs(); s = Cfg.str(YtStore.SUBS, "") }
-            if (s.length > 90_000) s = s.substring(0, maxOf(0, s.lastIndexOf('\n', 90_000)))
-            if (s.isNotBlank()) j.put("ytsubs", s)
-        } catch (e: Throwable) { LogStore.err("RemoteClient:subs", e) }
+        val s = subsForTv()
+        if (s.isNotBlank()) j.put("ytsubs", s)
         val (c, _) = post("/keys", j)
         return if (c == 200) null else if (c < 0) "ما قدرتش أوصل للتلفزيون" else "فشل ($c)"
     }

@@ -10396,7 +10396,13 @@ open class PlayerActivity : Activity(), Host {
     private fun tvTabRows(i: Int): List<PlayerRail.Row>? {
         fun yt(items: List<NpItem>) = PlayerRail.itemRows(items.filter { it.id != curYtId && !Protected.hide(it.title, it.url, "", it.id) }.take(30)) { n -> playNextYt(n) }
         return when (i) {
-            0 -> if (curYtId.length == 11) yt(TvRelated.related(curYtId)) else {
+            0 -> if (curYtId.length == 11) {   // (v2378) سقف ٢٠ ثانية بدل «بيحمّل» من غير نهاية
+                var got: List<NpItem>? = null
+                val id = curYtId
+                val t = Thread { got = try { TvRelated.related(id) } catch (e: Throwable) { LogStore.err("Player:tvRelated", e); null } }
+                t.isDaemon = true; t.start(); try { t.join(20_000L) } catch (_: InterruptedException) {}
+                got?.let { yt(it) }
+            } else {
                 val out = ArrayList<PlayerRail.Row>()
                 libSibs()?.let { sib ->
                     out.addAll(PlayerRail.localRows(uri?.toString() ?: "", sib.first.filter { !Protected.hide(it.name, "", it.uri) }) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) })

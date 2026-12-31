@@ -281,7 +281,7 @@ object TvSync {
                 set.put(k, sv); size += sv.length + k.length
             }
             post()
-            if (withKeys && RemoteClient.hasKeys()) RemoteClient.sendKeys()
+            if (withKeys) RemoteClient.sendKeys()
             HotspotLink.push()   // (v2346)
         } catch (e: Throwable) { LogStore.err("TvSync:push", e) }
     }
