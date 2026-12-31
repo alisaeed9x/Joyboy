@@ -353,6 +353,7 @@ object TvLink {
             if (!seenCmd.add(cid)) return ok(JSONObject().put("dup", true))   // نفس الأمر وصل مرتين
             if (seenCmd.size > 60) { val it = seenCmd.iterator(); it.next(); it.remove() }
         }
+        if (!c.startsWith("vol_set") && !c.startsWith("bri_set")) LogStore.add("🎮 أمر من الموبايل: " + c.take(60))   // (v2375) للوج
         exec(c)
         return ok()
     }
