@@ -8,3 +8,14 @@
 <details><summary>التفاصيل التقنية</summary>
 MusicUi.sendQueueToTv · TvQueue.startAt.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2383.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MediaOps.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicUi.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2382-run791` (للرجوع: Actions ← Rollback)

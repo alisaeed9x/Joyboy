@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2383** — Joyboy v2383 — زرار «تشغيل على التلفزيون» في مشغّل الموسيقى (فوق v2382)
+  - ملفات: MediaOps.kt, MusicUi.kt
 - **v2382** — Joyboy v2382 — تصليح بيلد التحميلات الداخلية (فوق v2381)
   - ملفات: BottomNav.kt, DownloadsInside.kt, Main.kt, ModelCenterUi.kt, TvUpdate.kt, Upd.kt, DownloadDestinationGate.kt, DownloadManualDialog.kt, DownloadsActivity.kt, DownloadsPage.kt, DownloadsPageHost.kt, DownloadsRedownloadHelper.kt, ManualDownloadDialogHelper.kt
 - **v2381** — Joyboy v2381 — تصليح بيلد v2379 (فوق v2380)
@@ -16,8 +18,6 @@
   - ملفات: CastCache.kt, JoyApp.kt, LogArchiveUi.kt, RemoteClient.kt, TvLink.kt, TvLogPull.kt, TvModeFab.kt
 - **v2374** — Joyboy v2374 — التلفزيون: التحديث والمتصفح والمشغّل والإعدادات (فوق v2373)
   - ملفات: BrowserOpen.kt, Player.kt, PlayerRail.kt, RemoteClient.kt, RemoteService.kt, TvBrowserGate.kt, TvHome.kt, TvLink.kt, TvPlayerBar.kt, TvRelated.kt, TvUpdate.kt
-- **v2373** — Joyboy v2373 — موسيقى التلفزيون وفصل الموبايل (فوق v2372)
-  - ملفات: Main.kt, TvHome.kt, TvLink.kt, TvSkinHomes.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

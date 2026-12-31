@@ -150,3 +150,4 @@ voices.bin | NOT_VIDEO | ملف أصوات موديل Nabra (الدبلجة) —
 cast.json | WIPED | جوه files/dub/<هاش>/cast — PanicVault DIRS فيها "dub" (ومعاه عينات c<n>.wav)
 tinylid.bin | NOT_VIDEO | ملف موديل التعرف على اللغة (محرك تليجرام) — مفيهوش أثر فيديو
 tv_log.txt | WIPED | TvLogPull.wipe من JoyApp.onPanic
+tv_log_share.txt | WIPED | TvLogPull.wipe
