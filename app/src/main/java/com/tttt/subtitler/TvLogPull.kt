@@ -98,6 +98,23 @@ object TvLogPull {
         }.apply { isDaemon = true }.start()
     }
 
+    /** «مشاركة»: الملف كامل من غير قص (واتساب/تليجرام/حفظ) */
+    fun share(c: Context) {
+        Thread {
+            if (RemoteClient.state == RemoteClient.St.CONNECTED) pull(c)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                try {
+                    val f = file(c)
+                    if (!f.exists()) { Notice.show(c, "📺 لسه مفيش لوج — وصّل التلفزيون مرة", 3000L); return@post }
+                    val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_STREAM, FmUtil.uriFor(c, f))
+                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    c.startActivity(android.content.Intent.createChooser(i, "لوج التلفزيون").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: Throwable) { LogStore.err("TvLogPull:share", e) }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
     /** الزرار الأحمر */
     fun wipe(c: Context) {
         try {
