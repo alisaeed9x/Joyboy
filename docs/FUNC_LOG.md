@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2371
+- `AllRail.kt` — عدّل: strip
+- `BottomNav.kt` — تعديل بره الدوال
+- `HistRails.kt` — عدّل: build, enter, showOver
+- `LibraryUi.kt` — عدّل: musicDefaults, render
+- `ModelCenterUi.kt` — عدّل: groupCard | حذف: toggleColl
+- `NavAnim.kt` — عدّل: inAnim, set
+
 ## v2369
 - `JbUi.kt` — عدّل: surface
 - `Theme.kt` — عدّل: cur
