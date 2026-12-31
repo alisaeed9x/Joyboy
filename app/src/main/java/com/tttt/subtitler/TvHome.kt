@@ -437,6 +437,10 @@ class TvActivity : Activity() {
         // (v613) الأسهم وانت واقف على مربع البحث: تطلّع منه (بدل ما تحرّك المؤشر جواه) — الكتابة عادي، والخروج بأي اتجاه
         val fe = currentFocus
         if (fe is EditText && fe === searchEt) {
+            // (v2377) OK على خانة البحث يطلّع الكيبورد
+            if (ev.action == KeyEvent.ACTION_UP && (ev.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || ev.keyCode == KeyEvent.KEYCODE_ENTER)) {
+                try { (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(fe, 0) } catch (_: Throwable) {}
+            }
             val dirn = when (ev.keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT; KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
                 KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP; KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN

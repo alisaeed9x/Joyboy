@@ -123,6 +123,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private val metaNow = java.util.concurrent.ConcurrentHashMap<Long, TrackMeta.Meta>()   // (v1855) فنان/ألبوم/غلاف من نفس مصدر الكلمات
     private val artLoading = HashSet<String>()
     private val artNone = HashSet<String>()
+    private val artFrom = HashMap<String, String>()   // (v2377) آخر غلاف موبايل اتحمّل لكل أغنية
     private var curUri: String? = null
     private var tintBmp: Bitmap? = null
     private var tintDone = false
@@ -1357,6 +1358,13 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
      * "2" = (v300) الاسم اتصحّح: النت الأول بالاسم الجديد (الأصلي + الإنجليزي)، وغلاف الملف احتياطي بس لو النت ملقاش حاجة
      */
     private fun fetchArt(t: Track, online: Boolean = true): Bitmap? {
+        TvAudio.arts[t.uri]?.let { url ->   // (v2377) التلفزيون: غلاف الموبايل له الأولوية
+            try {
+                val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 4000; c.readTimeout = 8000
+                try { c.inputStream.use { BitmapFactory.decodeStream(it) } } finally { c.disconnect() }
+            } catch (_: Throwable) { null }?.let { return it }
+        }
         val flag = Cfg.str("noemb_${t.id}", "")
         var bmp: Bitmap? = if (flag == "2") null else localArt(t, false)
         if (bmp == null && online) { val n = nameOf(t); Poster.albumHint(n.first, n.second, SongId.albumOf(t.id)); bmp = Poster.fetchSync(act, n.first, n.second, SongId.alt(t.id)) }   // (v293) أونلاين بعد ما الاسم يتحدد
@@ -1367,6 +1375,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun ensureArt(t: Track?) {
         if (t == null) return
         val k = t.uri
+        val pushed = TvAudio.arts[k]
+        if (pushed != null && artFrom[k] != pushed && k !in artLoading) { artFrom[k] = pushed; artCache.remove(k); artNone.remove(k); tintDone = false }
         if (artCache.get(k) != null || k in artNone || !artLoading.add(k)) return
         val online = !autoBusy.contains(t.id) && !MusicScan.isRec(t)
         Thread {

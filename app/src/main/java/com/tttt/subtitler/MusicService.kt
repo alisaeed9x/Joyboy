@@ -38,6 +38,8 @@ object TvAudio {
         val l = pending
         if (l.size > 1 && MusicEngine.adopt(l)) { prev = ""; next = ""; want = 0 }
     }
+    /** (v2377) لينك الأغنية ← لينك غلافها على الموبايل */
+    val arts = java.util.concurrent.ConcurrentHashMap<String, String>()
     fun set(p: String, n: String) { prev = p; next = n; want = 0 }
     /** (v2377) الموبايل بعت القايمة ومعاها مكان الأغنية الشغالة: التلفزيون يروح لنفس الأغنية على طول (لو شغّال) */
     fun adoptAt(i: Int) {
@@ -435,7 +437,7 @@ object MusicEngine {
         if (queue.isEmpty()) return
         if (endedNow) return
         endedNow = true
-        try { current?.let { TvPrefetch.drop(a, it.uri) } } catch (_: Throwable) {}   // (v2377) الأغنية خلصت: امسح نسختها المحمّلة على التلفزيون
+        try { if (mode != 2) current?.let { TvPrefetch.drop(a, it.uri) } } catch (_: Throwable) {}   // (v2377) الأغنية خلصت: امسح نسختها المحمّلة على التلفزيون
         LogStore.add("🎵 خلصت ${idx + 1}/${queue.size} · تكرار=$mode · عشوائي=$shuffle")
         // (v2180) المشغّل بيسيب قفل الصحيان لما الأغنية تخلص: بنمسكه لحد ما اللي بعدها يتجاب (الشاشة مقفولة)
         try { (a.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "joyboy:next").acquire(30_000L) } catch (_: Throwable) {}
