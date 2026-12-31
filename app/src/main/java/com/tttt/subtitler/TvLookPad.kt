@@ -275,9 +275,7 @@ object TvLookPad {
                     }
 
                     // ----- 🌐 المتصفح والصلاة وغيره -----
-                    if (sec("misc", "🌐 المتصفح · مواقيت الصلاة · عام")) {
-                        label("متصفح التلفزيون:")
-                        optChips("tv_br_mode", listOf("ptr" to "مؤشر (ماوس)", "focus" to "تركيز (أسهم)"), 2)
+                    if (sec("misc", "🕌 مواقيت الصلاة · عام")) {
                         label("طريقة حساب مواقيت الصلاة:")
                         optChips("tv_pray_method", prayOpts, 2)
                         toggle("سؤال «خلّي البرنامج هو الرئيسي؟» على التلفزيون", "tv_ask_home")

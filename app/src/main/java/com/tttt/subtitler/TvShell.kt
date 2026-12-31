@@ -120,6 +120,7 @@ class TvShellBar(private val act: Activity, private val ui: Ui, private val th: 
             b.addView(if (vertical) ui.text(TvShell.ICONS[i], 20f, fg).apply { gravity = Gravity.CENTER } else ui.text(label, 15f, fg, true).apply { gravity = Gravity.CENTER })
             b.layoutParams = if (vertical) LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(2), 0, ui.dp(2)) }
                              else LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }
+            if (i == 3) b.visibility = View.GONE   // (v2385 — طلب علي) التلفزيون من غير متصفح (الفهارس زي ما هي)
             tabs.add(b)
         }
         fun roundBtn(icon: String, label: String, click: () -> Unit): View {
