@@ -8,6 +8,7 @@ import android.app.Activity
  */
 object NavAnim {
     private var has = false
+    private var smooth = false   // (v2371) المتصفح: من غير ارتداد
     /** (v1096) اتجاه الحركة لـNavSnap: +1 الجديدة جاية من الشمال · -1 من اليمين */
     @Volatile var dir = 1
 
@@ -17,13 +18,14 @@ object NavAnim {
     fun set(from: Int, to: Int) {
         if (from == to) return
         has = true
+        smooth = to == 2
         // (v1096) T1: أنيميشن النافذة اتقفل (0,0) — الشريط السفلي جزء من كل نافذة وكان بيترعش معاها. الحركة بقت على لقطة المحتوى بس (NavSnap) والشريط ثابت.
         dir = if (pos(to) > pos(from)) 1 else -1
     }
 
     /** (v1990 — تصميم علي) انتقال الشاشات اللي أكتيفيتي لوحدها (المتصفح · التحميلات): نفس السبيك — الداخلة alpha + 12dp من ناحية الحركة، والخارجة تلاشي بس. */
     // (v2014 — بطلب علي) حركة دخول واحدة لكل الصفحات: تلاشي + ١٢dp من ناحية واحدة. مفيش اتجاهين ومفيش انزلاق شاشة.
-    private fun inAnim(): Int = R.anim.page_in_left
+    private fun inAnim(): Int = if (smooth) R.anim.page_in_smooth else R.anim.page_in_left
 
     /** (v321) بتطبّق الانتقال فورًا من غير ما تمسحه — بتتنده بعد startActivity مباشرة (قبل finish) عشان الشاشة الجديدة هي اللي تاخده */
     fun peek(act: Activity) {

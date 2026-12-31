@@ -45,10 +45,10 @@ object HistRails {
         }
         build(act, ui, th, { closeOverlay() }, { closeOverlay() }, { _, src, ref, title -> onOpen(src, ref, title) }, onNav) { root ->
             overlay = java.lang.ref.WeakReference(root)
-            root.isClickable = true; root.fitsSystemWindows = true; root.alpha = 0f; root.translationY = ui.dp(24).toFloat()
+            root.isClickable = true; root.fitsSystemWindows = true; 
             content.addView(root, FrameLayout.LayoutParams(-1, -1))
             root.requestApplyInsets()
-            root.animate().alpha(1f).translationY(0f).setDuration(220).start()
+            root.startAnimation(android.view.animation.AnimationUtils.loadAnimation(act, R.anim.page_in_left))   // (v2371) نفس دخول HistActivity
         }
     }
 
@@ -137,11 +137,8 @@ object HistRails {
         var filter = 0
         var query = ""
         val mainH = android.os.Handler(android.os.Looper.getMainLooper())
-        /** دخول ناعم: تلاشي + طلوع خفيف */
-        fun enter(v: View, i: Int) {
-            v.alpha = 0f; v.translationY = ui.dp(16).toFloat()
-            v.animate().alpha(1f).translationY(0f).setStartDelay((i.coerceAtMost(8) * 30L)).setDuration(220).start()
-        }
+        /** (v2371) من غير حركة لكل كارت: حركة دخول الصفحة هي الوحيدة */
+        fun enter(v: View, i: Int) {}
 
         fun readRecents(): List<Recent> = try { Recents.parse(File(act.filesDir, "recent.json").readText()) } catch (_: Throwable) { emptyList() }
 

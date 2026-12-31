@@ -371,7 +371,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                         }
                     // (v2297) لقطة للشاشة الحالية، ولو رايحين للمتصفح/التحميل وعندنا صورته تظهر الأول
                     NavSnap.arm()
-                    if (!((idx == 2 || idx == DL) && NavSnap.cover(act, idx == 2) { go.run() })) postOnAnimation(go)
+                    if (!(idx == DL && NavSnap.cover(act, false) { go.run() })) postOnAnimation(go)
                     } else if (glassNav && !rail && cellOf(idx) != cellOf(active)) {
                         // (v1119) الكبسولة تبدأ تتحرك الأول وبعدها (فريم بعده) تبديل الصفحة التقيل — كان التبديل بيحصل قبل ما الأنيميشن يبدأ فبيبان إنه واقف/بيقفز
                         set(idx); postOnAnimation { loggedPick(idx) }
