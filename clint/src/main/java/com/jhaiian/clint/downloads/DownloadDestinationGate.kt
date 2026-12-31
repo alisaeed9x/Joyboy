@@ -37,15 +37,19 @@ internal object DownloadDestinationGate {
         }
         if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) return false
         if (!DownloadFileHelper.needsLegacyStoragePermission(context)) return false
-        val activity = context as? ClintActivity ?: return false
+        val ask: ((Boolean) -> Unit) -> Unit = when (context) {
+            is ClintActivity -> { cb -> context.requestLegacyStoragePermission(cb) }
+            is DownloadsPage -> { cb -> context.requestLegacyStoragePermission(cb) }
+            else -> return false
+        }
         dialogHost ?: return false
         dialogHost.confirmDialogConfig = ConfirmDialogConfig(
             title = context.getString(R.string.download_storage_permission_title),
             message = context.getString(R.string.download_storage_permission_message),
             positiveLabel = context.getString(R.string.action_allow),
             onPositive = {
-                activity.requestLegacyStoragePermission { granted ->
-                    if (granted) retry(locationMode, customLocationUri) else dialogHost.confirmDialogConfig = permissionDeniedDialog(activity)
+                ask { granted ->
+                    if (granted) retry(locationMode, customLocationUri) else dialogHost.confirmDialogConfig = permissionDeniedDialog(context)
                 }
             },
             negativeLabel = context.getString(R.string.action_cancel)

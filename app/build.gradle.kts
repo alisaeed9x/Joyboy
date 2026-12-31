@@ -74,6 +74,7 @@ android {
 }
 dependencies {
 
+    implementation("androidx.appcompat:appcompat:1.8.0")   // (v2379) FragmentActivity: صفحة التحميلات الداخلية (Compose) جوه MainActivity
     implementation(project(":clint"))   // (v1941) المتصفح + مدير التحميل
     implementation(project(":nvplayer"))   // (v2129) مشغّل Lite (MIT)
     implementation(project(":sharedutils"))   // (v885) أنواع أب MainUIData (DataChangeBase…)

@@ -51,7 +51,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     private fun eReady(e: ModelDl.Entry): Boolean = if (isMlkit(e)) MlKitTr.packReady(MlKitTr.langOf(e.id)) else ModelDl.ready(e) != null
     /** (v2007 م5 — قرار علي ٥) أي تنزيل موديل من المركز بيتفتح له مركز التحميلات */
     private fun openDownloads(id: String) {
-        try { if (ModelDl.viaCenter(id)) act.startActivity(android.content.Intent(act, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (t: Throwable) { LogStore.err("ModelCenter:openDl", t) }
+        try { if (ModelDl.viaCenter(id)) ((act as? MainActivity)?.openDownloadsPage() ?: act.startActivity(android.content.Intent(act, com.jhaiian.clint.downloads.DownloadsActivity::class.java))) } catch (t: Throwable) { LogStore.err("ModelCenter:openDl", t) }
     }
     private fun eStart(e: ModelDl.Entry) {
         if (!isMlkit(e)) { ModelDl.start(e); openDownloads(e.id); return }   // (v1695) ممر لمركبة التنزيل العادية — ما كانش فيه recursion

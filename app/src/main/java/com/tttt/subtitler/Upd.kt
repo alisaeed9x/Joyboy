@@ -374,7 +374,7 @@ object Upd {
                 if (ex.status == com.jhaiian.clint.downloads.DownloadStatus.PAUSED) dm.resume(ctx, ex.id)
             } else dm.enqueue(ctx, url, apkName(ap, v), "Joyboy", pageUrl = ap.page)
         } catch (e: Throwable) { LogStore.err("Upd:viaBrowser", e); try { Notice.show(a, "⚠ مقدرتش أضيف التحديث للتنزيلات", 2600L) } catch (_: Throwable) {}; return }
-        if (openList) try { a.startActivity(android.content.Intent(a, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (e: Throwable) { LogStore.err("Upd:openDl", e) }
+        if (openList) try { ((a as? MainActivity)?.openDownloadsPage() ?: a.startActivity(android.content.Intent(a, com.jhaiian.clint.downloads.DownloadsActivity::class.java))) } catch (e: Throwable) { LogStore.err("Upd:openDl", e) }
     }
 
     /** بيتنده من مدير تحميل المتصفح لما أي تنزيل يخلص: لو ده ملف التحديث بننسخه مكان الملف الجاهز ونسأل «تثبيت؟» */

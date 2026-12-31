@@ -256,7 +256,7 @@ fun DownloadManualDialog(
     onSubmit: (ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit
 ) {
     val context = LocalContext.current
-    val activity = context as DownloadsActivity
+    val activity = context as DownloadsPage
     val colors = LocalClintColors.current
     val scope = rememberCoroutineScope()
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }

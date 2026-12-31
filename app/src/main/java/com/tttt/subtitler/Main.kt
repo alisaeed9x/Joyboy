@@ -50,7 +50,20 @@ fun filePicker(mime: String, title: String, persist: Boolean): Intent {
     return Intent.createChooser(get, title).putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(open))
 }
 
-class MainActivity : Activity() {
+class MainActivity : androidx.fragment.app.FragmentActivity() {
+
+    /** (v2379 — طلب علي) التحميلات صفحة داخلية فوق الشاشة الرئيسية */
+    internal var dlPage: DownloadsInside? = null
+    fun openDownloadsPage() {
+        if (DeviceUi.isTv(this)) { try { startActivity(Intent(this, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (e: Throwable) { LogStore.err("Main:openDlTv", e) }; return }
+        if (dlPage != null) return
+        try { dlPage = DownloadsInside.show(this) { i -> navPickFn?.invoke(i) } } catch (e: Throwable) {
+            LogStore.err("Main:dlPage", e)
+            try { startActivity(Intent(this, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (x: Throwable) { LogStore.err("Main:openDl", x) }
+        }
+    }
+    internal fun openHistFromDownloads() = openHistRails()
+
 
     companion object {
         /** (v1911) آخر نسخة حيّة من الشاشة الرئيسية — شريط المتصفح بيعرض نفس أزرارها. */
@@ -174,7 +187,7 @@ class MainActivity : Activity() {
     private fun openClintDownloads() {
         try { saveCfgFn?.invoke() } catch (_: Throwable) {}
         try { NavAnim.set(curTab, 5) } catch (_: Throwable) {}   // (v1990) انتقال التحميلات: نفس سبيك الصفحات
-        try { startActivity(Intent(this, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (e: Throwable) { LogStore.err("openClintDownloads", e) }
+        try { openDownloadsPage() } catch (e: Throwable) { LogStore.err("openClintDownloads", e) }
     }
 
     internal fun webSearch(q: String) { saveCfgFn?.invoke(); NavAnim.set(curTab, 2); openClintBrowser("https://www.google.com/search?q=" + java.net.URLEncoder.encode(q, "UTF-8")) }
@@ -681,7 +694,7 @@ class MainActivity : Activity() {
         lib.onYtPick = { n -> playYt(n.id, n.title) }   // (v344) بحث الفيديوهات: اقتراح يوتيوب = فيديو
         lib.onWebSearch = { q -> webSearch(q) }
         lib.onUniSearch = { q -> globalSearch(q) }   // (v469) D4 بحث شامل موسّع (مكتبة + موسيقى + سجل يوتيوب + أقسام الإعدادات)
-        lib.onNavTab = { t -> showTabFn(t) }; lib.onOpenDownloads = { try { startActivity(android.content.Intent(this, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (e: Throwable) { LogStore.err("Main:openDl", e) } }   // (v1537) شرائح المفهوم
+        lib.onNavTab = { t -> showTabFn(t) }; lib.onOpenDownloads = { try { openDownloadsPage() } catch (e: Throwable) { LogStore.err("Main:openDl", e) } }   // (v1537) شرائح المفهوم
         lib.onDash = { a -> when (a) { "yt" -> { openYoutube() }; "music" -> showTabFn(1); "browser" -> { save(); openClintBrowser() }; "tvfiles" -> startActivity(Intent(this, TvFilesActivity::class.java)); "tvvideos" -> XferUi.browseTv(this) } }   // (v469) D3 بلاطات لوحة البداية · (v607) مركز النقل
         // ===== ترجمة في الخلفية: من ⋮ على الفيديو/الفولدر =====
         fun startBg(vs: List<VideoItem>) {
@@ -1500,7 +1513,7 @@ class MainActivity : Activity() {
         if (r == 14) { nextPerm(); return }
         if (r == 1 && c == RESULT_OK) d?.data?.let { try { contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) { LogStore.err("Main:665", e) }; play("", it) }
     }
-    override fun onRequestPermissionsResult(rc: Int, perms: Array<out String>, res: IntArray) {
+    override fun onRequestPermissionsResult(rc: Int, perms: Array<String>, res: IntArray) {
         super.onRequestPermissionsResult(rc, perms, res)
         if (rc == 13) { scanFn(); nextPerm(); return }
         if (rc == 12) { if (res.isNotEmpty() && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) musicUi?.load() else Notice.show(this, "من غير إذن الصوتيات مش هقدر أعرض الموسيقى", 3200L); return }
@@ -1604,6 +1617,7 @@ class MainActivity : Activity() {
     internal var browserLoadingOv: android.view.View? = null
     override fun onResume() {
         super.onResume()
+        try { dlPage?.page?.resume() } catch (e: Throwable) { LogStore.err("Main:dlResume", e) }
         try {   // (v1162) صفحة يوتيوب اتصغّرت لدوك: خد المشغّل الشغّال وحطّه في الدوك السفلي (لو مش في تبويب يوتيوب: اقفله)
             YtDockHold.take()?.let { dk ->
                 val pip = ensureYtPip()   // (v1350) الـPiP بتكمّل على أي تبويب مش بس يوتيوب (بطلب علي)
@@ -1631,9 +1645,9 @@ class MainActivity : Activity() {
         if (!fromPlayer && libStarted) libUi?.let { if (it.hasData) it.render() else scanFn() }
     }
     override fun onDestroy() {
-        if (live === this) live = null; try { ytUi?.destroy() } catch (_: Throwable) {}; try { AppWall.detach(this) } catch (_: Throwable) {}; try { TvModeFab.listeners.remove(tvModeSync) } catch (_: Throwable) {}; try { KeysSync.reload = null } catch (_: Throwable) {}; try { stripUi?.detach() } catch (_: Throwable) {}; try { tasksFabUi?.detach() } catch (_: Throwable) {}; if (!fromPlayer) TaskCenter.listener = null; try { tasksFabUi?.detach() } catch (_: Throwable) {}; try { musicUi?.destroy() } catch (_: Throwable) {}; super.onDestroy() }
+        if (live === this) live = null; try { ytUi?.destroy() } catch (_: Throwable) {}; try { AppWall.detach(this) } catch (_: Throwable) {}; try { TvModeFab.listeners.remove(tvModeSync) } catch (_: Throwable) {}; try { KeysSync.reload = null } catch (_: Throwable) {}; try { stripUi?.detach() } catch (_: Throwable) {}; try { tasksFabUi?.detach() } catch (_: Throwable) {}; if (!fromPlayer) TaskCenter.listener = null; try { tasksFabUi?.detach() } catch (_: Throwable) {}; try { musicUi?.destroy() } catch (_: Throwable) {}; dlPage?.close(); super.onDestroy() }
     /** (v117) الرجوع من المتصفح بشريط البوابات: بيفتح البوابة اللي اخترتها */
-    override fun onNewIntent(i: Intent?) {
+    override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
         // (v985) استعادة PiP من أيقونة اللانشر — نفس فحص onCreate فوق (ضغطة الأيقونة
         // والمشغّل مثبّت في PiP لازم تكبّر المشغّل بدل ما تفتح الرئيسية).
@@ -1669,6 +1683,7 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         if (YtFull.exit()) return
         if (HistRails.closeOverlay()) return   // (v2365)
+        dlPage?.let { it.back(); return }   // (v2379)
         if (!fromPlayer && tvMusicAsk()) return   // (v2377) تلفزيون: Back من مشغّل الموسيقى بيسأل الأول
         if (!fromPlayer && ytTvMode && curTab == 4) { ytTvMode = false }   // (v603) الريموت القديم اتمسح: مفيش «رجوع للريموت»، بيكمّل الرجوع العادي
 

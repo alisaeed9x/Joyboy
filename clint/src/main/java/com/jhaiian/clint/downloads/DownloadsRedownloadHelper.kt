@@ -9,7 +9,7 @@ import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.copyToClipboard
 
-internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
+internal fun DownloadsPage.showRedownloadDialog(item: DownloadItem) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
     val (initialSpeedLimitAmount, initialSpeedLimitUnit) = speedLimitBytesToAmountAndUnit(this, item.speedLimitBytesPerSec)
 
@@ -38,7 +38,7 @@ internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
                 initialMultithreadingParts = item.multithreadingParts,
                 initialSpeedLimitAmount = initialSpeedLimitAmount,
                 initialSpeedLimitUnit = initialSpeedLimitUnit,
-                fragmentManager = supportFragmentManager,
+                fragmentManager = act.supportFragmentManager,
                 onLaunchFolderPicker = { onPicked -> launchManualFolderPicker(onPicked) },
                 onDismiss = dismiss,
                 onSubmit = { submission, _, _ ->
@@ -61,7 +61,7 @@ internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
                                     submission.filename
                                 ),
                                 actionLabel = getString(R.string.download_started_view_action),
-                                onAction = { DownloadsActivity.open(this@showRedownloadDialog) }
+                                onAction = { DownloadsActivity.open(act) }
                             )
                             dismiss()
                             ClintDownloadManager.remove(this@showRedownloadDialog, item.id, true)
@@ -74,11 +74,11 @@ internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
     }
 }
 
-private fun DownloadsActivity.copyRedownloadLink(url: String) {
+private fun DownloadsPage.copyRedownloadLink(url: String) {
     copyToClipboard(getString(R.string.download_dialog_link_clip_label), url, getString(R.string.download_dialog_link_copied))
 }
 
-private fun DownloadsActivity.performRedownload(
+private fun DownloadsPage.performRedownload(
     item: DownloadItem,
     filename: String,
     retryEnabled: Boolean,
