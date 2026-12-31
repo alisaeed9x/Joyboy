@@ -499,3 +499,5 @@ com/tttt/subtitler/TvRelated.kt
 com/tttt/subtitler/TvBrowserGate.kt
 com/tttt/subtitler/TvMiniPlay.kt
 com/tttt/subtitler/TvHomeStorage.kt
+com/tttt/subtitler/MainBackup.kt
+com/tttt/subtitler/PlayerQuiz.kt
