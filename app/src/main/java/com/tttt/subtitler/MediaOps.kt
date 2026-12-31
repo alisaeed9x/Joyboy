@@ -439,7 +439,7 @@ object TvQueue {
                             val url = CastServer.publishMore(app, t.uri) ?: continue
                             val m = known[t.uri]
                             val fx = m?.let { SongId.override(it.id) }
-                            if (t === items.getOrNull(at)) cur = arr.length()
+                            if (t === all.getOrNull(at)) cur = arr.length()
                             val art = m?.let { x -> Thumbs.trackArtPath(app, x.id) }?.let { p -> CastServer.publishMore(app, p) } ?: ""   // (v2377) غلاف الموبايل
                             arr.put(org.json.JSONObject().put("url", url).put("title", fx?.first ?: t.title)
                                 .put("artist", fx?.second ?: m?.artist ?: "").put("dur", m?.durMs ?: 0L).put("art", art))
