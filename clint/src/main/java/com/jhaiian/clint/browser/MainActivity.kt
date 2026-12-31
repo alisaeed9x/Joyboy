@@ -488,14 +488,23 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         if (panicPending) return
         panicPending = true
         var cover: View? = null
+        var back: androidx.activity.OnBackPressedCallback? = null
+        var wiped = false
+        val close = {
+            if (wiped) {
+                try { cover?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) } } catch (_: Throwable) {}
+                back?.remove()
+            }
+        }
         try {
-            val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            val v = View(this)
-            v.setBackgroundColor(if (night) 0xFF000000.toInt() else 0xFFF5F0E7.toInt())
-            v.isClickable = true
+            val v = PanicCover(this)
             v.elevation = 100f * resources.displayMetrics.density
+            v.setOnClickListener { close() }
             (window.decorView as android.view.ViewGroup).addView(v, android.view.ViewGroup.LayoutParams(-1, -1))
             cover = v
+            val cb = object : androidx.activity.OnBackPressedCallback(true) { override fun handleOnBackPressed() { close() } }
+            onBackPressedDispatcher.addCallback(this, cb)
+            back = cb
         } catch (_: Throwable) {}
         try { tabManager.activeTab?.webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}
         try { com.jhaiian.clint.app.JoyHost.panicQuick?.invoke() } catch (_: Throwable) {}
@@ -503,7 +512,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         main.postDelayed({
             try { panicSessionNow() } finally {
                 main.postDelayed({
-                    try { cover?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) } } catch (_: Throwable) {}
+                    wiped = true   // الفيديو يفضل لحد ما يلمس أو يرجع
                     panicPending = false
                 }, 500L)
             }
