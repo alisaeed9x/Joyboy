@@ -31,6 +31,7 @@ object Prewarm {
         val app = act.applicationContext
         Thread {
             try { Class.forName("com.jhaiian.clint.browser.MainActivity", false, app.classLoader) } catch (_: Throwable) {}
+            try { Class.forName("com.jhaiian.clint.downloads.DownloadsActivity", false, app.classLoader) } catch (_: Throwable) {}   // (v2366) صفحة التحميل
             try { com.jhaiian.clint.history.SearchHistoryManager.getRecent(app) } catch (_: Throwable) {}
             // (v2040) قراءات القرص اللي كانت بتحصل على الواجهة وقت فتح المتصفح/يوتيوب: بنقراها هنا مرة في الخلفية فتبقى في الذاكرة
             try {

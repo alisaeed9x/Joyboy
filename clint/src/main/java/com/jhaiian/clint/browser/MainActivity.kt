@@ -421,6 +421,9 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
             }
         }
         searchAction?.let(::runSearchAction)
+        if (com.jhaiian.clint.ui.joyNeo && !uiState.isHomePage) {   // (v2366) هيكل خفيف لحد ما الصفحة تيجي
+            webContainer.addView(PageSkeleton(this, { tabManager.activeTab?.webView }, { uiState.isHomePage }), ViewGroup.LayoutParams(-1, -1))
+        }
         setupBackPressedDispatcher()
     }
 
