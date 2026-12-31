@@ -101,6 +101,13 @@ object UpdNeo {
             sets.visibility = if (open) View.VISIBLE else View.GONE
         }
 
+        // ── (v2369 — طلب علي) دايرة الحالة: بتقول جاري إيه ووصل فين ──
+        val ring = UpdRing(a, th)
+        page.addView(ring, LinearLayout.LayoutParams(-1, ui.dp(222)))
+        val stepLine = ui.text("", 12f, th.muted).apply { gravity = Gravity.CENTER }
+        page.addView(stepLine)
+        fun showRing(pct: Int, big: String, small: String, live: Boolean) { ring.pct = pct; ring.big = big; ring.small = small; ring.live = live; ring.invalidate() }
+
         // ── كارت النسخة ──
         val top = vbox()
         page.addView(top, lp(12))
@@ -112,8 +119,7 @@ object UpdNeo {
             top.removeAllViews(); btn = null
             val c = card()
             if (ap == null) {
-                c.addView(CheckMark(a, TEAL), LinearLayout.LayoutParams(ui.dp(88), ui.dp(88)).apply { gravity = Gravity.CENTER_HORIZONTAL })
-                c.addView(ui.text(sub, 14f, th.text).apply { gravity = Gravity.CENTER }, lp(6))
+                return   // الحالة كلها في الدايرة
             } else {
                 c.addView(ui.text("الجديد" + (if (ap.size > 0) " · " + Upd.mb(ap.size) else ""), 12f, th.muted))
                 val v = ui.text("v" + Upd.shortVer(ap.name).removePrefix("v").replace(".", ""), 40f, th.primary, true)
@@ -184,15 +190,19 @@ object UpdNeo {
         var bar: MiniBar? = null
         var runInfo: TextView? = null
         var runSig = ""
+        var steps = Triple(0, 0, "")
         fun loadRuns() {
             if (loading) return
             loading = true; loadedAt = System.currentTimeMillis()
             Thread {
                 var all: List<GhCi.Run> = emptyList(); var err = ""
                 try { all = GhCi.runs().filter { it.name == "Build APK" && (it.branch == "main" || it.branch == "work") } } catch (e: Throwable) { LogStore.err("UpdNeo:runs", e); err = GhCi.explain(e) }
+                val live = all.firstOrNull { it.status != "completed" }
+                val st = if (live != null) try { GhCi.steps(live.id) } catch (_: Throwable) { Triple(0, 0, "") } else Triple(0, 0, "")
                 a.runOnUiThread {
                     loading = false
                     if (!alive()) return@runOnUiThread
+                    steps = st
                     running = all.firstOrNull { it.status != "completed" }
                     val times = all.filter { it.conclusion == "success" && it.endedMs > it.startedMs }.map { it.endedMs - it.startedMs }.take(6).sorted()
                     if (times.isNotEmpty()) avgMs = times[times.size / 2]
@@ -209,7 +219,7 @@ object UpdNeo {
                             else if (failed) "✘ " + name + " · وقع — نزّل اللوج" else "– " + name + " · اتوقف"
                         val t = ui.text(text, 13.5f, if (failed) th.danger else th.text)
                         item.addView(t)
-                        if (!done && bar == null) { val m = MiniBar(a, TEAL, th.border); item.addView(BuildFx(a, TEAL, th.primary), LinearLayout.LayoutParams(-1, ui.dp(56)).apply { topMargin = ui.dp(8) }); item.addView(m, LinearLayout.LayoutParams(-1, ui.dp(5)).apply { topMargin = ui.dp(6) }); bar = m; runInfo = t; t.tag = text }
+                        if (!done && bar == null) { val m = MiniBar(a, TEAL, th.border); item.addView(m, LinearLayout.LayoutParams(-1, ui.dp(5)).apply { topMargin = ui.dp(6) }); bar = m; runInfo = t; t.tag = text }
                         if (failed) tap(item) { GhCi.downloadLogUi(a, r.id) }
                         runBox.addView(line(), LinearLayout.LayoutParams(-1, 1)); runBox.addView(item)
                     }
@@ -247,11 +257,34 @@ object UpdNeo {
             val sub = if (Upd.isChecking()) "بيفحص…" else if (!Upd.wasCheckOk()) "الفحص ما تمّش" else "أنت على آخر تحديث"
             val k = ap?.tag ?: sub
             if (k != key) { key = k; buildTop(ap, sub); readyAt = 0L }
+            stepLine.text = ""
+            val run = running
+            val buildPct = if (run != null) ((now - run.startedMs) * 100L / avgMs).toInt().coerceIn(1, 97) else 0
+            if (run != null) stepLine.text = if (steps.second > 0) "خطوة " + (steps.first + 1).coerceAtMost(steps.second) + " من " + steps.second + " · " + steps.third else "البيلد بيبدأ…"
+            if (ap == null) {
+                if (run != null) showRing(buildPct, buildPct.toString() + "%", "جاري بناء تحديث", true)
+                else if (Upd.isChecking()) showRing(0, "…", "بيفحص…", true)
+                else if (!Upd.wasCheckOk()) showRing(0, "؟", "الفحص ما تمّش", false)
+                else showRing(100, "✔", "أنت على آخر تحديث", false)
+                return
+            }
             val b = btn ?: return
-            if (ap == null) return
             if (now - readyAt > 2000L) { readyAt = now; ready = Upd.readyApk(a) != null }
             val item = ClintDownloadManager.downloadsFlow.value.firstOrNull { d -> d.url == ap.url && d.status in DownloadStatus.NOT_FINISHED }
             val pct = if (item != null && item.totalBytes > 0L) (item.bytesDownloaded * 100L / item.totalBytes).toInt() else 0
+            val name = Upd.shortVer(ap.name).removePrefix("v").replace(".", "")
+            when {
+                ready -> showRing(100, name, "جاهزة للتثبيت", false)
+                item != null && (item.status == DownloadStatus.PAUSED || item.status == DownloadStatus.FAILED) -> showRing(pct, pct.toString() + "%", "التنزيل واقف", false)
+                item != null -> {
+                    showRing(pct, pct.toString() + "%", "جاري تنزيل " + name, true)
+                    val sp = item.speedBytesPerSec
+                    if (sp > 0L && item.totalBytes > 0L) { val rest = (item.totalBytes - item.bytesDownloaded) / sp; stepLine.text = "\u200F" + Upd.mb(sp) + "/ث · باقي " + (rest / 60) + ":" + (rest % 60).toString().padStart(2, '0') }
+                }
+                now - startedAt < 8000L -> showRing(100, name, "بيجهّز الملف…", true)
+                run != null -> showRing(buildPct, buildPct.toString() + "%", "جاري بناء أحدث · المتاح " + name, true)
+                else -> showRing(100, name, "نسخة جديدة", false)
+            }
             when {
                 ready -> { b.set("ثبّت التحديث", 100, true); action = { acted = true; Upd.startApp(a) } }
                 item != null && (item.status == DownloadStatus.PAUSED || item.status == DownloadStatus.FAILED) -> {
@@ -274,6 +307,7 @@ object UpdNeo {
         dlg = sheet
         sheet.setOnDismissListener {
             page.removeCallbacks(tick)
+            ring.live = false
             val ap = Upd.app
             if (auto && !acted && ap != null) Cfg.put("upd_skip", ap.tag)
             onClosed()
@@ -328,46 +362,6 @@ object UpdNeo {
             c.save(); c.clipRect(0f, 0f, edge, height.toFloat()); p.color = android.graphics.Color.WHITE; c.drawText(label, box.centerX(), y, p); c.restore()
             val lum = (android.graphics.Color.red(accent) * 3 + android.graphics.Color.green(accent) * 6 + android.graphics.Color.blue(accent)) / 10
             c.save(); c.clipRect(edge, 0f, width.toFloat(), height.toFloat()); p.color = if (lum > 140) 0xFF111111.toInt() else android.graphics.Color.WHITE; c.drawText(label, box.centerX(), y, p); c.restore()
-        }
-    }
-
-    /** (v2357) طوب بيقع ويترص صف فوق صف طول ما البيلد شغال */
-    private class BuildFx(a: Activity, private val c1: Int, private val c2: Int) : View(a) {
-        private val d = resources.displayMetrics.density
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        private var t = 0f
-        private val anim = ValueAnimator.ofFloat(0f, 1f).apply { duration = 2600L; repeatCount = -1; interpolator = LinearInterpolator(); addUpdateListener { t = it.animatedValue as Float; invalidate() } }
-        override fun onAttachedToWindow() { super.onAttachedToWindow(); anim.start() }
-        override fun onDetachedFromWindow() { anim.cancel(); super.onDetachedFromWindow() }
-        override fun onDraw(c: Canvas) {
-            val cols = 8; val rows = 3
-            val w = width / cols.toFloat(); val h = height / rows.toFloat()
-            val now = t * (cols * rows + 4)
-            for (i in 0 until cols * rows) {
-                val k = (now - i).coerceIn(0f, 1f)
-                if (k <= 0f) break
-                val row = i / cols; val col = i % cols
-                val y = height - (row + 1) * h - (1f - k) * (1f - k) * height
-                p.color = if ((row + col) % 2 == 0) c1 else c2
-                p.alpha = (k * 220).toInt()
-                c.drawRoundRect(col * w + d, y + d, (col + 1) * w - d, y + h - d, 4 * d, 4 * d, p)
-            }
-        }
-    }
-
-    /** علامة صح بتترسم */
-    private class CheckMark(a: Activity, color: Int) : View(a) {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; this.color = color }
-        private val full = arrayOf(Path().apply { addCircle(45f, 45f, 40f, Path.Direction.CW) }, Path().apply { moveTo(28f, 46f); lineTo(40f, 58f); lineTo(63f, 33f) })
-        private val part = Path()
-        private var t = 0f
-        override fun onAttachedToWindow() {
-            super.onAttachedToWindow()
-            ValueAnimator.ofFloat(0f, 1f).apply { duration = 900L; addUpdateListener { t = it.animatedValue as Float; invalidate() }; start() }
-        }
-        override fun onDraw(c: Canvas) {
-            c.scale(width / 90f, height / 90f); p.strokeWidth = 5f
-            for (x in full) { val m = PathMeasure(x, false); part.reset(); m.getSegment(0f, m.length * t, part, true); c.drawPath(part, p) }
         }
     }
 

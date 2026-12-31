@@ -37,7 +37,7 @@ object JbUi {
         return Color.HSVToColor(h)
     }
 
-    fun surface(th: Theme, radius: Float, density: Float, on: Boolean = false): Drawable = android.graphics.drawable.GradientDrawable().apply { cornerRadius = radius; setColor(th.card); setStroke(((if (on) 2 else 1) * density).toInt(), if (on) th.primary else th.border) }
+    fun surface(th: Theme, radius: Float, density: Float, on: Boolean = false): Drawable = JbSurface(th, radius, density, on)
 
     /** (v2329) كارت صفحة: سطح نيو على الموبايل، وأي حاجة تانية بترجّع الخلفية القديمة */
     fun card(ui: Ui, th: Theme, radiusDp: Int, on: Boolean, old: Drawable): Drawable =

@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2369
+- `JbUi.kt` — عدّل: surface
+- `Theme.kt` — عدّل: cur
+- `UpdNeo.kt` — أضاف: showRing | عدّل: buildTop, loadRuns, onDetachedFromWindow, onDraw, paint, show | حذف: onAttachedToWindow
+- `UpdRing.kt` — عدّل: ring
+
 ## v2368
 - `AllRail.kt` — عدّل: build
 - `AppearanceUi.kt` — عدّل: accentBody, show, showClassic
