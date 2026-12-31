@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2377** — Joyboy v2377 — ميني بلاير التلفزيون وخروجه من الموسيقى (فوق v2376)
+  - ملفات: Main.kt, MainBackup.kt, MediaOps.kt, MusicService.kt, MusicUi.kt, Player.kt, PlayerQuiz.kt, TvHome.kt, TvHomeStorage.kt, TvLink.kt, TvMiniPlay.kt, VideoScan.kt
 - **v2376** — Joyboy v2376 — لوج التلفزيون كامل (فوق v2375)
   - ملفات: LogArchiveUi.kt, Player.kt, TvHome.kt, TvLogPull.kt
 - **v2375** — Joyboy v2375 — فصل التلفزيون يظهر، الهوت سبوت، ولوج التلفزيون (فوق v2374)
@@ -19,8 +21,6 @@
   - ملفات: JbUi.kt, Theme.kt, UpdNeo.kt, UpdRing.kt
 - **v2368** — Joyboy v2368 — شكل واحد بكل الحركات (فوق v2367)
   - ملفات: AllRail.kt, AppearanceUi.kt, BottomNav.kt, Glass.kt, JbUi.kt, JoyFx.kt, LibraryUi.kt, Main.kt, MusicUi.kt, Settings.kt, Theme.kt, JoyLazy.kt
-- **v2367** — Joyboy v2367 — شيلنا النقرشة من «نيو» (فوق v2366)
-  - ملفات: AllRail.kt, JbUi.kt, LibraryUi.kt, Prewarm.kt, MainActivity.kt, PageSkeleton.kt, PanicCover.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

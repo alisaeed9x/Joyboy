@@ -433,16 +433,20 @@ object TvQueue {
                     try {
                         val arr = org.json.JSONArray()
                         val from = (at - 100).coerceAtLeast(0)
+                        var cur = -1   // (v2377) مكان الأغنية الشغالة جوه القايمة المبعوتة نفسها
                         val known = MusicScan.cache?.associateBy { it.uri } ?: emptyMap()   // (v2355) المغني والمدة
                         for (t in all.subList(from, (from + 300).coerceAtMost(all.size))) {
                             val url = CastServer.publishMore(app, t.uri) ?: continue
                             val m = known[t.uri]
                             val fx = m?.let { SongId.override(it.id) }
+                            if (t === all.getOrNull(at)) cur = arr.length()
+                            val art = m?.let { x -> Thumbs.trackArtPath(app, x.id) }?.let { p -> CastServer.publishMore(app, p) } ?: ""   // (v2377) غلاف الموبايل
                             arr.put(org.json.JSONObject().put("url", url).put("title", fx?.first ?: t.title)
-                                .put("artist", fx?.second ?: m?.artist ?: "").put("dur", m?.durMs ?: 0L))
+                                .put("artist", fx?.second ?: m?.artist ?: "").put("dur", m?.durMs ?: 0L).put("art", art))
                         }
                         if (arr.length() > 1) {
-                            val (c, body) = RemoteClient.postJson("/music", org.json.JSONObject().put("a", "list").put("items", arr))
+                            // (v2377) + مكان الأغنية الشغالة: التلفزيون يروح لنفس الأغنية بدل ما يفضل على اللي قبله
+                            val (c, body) = RemoteClient.postJson("/music", org.json.JSONObject().put("a", "list").put("items", arr).put("i", cur))
                             if (c == 200 && body.contains("\"list\"")) { if (items === all) clear(); return@Thread }
                         }
                     } catch (e: Throwable) { LogStore.err("TvQueue:list", e) }

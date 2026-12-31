@@ -58,6 +58,9 @@ object TvLink {
     private lateinit var app: Context
     private val remotes = ConcurrentHashMap<String, Remote>()
     @Volatile private var started = false
+    /** (v2377) الموبايل المتصل فصل — التلفزيون يقوله بدل ما يفضل ساكت */
+    @Volatile var phoneLost = false
+        private set
     private var http: MiniHttp? = null
     @Volatile private var pairCode = ""
     @Volatile private var pairCodeUntil = 0L
@@ -133,7 +136,11 @@ object TvLink {
             while (started) {
                 try {
                     for (rm in remotes.values) {
-                        if (rm.announced && !rm.alive()) { rm.announced = false; notice("📱 الريموت «" + rm.name + "» انقطع") }
+                        if (rm.announced && !rm.alive()) {
+                            rm.announced = false
+                            phoneLost = true
+                            notice("📱 الاتصال فصل — " + rm.name)   // (v2377) كلام واضح بدل «انقطع»
+                        }
                     }
                 } catch (_: Throwable) {}
                 try { Thread.sleep(2500) } catch (_: InterruptedException) {}
@@ -306,7 +313,7 @@ object TvLink {
         r.header("x-ver").toLongOrNull()?.let { rm.phoneVer = it }
         val nm = r.header("x-name")
         if (nm.isNotEmpty()) try { val d = URLDecoder.decode(nm, "UTF-8"); if (d.isNotBlank() && d != rm.name) { rm.name = d; saveRemotes() } } catch (_: Exception) {}
-        if (!rm.announced) { rm.announced = true; notice("📱 الريموت «" + rm.name + "» اتصل") }
+        if (!rm.announced) { rm.announced = true; phoneLost = false; notice("📱 الاتصال رجع — " + rm.name) }
     }
 
     private fun pair(r: HttpReq): HttpRes {
@@ -502,10 +509,12 @@ object TvLink {
         val a = j.optString("a")
         if (a == "list") {   // (v2351) القايمة كلها: التلفزيون يقلّب لوحده
             val arr = j.optJSONArray("items") ?: return err(403, "bad")
+            TvAudio.arts.clear()
+            for (n in 0 until arr.length()) arr.optJSONObject(n)?.let { o -> val art = o.optString("art"); if (art.startsWith("http")) TvAudio.arts[o.optString("url")] = art }
             TvAudio.pending = (0 until arr.length()).mapNotNull { n -> arr.optJSONObject(n)?.let { o -> o.optString("url").takeIf { it.startsWith("http") }?.let { u ->
                 val b = Links.trackOf(u, o.optString("title"))
                 Track(b.id, u, b.title, o.optString("artist"), o.optLong("dur", 0L), "lnk", "لينكات") } } }
-            h.post { try { TvAudio.adopt() } catch (e: Throwable) { LogStore.err("TvLink:list", e) } }
+            h.post { try { TvAudio.adoptAt(j.optInt("i", -1)) } catch (e: Throwable) { LogStore.err("TvLink:list", e) } }   // (v2377) مع مكان الأغنية الشغالة
             return ok(JSONObject().put("list", true))
         }
         if (a == "queue") {   // عنوان اللي قبلها واللي بعدها من قايمة الموبايل

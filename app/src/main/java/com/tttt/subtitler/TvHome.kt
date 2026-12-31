@@ -45,9 +45,9 @@ import java.util.Locale
 class TvActivity : Activity() {
     // (v507) ريزوليوشن ديناميك لوضع التلفزيون
     override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(TvScale.wrap(newBase)) }
-    private lateinit var ui: Ui
-    private lateinit var th: Theme
-    private lateinit var content: LinearLayout
+    internal lateinit var ui: Ui
+    internal lateinit var th: Theme
+    internal lateinit var content: LinearLayout
     private lateinit var saver: FrameLayout
     private lateinit var saverClock: android.widget.TextView
     private lateinit var saverTemp: android.widget.TextView
@@ -59,13 +59,13 @@ class TvActivity : Activity() {
     private lateinit var saverBg: ImageView
     private lateinit var clockTv: android.widget.TextView
     private lateinit var warmView: View
-    private val h = Handler(Looper.getMainLooper())
+    internal val h = Handler(Looper.getMainLooper())
     private var idleSec = 0
     private var tvFront = false
     private var favs: LinkedHashSet<String> = LinkedHashSet()
-    private var lastScan: List<VideoItem> = emptyList()
+    internal var lastScan: List<VideoItem> = emptyList()
     private var firstRail: View? = null
-    private var compactUi = false          // (v503) شاشة ضيقة (موبايل/تابلت صغير): القايمة بالجنب بدل فوق
+    internal var compactUi = false          // (v503) شاشة ضيقة (موبايل/تابلت صغير): القايمة بالجنب بدل فوق
     private var railBox: View? = null
     private var lastScrollTarget = -1
     // (v496) شكل Google TV: خلفية متدرّجة + وهج بلون العنصر المتركّز + كبسولات علوية
@@ -90,10 +90,10 @@ class TvActivity : Activity() {
     private var curTab = 0
     private val fg: Int get() = if (Theme.lum(th.bg) < 0.2f) Color.WHITE else th.text
     // (v495) البحث بقى جوه الشريط العلوي: النتايج بتظهر مكان صفوف الرئيسية وانت بتكتب (مفيش صفحة بحث منفصلة)
-    private var searchEt: EditText? = null
-    private var inSearch = false
-    private var muteSearch = false
-    private val searchRun = Runnable { searchEt?.text?.toString()?.let { runSearch(it) } }
+    internal var searchEt: EditText? = null
+    internal var inSearch = false
+    internal var muteSearch = false
+    internal val searchRun = Runnable { searchEt?.text?.toString()?.let { runSearch(it) } }
 
     private fun favLoad() { favs = LinkedHashSet(Cfg.str("tv_favs", "").split(",").map { it.trim() }.filter { it.isNotEmpty() }) }
     private fun favSave() { Cfg.put("tv_favs", favs.joinToString(",")) }
@@ -112,7 +112,7 @@ class TvActivity : Activity() {
     companion object { @Volatile var live: java.lang.ref.WeakReference<TvActivity>? = null }
 
     // ===== (v597 م1) نظام سكِنز الواجهة: اللي بيقدّمه TvActivity للسكِنز (انظر TvSkin.kt) =====
-    private val skinHost: TvSkinHost = object : TvSkinHost {
+    internal val skinHost: TvSkinHost = object : TvSkinHost {
         override val activity: Activity get() = this@TvActivity
         override val theme: Theme get() = this@TvActivity.th
         override val ui: Ui get() = this@TvActivity.ui
@@ -176,7 +176,7 @@ class TvActivity : Activity() {
     }
 
     /** (v600 م4) صفحة بيرسمها السكِن (إشعارات/سمات/…): نفس تجهيز الصفحات الفرعية، والرجوع (Back) بيرجّع للرئيسية */
-    private fun skinPage(build: (LinearLayout) -> Unit) = skinPageImpl(false, build)
+    internal fun skinPage(build: (LinearLayout) -> Unit) = skinPageImpl(false, build)
     private fun skinPageImpl(asHome: Boolean, build: (LinearLayout) -> Unit) {
         h.removeCallbacks(searchRun)
         muteSearch = true; searchEt?.setText(""); muteSearch = false; inSearch = false
@@ -341,6 +341,8 @@ class TvActivity : Activity() {
         rootF.addView(saver, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootF)
         TvFocus.attach(this, th.primary)   // (v490) حلقة تركيز واضحة على كل زرار/كارت في اللانشر
+        // (v2377) المشغّل المصغّر فوق اللانشر: كارت عايم فوق السكِن كله، بيتحكم فيه الريموت بالكامل
+        TvMiniPlay.attach(this, rootF, { openMusicPlayer() }, { miniVideo() }, { px -> applyMiniPad(px) })
         // (v2268) السبلاش يترسم الأول (وعلامة التحميل تلف) وبعدين الرئيسية تتبني
         val build = Runnable {
             if (!isDestroyed && !isFinishing) {
@@ -435,6 +437,10 @@ class TvActivity : Activity() {
         // (v613) الأسهم وانت واقف على مربع البحث: تطلّع منه (بدل ما تحرّك المؤشر جواه) — الكتابة عادي، والخروج بأي اتجاه
         val fe = currentFocus
         if (fe is EditText && fe === searchEt) {
+            // (v2377) OK على خانة البحث يطلّع الكيبورد
+            if (ev.action == KeyEvent.ACTION_UP && (ev.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || ev.keyCode == KeyEvent.KEYCODE_ENTER)) {
+                try { (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(fe, 0) } catch (_: Throwable) {}
+            }
             val dirn = when (ev.keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT; KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
                 KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP; KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
@@ -466,6 +472,7 @@ class TvActivity : Activity() {
         startVoice { q -> showHome(false); et.setText(q); et.setSelection(et.text.length) }
     }   // (v486) 0 لمدة 5 ثواني = إلغاء تثبيت
     override fun onDestroy() {
+        TvMiniPlay.detach(this)   // (v2377) الكارت العايم بيتشال مع الشاشة
         h.removeCallbacks(wallLoop); h.removeCallbacks(tick); muteRun?.let { h.removeCallbacks(it) }
         try { sr?.destroy() } catch (_: Throwable) {}; sr = null
         ytHost = null
@@ -512,7 +519,7 @@ class TvActivity : Activity() {
         h.removeCallbacks(histCheck); h.postDelayed(histCheck, 700L); h.postDelayed(histCheck, 2500L); h.postDelayed(histCheck, 6000L)   // (v810) لو المشغّل خلّص حفظ السجل متأخر
         h.removeCallbacks(ytLoop); h.postDelayed(ytLoop, 60_000L)   // (v581) تحديث يوتيوب كل دقيقة
     }
-    private fun firstFocusable(v: View): View? {
+    internal fun firstFocusable(v: View): View? {
         if (v.isFocusable && v.isShown) return v
         if (v is ViewGroup) for (i in 0 until v.childCount) firstFocusable(v.getChildAt(i))?.let { return it }
         return null
@@ -520,7 +527,7 @@ class TvActivity : Activity() {
 
     // (v500) صلاحية الفيديوهات: على التلفزيون ما كانش في أي مكان بيطلبها (الرسالة بس بتقول «اديها»)
     private var askedPerm = false
-    private fun askVideoPermission() {
+    internal fun askVideoPermission() {
         if (VideoScan.hasPermission(this)) return
         try { requestPermissions(arrayOf(VideoScan.permission()), 11); askedPerm = true } catch (e: Throwable) { LogStore.err("Tv:perm", e) }
     }
@@ -826,7 +833,7 @@ class TvActivity : Activity() {
                 .withEndAction { try { act() } catch (e: Throwable) { LogStore.err("TvHome:tabAct", e) } }.start()
         } catch (e: Throwable) { LogStore.err("TvHome:tabAct2", e); act() }
     }
-    private fun setTab(i: Int) { curTab = i; tabViews.forEachIndexed { k, v -> styleTab(v, k, v.isFocused) } }
+    internal fun setTab(i: Int) { curTab = i; tabViews.forEachIndexed { k, v -> styleTab(v, k, v.isFocused) } }
 
     // ===== (v527) تابات القايمة الجانبية المخصّصة: تطبيق أو فولدر فيديو بعينه، بدوسة واحدة =====
     private class SideTab(val type: String, val id: String, val label: String)
@@ -927,7 +934,7 @@ class TvActivity : Activity() {
     private var enterDx = 0f
     private var enterDy = 0f
     private var skipPageAnim = false
-    private fun pageEnter() {
+    internal fun pageEnter() {
         try {
             if (skipPageAnim) {
                 skipPageAnim = false
@@ -1391,7 +1398,7 @@ class TvActivity : Activity() {
     }
 
     // ===== الكروت والصفوف =====
-    private fun card(wDp: Int, hDp: Int, fill: (LinearLayout) -> Unit, onClick: () -> Unit, onLong: (() -> Unit)? = null): View {
+    internal fun card(wDp: Int, hDp: Int, fill: (LinearLayout) -> Unit, onClick: () -> Unit, onLong: (() -> Unit)? = null): View {
         val c = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; isFocusable = true; isClickable = true
             setPadding(ui.dp(10), ui.dp(9), ui.dp(10), ui.dp(9))
@@ -1471,17 +1478,17 @@ class TvActivity : Activity() {
         { playFile(v.uri, v.landscape) }, { videoMenu(v.videoId, v.title, v, recents().firstOrNull { it.id == v.videoId }) }, false, wDp)
 
     // ===== (v530) صفحة الفيديوهات: أشكال العرض (مربعات كبيرة / صغيرة / قائمة) للفولدرات وللفيديوهات =====
-    private fun foldView() = Cfg.str("tv_fold_view", "grid")
-    private fun vidView() = Cfg.str("tv_vid_view", "grid")
+    internal fun foldView() = Cfg.str("tv_fold_view", "grid")
+    internal fun vidView() = Cfg.str("tv_vid_view", "grid")
     private fun wOf(mode: String) = if (mode == "dense") 168 else 236
     private fun perRowFor(wDp: Int): Int {
         val wdp = resources.displayMetrics.widthPixels / resources.displayMetrics.density - 68f
         return (wdp / (wDp + 30f)).toInt().coerceIn(2, 8)
     }
-    private fun addCards(body: LinearLayout, cards: List<View>, mode: String) {
+    internal fun addCards(body: LinearLayout, cards: List<View>, mode: String) {
         if (mode == "list") cards.forEach { body.addView(it) } else gridInto(body, cards, perRowFor(wOf(mode)))
     }
-    private val viewLabels = linkedMapOf("grid" to "▦ مربعات كبيرة", "dense" to "▪ مربعات صغيرة", "list" to "☰ قائمة")
+    internal val viewLabels = linkedMapOf("grid" to "▦ مربعات كبيرة", "dense" to "▪ مربعات صغيرة", "list" to "☰ قائمة")
 
     /** صف قائمة: مصغّرة + الاسم + التفاصيل (للفولدرات والفيديوهات) */
     private fun listRow(thumb: (ImageView) -> Unit, title: String, sub: String, onClick: () -> Unit, onLong: (() -> Unit)? = null): View {
@@ -1502,19 +1509,19 @@ class TvActivity : Activity() {
         t.layoutParams = LinearLayout.LayoutParams(-1, ui.dp(92)).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) }
         return t
     }
-    private fun videoItemView(v: VideoItem, mode: String): View =
+    internal fun videoItemView(v: VideoItem, mode: String): View =
         if (mode == "list") listRow({ iv -> Thumbs.load(this, v) { bmp -> if (bmp != null) runOnUiThread { iv.setImageBitmap(bmp) } } }, (if (favs.contains(v.videoId)) "⭐ " else "") + v.title,
             (if (v.durMs > 0) PlayerLogic.clock(v.durMs) + " · " else "") + VideoLib.fmtSize(v.size) + " · 📁 " + v.folderName, { playFile(v.uri, v.landscape) }, { videoMenu(v.videoId, v.title, v, recents().firstOrNull { it.id == v.videoId }) })
         else videoCard(v, wOf(mode))
 
     // ===== (v476) لانشر قوي: بانر رئيسي + وصول سريع + تطبيقات الجهاز + كروت =====
-    private var heroImg: ImageView? = null
-    private var heroBtn: View? = null
+    internal var heroImg: ImageView? = null
+    internal var heroBtn: View? = null
 
     private fun onPrimary(): Int = if (Theme.lum(th.primary) > 0.55) Color.BLACK else Color.WHITE
 
     /** زرار حبّة (pill) كبير بتركيز واضح: حدّ سميك + تكبير */
-    private fun pill(t: String, primary: Boolean = false, f: () -> Unit): View {
+    internal fun pill(t: String, primary: Boolean = false, f: () -> Unit): View {
         val b = LinearLayout(this).apply {
             isFocusable = true; isClickable = true; gravity = Gravity.CENTER
             setPadding(ui.dp(24), ui.dp(12), ui.dp(24), ui.dp(12))
@@ -1530,7 +1537,7 @@ class TvActivity : Activity() {
         return b
     }
 
-    private fun tile(icon: String, label: String, f: () -> Unit): View = card(168, 104, { c ->
+    internal fun tile(icon: String, label: String, f: () -> Unit): View = card(168, 104, { c ->
         c.gravity = Gravity.CENTER
         c.addView(ui.text(icon, 30f, th.text).apply { gravity = Gravity.CENTER })
         c.addView(ui.text(label, 14f, th.text, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(4), 0, 0) })
@@ -2340,13 +2347,13 @@ class TvActivity : Activity() {
     private fun openAppInfo(pkg: String) = tryIntents("⚠ ما قدرتش أفتح معلومات التطبيق",
         Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
 
-    private fun hrow(items: List<View>): View {
+    internal fun hrow(items: List<View>): View {
         val inner = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false }
         items.forEach { inner.addView(it) }
         return HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; clipChildren = false; clipToPadding = false; addView(inner) }
     }
     /** (v496) عنوان صف زي Google TV: خط كبير + أيقونة الصف في دايرة صغيرة جنبه (لو العنوان بيبدأ بإيموجي) */
-    private fun sectionTitle(t: String): View {
+    internal fun sectionTitle(t: String): View {
         val sp = t.indexOf(' ')
         val hasIcon = t.isNotEmpty() && t.codePointAt(0) >= 0x2190 && sp in 1..4
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(28), 0, ui.dp(6)) }
@@ -2359,7 +2366,7 @@ class TvActivity : Activity() {
         row.addView(ui.text(if (hasIcon) t.substring(sp + 1) else t, 22f, titleInk, true).apply { setShadowLayer(8f, 0f, 2f, Color.BLACK) })
         return row
     }
-    private fun host(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false }
+    internal fun host(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false }
 
     /** (v690) صورة عنصر في «آخر المشغّلة»: من مكتبة الفحص لو موجود فيها؛ وإلا الصورة المحفوظة أو لقطة من الفيديو نفسه (الملفات اللي من برا المكتبة كانت بتفضل من غير صورة) */
     private fun recentThumb(r: Recent, iv: android.widget.ImageView, vi0: VideoItem? = null) {
@@ -2378,7 +2385,7 @@ class TvActivity : Activity() {
     }
 
     /** آخر الفيديوهات المشغّلة (السجل): الأحدث أول واحد، والسهم بيمشي للأقدم فالأقدم */
-    private fun fillHistory(hh: LinearLayout) {
+    internal fun fillHistory(hh: LinearLayout) {
         hh.removeAllViews()
         val recs = recents().filter { TvRelated.reachable(this, it) }.take(40)
         if (recs.isEmpty()) return
@@ -2390,19 +2397,19 @@ class TvActivity : Activity() {
         hh.addView(hrow(recs.map { histCard(it, byUri) }))
     }
 
-    private fun foldSort() = Cfg.str("tv_fold_sort", VideoLib.SORT_NAME)
-    private fun vidSort() = Cfg.str("tv_vid_sort", VideoLib.SORT_NEW)   // (v530) الأحدث فوق جوه الفولدر (الفيديو الجديد يظهر في أول الفولدر)
+    internal fun foldSort() = Cfg.str("tv_fold_sort", VideoLib.SORT_NAME)
+    internal fun vidSort() = Cfg.str("tv_vid_sort", VideoLib.SORT_NEW)   // (v530) الأحدث فوق جوه الفولدر (الفيديو الجديد يظهر في أول الفولدر)
 
     /** قايمة الفيديوهات مترتبة فولدرات، وزرار ⋮ لترتيب الفولدرات وترتيب الفيديوهات جواها */
-    private var openFolder: String? = null      // (v490) مفتاح الفولدر المفتوح (null = قايمة الفولدرات)
-    private var foldersHost: LinearLayout? = null
-    private var storageKind: String? = null   // (v493) "int" | "sd" | null = الرئيسية
-    private var storageQuery = ""
-    private var scanned = false
-    private var lastScanAt = 0L
+    internal var openFolder: String? = null      // (v490) مفتاح الفولدر المفتوح (null = قايمة الفولدرات)
+    internal var foldersHost: LinearLayout? = null
+    internal var storageKind: String? = null   // (v493) "int" | "sd" | null = الرئيسية
+    internal var storageQuery = ""
+    internal var scanned = false
+    internal var lastScanAt = 0L
 
     private var folderFromHome = false   // (v634) الفولدر اتفتح من رئيسية السكن ← الرجوع للرئيسية بتاعته مش لصفحة «الفيديوهات» العادية
-    private fun closeFolder() {
+    internal fun closeFolder() {
         val back = openFolder; openFolder = null
         if (folderFromHome) {
             folderFromHome = false
@@ -2416,7 +2423,7 @@ class TvActivity : Activity() {
         fh.post { try { (fh.findViewWithTag<View>("fold:$back") ?: fh.findViewWithTag<View>("fold:first"))?.requestFocus() } catch (_: Throwable) {} }
     }
 
-    private fun gridInto(parent: LinearLayout, cards: List<View>, perRow: Int) {
+    internal fun gridInto(parent: LinearLayout, cards: List<View>, perRow: Int) {
         var k = 0
         while (k < cards.size) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false }
@@ -2427,10 +2434,10 @@ class TvActivity : Activity() {
     }
 
     /** (v493 م3) الفيديو على أي ذاكرة؟ الفلاشة = أي مسار خارج /storage/emulated */
-    private fun isSd(v: VideoItem): Boolean = v.folderKey.startsWith("/mnt/media_rw/") ||
+    internal fun isSd(v: VideoItem): Boolean = v.folderKey.startsWith("/mnt/media_rw/") ||
         (v.folderKey.startsWith("/storage/") && !v.folderKey.startsWith("/storage/emulated/") && !v.folderKey.startsWith("/storage/self/"))
-    private fun storageVideos(kind: String): List<VideoItem> = if (kind == "all") lastScan else lastScan.filter { isSd(it) == (kind == "sd") }   // (v530) all = كل الفيديوهات
-    private fun perRow(): Int {
+    internal fun storageVideos(kind: String): List<VideoItem> = if (kind == "all") lastScan else lastScan.filter { isSd(it) == (kind == "sd") }   // (v530) all = كل الفيديوهات
+    internal fun perRow(): Int {
         val wdp = resources.displayMetrics.widthPixels / resources.displayMetrics.density - 68f
         return (wdp / 266f).toInt().coerceIn(2, 6)
     }
@@ -2583,278 +2590,6 @@ class TvActivity : Activity() {
                     Cfg.put("tv_receiver", if (t.isPassthroughInput) t.id else "tuner"); openReceiver()
                 }.setNegativeButton("إلغاء", null).show()
         } catch (e: Throwable) { LogStore.err("Tv:receiverPick", e); Notice.show(this, "⚠ مقدرتش أقرا مداخل التلفزيون", 2400L) }
-    }
-
-    /** (v581) عنوان صف + زرار صغير جنبه (ترتيب / تحديث) */
-    private fun titleWithBtn(t: String, btn: String, onClick: () -> Unit): LinearLayout {
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false }
-        row.addView(sectionTitle(t))
-        row.addView(pill(btn) { onClick() }.apply { setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8)) },
-            LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(14), ui.dp(24), ui.dp(6), 0) })
-        return row
-    }
-
-    private fun fillStorageHome(fh: LinearLayout) {
-        fh.removeAllViews()
-        fh.addView(titleWithBtn("🎬 الفيديوهات", "⇅ ترتيب") { sortMenu(fh) { fillStorageHome(fh) } })   // (v581) زرار الترتيب بقى هنا
-        if (!VideoScan.hasPermission(this)) { fh.addView(skinEmpty(TvEmpty.NO_PERMISSION) ?: hrow(listOf(tile("🔐", "اسمح بالفيديوهات") { askVideoPermission() }))); return }
-        if (!scanned) { fh.addView(try { TvSkins.cur().homeSkeleton(skinHost) } catch (_: Throwable) { null } ?: ui.text("⏳ بقرا الفيديوهات…", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(6)) }); return }
-        val groups = VideoLib.sortFolders(VideoLib.group(lastScan), foldSort())
-        if (groups.isEmpty()) { fh.addView(skinEmpty(TvEmpty.NO_VIDEOS) ?: ui.text("مفيش فيديوهات على الفلاشة ولا على الذاكرة الداخلية", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(6)) }); return }
-        val usb = groups.filter { g -> g.videos.firstOrNull()?.let { v -> isSd(v) } == true }
-        val internal = groups.filter { g -> g.videos.firstOrNull()?.let { v -> isSd(v) } != true }
-        val cards = (usb + internal).take(60).map { homeFolderTile(it) } + listOf(tile("📂", "كل الفيديوهات") { showVideosPage() })
-        fh.addView(hrow(cards))
-    }
-
-    /** (v597 م2) كارت فولدر الرئيسية: الصورة بعرض ثابت والنص في عمود جنبها (من سكِن الواجهة الحالي) */
-    private fun skinEmpty(kind: TvEmpty): View? = try { TvSkins.cur().emptyState(skinHost, kind) } catch (e: Throwable) { LogStore.err("Tv:empty", e); null }
-
-    private fun homeFolderTile(f: FolderItem): View =
-        TvSkins.cur().folderCard(skinHost, f, TvFolderSize.SHELF) { openFolderView(f) }.also { it.tag = "fold:" + f.key }
-
-    private fun showStorage(kind: String) {
-        storageKind = kind; openFolder = null; storageQuery = ""
-        content.removeAllViews()
-        val sv = host(); content.addView(sv)
-        fillStorageView(sv, true)
-        // (v550) كان بيفتح من غير فحص: لو الفحص ماخلصش بتفضل رسالة «بقرا الفيديوهات» ومفيش غير مربع البحث يتركّز عليه فمتعرفش تتحرك. دلوقتي بنفحص ونرجّع نملا الصفحة ونركّز على أول فولدر
-        if (VideoScan.hasPermission(this) && !(scanned && System.currentTimeMillis() - lastScanAt < 20000L)) Thread {
-            val items = try { VideoScan.scan(this) } catch (_: Exception) { null }
-            if (items != null) runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
-                lastScan = items; scanned = true; lastScanAt = System.currentTimeMillis()
-                if (storageKind == kind && storageQuery.isBlank()) foldersHost?.let { fillStorageView(it, true) }
-            }
-        }.apply { isDaemon = true }.start()
-    }
-
-    /** (v597 م2) كارت فولدر فيديو (قايمة / شبكة صغيرة / شبكة كبيرة) — صورة ثابتة العرض + عمود نص: الاسم · العدد · الحجم */
-    private fun folderCard(f: FolderItem, first: Boolean, fh: LinearLayout, mode: String = "grid"): View {
-        val go: () -> Unit = { openFolder = f.key; storageQuery = ""; fillStorageView(fh, true); pageEnter() }
-        val c = TvSkins.cur().folderCard(skinHost, f, TvFolderSize.fromView(mode), go)
-        c.tag = if (first) "fold:first" else "fold:" + f.key
-        return c
-    }
-
-    /** (v597 م2) شبكة/قايمة كروت الفولدرات بعدد الأعمدة المناسب لحجم الكارت */
-    private fun addFolderCards(body: LinearLayout, cards: List<View>, mode: String) {
-        val size = TvFolderSize.fromView(mode)
-        if (size == TvFolderSize.LIST) cards.forEach { body.addView(it) } else gridInto(body, cards, TvFolderCard.perRow(size, resources.displayMetrics))
-    }
-
-    /** (v493 م3) جوه الفلاشة/الذاكرة: شريط بحث فوق، وتحته فولدرات الفيديو بس؛ ولما تدخل فولدر تظهر فيديوهاته */
-    private fun fillStorageView(fh: LinearLayout, focusFirst: Boolean = false) {
-        val kind = storageKind ?: return
-        if (kind == "all" && openFolder == null && storageQuery.isBlank()) { fillVideosPage(fh, focusFirst); return }   // (v531) تصميم صفحة الفيديوهات الجديد
-        foldersHost = fh
-        fh.removeAllViews()
-        val label = if (kind == "sd") "الفلاشة" else if (kind == "all") "الفيديوهات" else "الذاكرة الداخلية"
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(4)) }
-        head.addView(pill("→ رجوع") { if (openFolder != null) closeFolder() else showHome(true, true) }.apply { setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9)); tag = "stor:back" })
-        val et = EditText(this).apply {
-            setText(storageQuery); setSingleLine(); textSize = 16f; setTextColor(th.text); setHintTextColor(th.muted)
-            hint = "🔍 ابحث في $label…"; setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10)); background = ui.box(th.surface, th.border, 22)
-            setOnFocusChangeListener { v, f -> v.background = ui.box(if (f) th.card else th.surface, if (f) Color.WHITE else th.border, 22, if (f) 3 else 1) }
-        }
-        head.addView(et, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(10), 0, ui.dp(10), 0) })
-        head.addView(pill("⇅ ترتيب") { sortMenu(fh) }.apply { setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9)) })
-        head.addView(pill("▦ عرض") { viewMenu(fh) }.apply { setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9)) })
-        fh.addView(head, LinearLayout.LayoutParams(-1, -2))
-        val body = host()
-        fh.addView(body)
-        fun msg(t: String) {
-            body.addView(ui.text(t, 13f, th.muted).apply { setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(6)) })
-            if (focusFirst) fh.post { try { fh.findViewWithTag<View>("stor:back")?.requestFocus() } catch (_: Throwable) {} }   // (v550) مفيش كروت: التركيز على «رجوع» مش على مربع البحث
-        }
-        fun render(focus: Boolean) {
-            body.removeAllViews()
-            if (!VideoScan.hasPermission(this)) { msg("محتاج إذن الوصول للفيديوهات — افتح «الفيديوهات» مرة واحدة وادّي الإذن"); return }
-            if (!scanned) { msg("⏳ بقرا الفيديوهات…"); return }
-            val vids0 = storageVideos(kind)
-            if (vids0.isEmpty()) { msg(if (kind == "sd") "مفيش فلاشة متوصلة أو مفيش فيديوهات عليها" else "مفيش فيديوهات على الذاكرة الداخلية"); return }
-            val q = storageQuery.trim()
-            if (q.isNotEmpty()) {
-                val hits = VideoLib.search(vids0, q)
-                if (hits.isEmpty()) { msg("مفيش نتائج لـ «$q»"); return }
-                val vm = vidView()
-                val cards = hits.take(120).map { videoItemView(it, vm) }
-                addCards(body, cards, vm)
-                if (focus) body.post { try { cards.firstOrNull()?.requestFocus() } catch (_: Throwable) {} }
-                return
-            }
-            val all = VideoLib.sortFolders(VideoLib.group(vids0), foldSort())
-            val open = openFolder?.let { k -> all.firstOrNull { it.key == k } }
-            if (open == null) {
-                openFolder = null
-                val fm = foldView()
-                body.addView(ui.text("📁 " + all.size + " فولدر · 🎞 " + vids0.size + " فيديو · الترتيب: " + VideoLib.sortLabelOf(foldSort()) + " · العرض: " + (viewLabels[fm] ?: ""), 13f, th.muted).apply { setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(2)) })
-                val cards = all.take(300).mapIndexed { i, f -> folderCard(f, i == 0, fh, fm) }
-                addFolderCards(body, cards, fm)
-                if (focus) body.post { try { cards.firstOrNull()?.requestFocus() } catch (_: Throwable) {} }
-                return
-            }
-            // (v525) شريط فولدرات فوق: بدّل بين فولدرات الفلاشة والذاكرة الداخلية من غير ما ترجع للرئيسية
-            val sibs = VideoLib.sortFolders(VideoLib.group(lastScan), foldSort())
-            if (sibs.size > 1) body.addView(hrow(sibs.take(60).map { sf ->
-                pill((if (sf.key == open.key) "● " else "") + (if (sf.videos.firstOrNull()?.let { v -> isSd(v) } == true) "💾 " else "📱 ") + sf.name) {
-                    storageKind = if (kind == "all") "all" else if (sf.videos.firstOrNull()?.let { v -> isSd(v) } == true) "sd" else "int"
-                    openFolder = sf.key; storageQuery = ""; fillStorageView(fh, true); pageEnter()
-                }
-            }))
-            body.addView(ui.text("📁 ${open.name} · ${open.videos.size} فيديو · الترتيب: " + VideoLib.sortLabelOf(vidSort()), 16f, th.primary, true).apply { setPadding(ui.dp(10), ui.dp(8), 0, ui.dp(2)) })
-            val vids = VideoLib.sortVideos(open.videos, vidSort())
-            val vm = vidView()
-            val vcards = vids.take(400).map { videoItemView(it, vm) }
-            addCards(body, vcards, vm)
-            if (focus) body.post { try { vcards.firstOrNull()?.requestFocus() } catch (_: Throwable) {} }
-        }
-        et.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(x: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun onTextChanged(x: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(e: android.text.Editable?) { storageQuery = e?.toString() ?: ""; render(false) }
-        })
-        render(focusFirst)
-    }
-
-    /** (v531) صفحة «الفيديوهات»: شريط أفقي لآخر الفيديوهات المشاهدة، وتحته الفولدرات مربعات صغيرة والاسم جنب كل مربع */
-    private fun fillVideosPage(fh: LinearLayout, focus: Boolean) {
-        foldersHost = fh
-        fh.removeAllViews()
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(2)) }
-        head.addView(ui.text("🎬 الفيديوهات", 20f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(pill("⇅ ترتيب") { sortMenu(fh) }.apply { setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9)) })
-        fh.addView(head, LinearLayout.LayoutParams(-1, -2))
-        if (!VideoScan.hasPermission(this)) { fh.addView(hrow(listOf(tile("🔐", "اسمح بالفيديوهات") { askVideoPermission() }))); return }
-        val hh = host(); fh.addView(hh); fillHistory(hh)
-        if (!scanned) { fh.addView(ui.text("⏳ بقرا الفيديوهات…", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(6)) }); return }
-        val groups = VideoLib.sortFolders(VideoLib.group(lastScan), foldSort())
-        if (groups.isEmpty()) { fh.addView(ui.text("مفيش فيديوهات على الفلاشة ولا على الذاكرة الداخلية", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(6)) }); return }
-        fh.addView(sectionTitle("📁 الفولدرات (" + groups.size + ")"))
-        val dm = resources.displayMetrics
-        val perRow = TvFolderCard.perRow(TvFolderSize.GRID_S, dm)
-        val cards = groups.take(120).mapIndexed { i, f -> miniFolder(f, i == 0) }
-        var k = 0
-        while (k < cards.size) {
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false }
-            for (j in 0 until perRow) {
-                val cc = cards.getOrNull(k + j)
-                if (cc != null) row.addView(cc, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
-                else row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
-            }
-            fh.addView(row, LinearLayout.LayoutParams(-1, -2))
-            k += perRow
-        }
-        if (focus) fh.post { try { firstFocusable(fh)?.requestFocus() } catch (_: Throwable) {} }
-    }
-
-    /** (v597 م2) فولدر صفحة «الفيديوهات»: نفس كارت الفولدر (شبكة صغيرة) — كان الحشو على الناحية الغلط فالاسم العربي بيلزق في الصورة */
-    private fun miniFolder(f: FolderItem, first: Boolean): View =
-        TvSkins.cur().folderCard(skinHost, f, TvFolderSize.GRID_S) { openFolderView(f) }.also { it.tag = if (first) "fold:first" else "fold:" + f.key }
-
-    private fun sortMenu(fh: LinearLayout, refill: () -> Unit = { fillStorageView(fh, true) }) {
-        fun lab(k: String) = VideoLib.sortLabelOf(k)
-        val items = arrayOf("📁 ترتيب الفولدرات: " + lab(foldSort()), "🎞 ترتيب الفيديوهات جوه الفولدر: " + lab(vidSort()))
-        GAlert(this).setTitle("⋮ الترتيب").setItems(items) { _, which ->
-            val key = if (which == 0) "tv_fold_sort" else "tv_vid_sort"
-            val cur = if (which == 0) foldSort() else vidSort()
-            val labels = VideoLib.sortLabels.map { (if (it.first == cur) "✓ " else "") + it.second }.toTypedArray()
-            GAlert(this).setTitle(if (which == 0) "📁 رتّب الفولدرات حسب" else "🎞 رتّب الفيديوهات جوه حسب")
-                .setItems(labels) { _, i -> Cfg.put(key, VideoLib.sortLabels[i].first); refill() }
-                .setNegativeButton("إلغاء", null).show()
-        }.setNegativeButton("إغلاق", null).show()
-    }
-
-    private fun viewMenu(fh: LinearLayout) {
-        val items = arrayOf("📁 عرض الفولدرات: " + (viewLabels[foldView()] ?: ""), "🎞 عرض الفيديوهات جوه الفولدر: " + (viewLabels[vidView()] ?: ""))
-        GAlert(this).setTitle("▦ شكل العرض").setItems(items) { _, which ->
-            val key = if (which == 0) "tv_fold_view" else "tv_vid_view"
-            val cur = if (which == 0) foldView() else vidView()
-            val keys = viewLabels.keys.toList()
-            val labels = keys.map { (if (it == cur) "✓ " else "") + (viewLabels[it] ?: it) }.toTypedArray()
-            GAlert(this).setTitle(if (which == 0) "📁 شكل الفولدرات" else "🎞 شكل الفيديوهات")
-                .setItems(labels) { _, i -> Cfg.put(key, keys[i]); fillStorageView(fh, true) }
-                .setNegativeButton("إلغاء", null).show()
-        }.setNegativeButton("إغلاق", null).show()
-    }
-
-    /** (v530) صفحة «الفيديوهات»: كل فولدرات الفيديو (الفلاشة + الداخلية) مترتبة بنفس شكل الرئيسية — جوه الفولدر فيديوهاته، وبتبدّل الشكل والترتيب */
-    // ===== (v2348) موسيقى التلفزيون: أغاني التلفزيون والفلاشة من غير موبايل =====
-    private fun showMusicPage(folder: String? = null) {
-        if (!MusicScan.hasPermission(this)) { try { requestPermissions(arrayOf(MusicScan.permission()), 12) } catch (e: Throwable) { LogStore.err("Tv:musicPerm", e) }; return }
-        val tracks = MusicScan.cache
-        if (tracks == null) {
-            Notice.show(this, "⏳ بقرا الأغاني…", 1800L)
-            Thread {
-                val ok = try { MusicScan.scan(this); true } catch (e: Throwable) { LogStore.err("Tv:musicScan", e); false }
-                runOnUiThread {
-                    if (isDestroyed || isFinishing) return@runOnUiThread
-                    if (ok) showMusicPage(folder) else Notice.show(this, "⚠ ما قدرتش أقرا الأغاني", 2400L)
-                }
-            }.apply { isDaemon = true }.start()
-            return
-        }
-        val inFolder = if (folder == null) emptyList<Track>() else tracks.filter { it.folderKey == folder }.sortedBy { it.title.lowercase() }
-        skinPage { body ->
-            val name = inFolder.firstOrNull()?.folderName
-            val head = titleWithBtn("🎵 " + (name ?: "الموسيقى"), "🔄 تحديث") { MusicScan.invalidate(); showMusicPage(folder) }
-            if (name != null) head.tag = "tvmusic:in"
-            body.addView(head)
-            val cards = ArrayList<View>()
-            MusicEngine.current?.let { cur -> cards.add(musicCard("▶", "شغّال: " + cur.title) { openMusicPlayer() }) }
-            if (name != null) inFolder.forEachIndexed { i, t -> cards.add(musicCard("🎵", t.title) { playTvMusic(inFolder, i) }) }
-            else if (tracks.isNotEmpty()) {
-                cards.add(musicCard("🔀", "شغّل الكل عشوائي") { playTvMusic(tracks.shuffled(), 0) })
-                tracks.groupBy { it.folderKey }.values.sortedBy { it.first().folderName.lowercase() }.forEach { g ->
-                    cards.add(musicCard("📁", g.first().folderName + " (" + g.size + ")") { showMusicPage(g.first().folderKey) })
-                }
-            }
-            if (cards.isEmpty()) body.addView(ui.text("مفيش أغاني على التلفزيون ولا على الفلاشة", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(6)) })
-            else {
-                cards.first().tag = "skin:first"
-                val dm = resources.displayMetrics
-                gridInto(body, cards, (dm.widthPixels / dm.density / 190f).toInt().coerceIn(2, 6))
-            }
-        }
-    }
-
-    private fun musicCard(icon: String, label: String, f: () -> Unit): View = card(168, 112, { c ->
-        c.gravity = Gravity.CENTER
-        c.addView(ui.text(icon, 26f, th.text).apply { gravity = Gravity.CENTER })
-        c.addView(ui.text(label, 13f, th.text, true).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, ui.dp(4), 0, 0) })
-    }, f)
-
-    private fun playTvMusic(list: List<Track>, i: Int) {
-        try { TvAudio.set("", ""); MusicEngine.play(this, list, i); openMusicPlayer() }
-        catch (e: Throwable) { LogStore.err("Tv:musicPlay", e); Notice.show(this, "⚠ ما قدرتش أشغّل الأغنية", 2400L) }
-    }
-
-    private fun openMusicPlayer() {
-        startActivity(Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            putExtra("force_phone", true); putExtra("from_tv", true)
-            putExtra("tab", "music"); putExtra("fullmusic", true); putExtra("tv_music", true)
-        })
-        try { overridePendingTransition(0, 0) } catch (_: Throwable) { }
-    }
-
-    private fun showVideosPage(focus: Boolean = true) {
-        h.removeCallbacks(searchRun)
-        muteSearch = true; searchEt?.setText(""); muteSearch = false; inSearch = false
-        storageKind = "all"; openFolder = null; storageQuery = ""; setTab(1)
-        content.removeAllViews(); heroBtn = null; heroImg = null
-        val sv = host(); content.addView(sv)
-        fillStorageView(sv, focus)
-        pageEnter()
-        if (VideoScan.hasPermission(this) && !(scanned && System.currentTimeMillis() - lastScanAt < 20000L)) Thread {   // فحص جديد (مش لو لسه فاحصين من أقل من 20ث — التنقّل بين التابات يفضل سلس)
-            val items = try { VideoScan.scan(this) } catch (_: Exception) { null }
-            if (items != null) runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
-                val changed = !scanned || items.size != lastScan.size
-                lastScan = items; scanned = true; lastScanAt = System.currentTimeMillis()
-                if (changed && storageKind == "all") foldersHost?.let { fillStorageView(it) }
-            }
-        }.apply { isDaemon = true }.start()
     }
 
     /** (v570) صف يوتيوب في الرئيسية = صف أفقي زي صفوف الفولدرات: أحدث فيديوهات اشتراكاتك أوتوماتيك (من غير زراير «افتح يوتيوب / ابحث / كل الاشتراكات»).
@@ -3117,7 +2852,7 @@ class TvActivity : Activity() {
         if (v != null) hh.addView(v, LinearLayout.LayoutParams(-1, -2))
     }
 
-    private fun showHome(focus: Boolean = true, reuse: Boolean = false) {
+    internal fun showHome(focus: Boolean = true, reuse: Boolean = false) {
         // (v633) السكن لو رمى استثناء وهو بيرسم الرئيسية ما يقفلش البرنامج: بنسجّل الخطأ ونكمّل بالرسم المدمج
         val skinDrew = try { TvSkins.cur().home(skinHost, focus, reuse) } catch (e: Throwable) { LogStore.err("Tv:skinHome", e); false }
         if (skinDrew) return   // (v597) خانة Home في السكِن
@@ -3331,7 +3066,7 @@ class TvActivity : Activity() {
         h.postDelayed(searchRun, 260L)
     }
 
-    private fun openFolderView(f: FolderItem) {
+    internal fun openFolderView(f: FolderItem) {
         // (v636) كل السكنات بتفتح الفولدر بنافذة Glass الزجاجية (الأشيك) — لو السكن ماعندوش فولدر فيو خاص بيه
         if (TvSkins.cur().folderView(skinHost, f) || TvSkinGlass.folderView(skinHost, f)) return   // (v597) خانة FolderView
         folderFromHome = storageKind == null && !inSearch && curTab == 0
@@ -3702,7 +3437,7 @@ class TvActivity : Activity() {
         try { overridePendingTransition(0, 0) } catch (_: Throwable) { }   // (v516) من غير انتقال «تطبيق جديد» — يوتيوب بقى جزء من اللانشر
     }
 
-    private fun playFile(uriStr: String, landscape: Boolean) {
+    internal fun playFile(uriStr: String, landscape: Boolean) {
         try {
             startActivity(PlayerLauncher.intent(this).apply {
                 data = Uri.parse(uriStr); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

@@ -38,13 +38,23 @@ object TvAudio {
         val l = pending
         if (l.size > 1 && MusicEngine.adopt(l)) { prev = ""; next = ""; want = 0 }
     }
+    /** (v2377) لينك الأغنية ← لينك غلافها على الموبايل */
+    val arts = java.util.concurrent.ConcurrentHashMap<String, String>()
     fun set(p: String, n: String) { prev = p; next = n; want = 0 }
+    /** (v2377) الموبايل بعت القايمة ومعاها مكان الأغنية الشغالة: التلفزيون يروح لنفس الأغنية على طول (لو شغّال) */
+    fun adoptAt(i: Int) {
+        val l = pending
+        val a = MusicEngine.ctx() ?: return
+        if (MusicEngine.adopt(l)) { prev = ""; next = ""; want = 0 }
+        if (i in l.indices && MusicEngine.current?.uri != l[i].uri && MusicEngine.isPlaying) MusicEngine.play(a, l, i)
+    }
     fun remote(): Boolean = (prev.isNotBlank() || next.isNotBlank()) && MusicEngine.queue.size == 1 && CastCache.isCast(MusicEngine.current?.uri)
 }
 
 object MusicEngine {
     private val main = Handler(Looper.getMainLooper())
     private var app: Context? = null
+    fun ctx(): Context? = app   // (v2377) للنداءات اللي جاية من برّه (مزامنة التلفزيون)
     private var mp: MediaPlayer? = null
     var queue: List<Track> = emptyList(); private set
     var idx = -1; private set
@@ -427,6 +437,7 @@ object MusicEngine {
         if (queue.isEmpty()) return
         if (endedNow) return
         endedNow = true
+        try { if (mode != 2) current?.let { TvPrefetch.drop(a, it.uri) } } catch (_: Throwable) {}   // (v2377) الأغنية خلصت: امسح نسختها المحمّلة على التلفزيون
         LogStore.add("🎵 خلصت ${idx + 1}/${queue.size} · تكرار=$mode · عشوائي=$shuffle")
         // (v2180) المشغّل بيسيب قفل الصحيان لما الأغنية تخلص: بنمسكه لحد ما اللي بعدها يتجاب (الشاشة مقفولة)
         try { (a.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "joyboy:next").acquire(30_000L) } catch (_: Throwable) {}
@@ -598,6 +609,11 @@ object TvPrefetch {
         return java.io.File(dir(c), (p.getOrNull(p.size - 2) ?: u.hashCode().toString()) + "." + p.last().substringAfterLast('.', "mp3"))
     }
     fun local(c: Context, u: String): java.io.File? = file(c, u).takeIf { it.isFile && it.length() > 0L }
+    /** (v2377) خلصت الأغنية: امسح نسختها من كاش التلفزيون */
+    fun drop(c: Context, u: String) {
+        val a = c.applicationContext
+        io.execute { try { file(a, u).delete() } catch (_: Throwable) {} }
+    }
     fun around(c: Context, urls: List<String>) {
         val app = c.applicationContext
         val mine = ++gen
