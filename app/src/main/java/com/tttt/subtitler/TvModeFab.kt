@@ -516,15 +516,18 @@ object TvModeFab {
         Thread {
             var fs: List<RemoteClient.Found> = emptyList()
             try {
-                val end = System.currentTimeMillis() + 150_000L
+                val end = System.currentTimeMillis() + 180_000L
+                var left = false; var told = false
                 while (fs.isEmpty() && System.currentTimeMillis() < end) {
-                    Thread.sleep(2500L)
-                    if (resumed > 0) fs = RemoteClient.discover(2500L)
+                    Thread.sleep(1000L)
+                    if (resumed <= 0) { left = true; continue }
+                    if (left && !told) { told = true; main.post { tellHotspot(a) } }   // (v2375) رجع من صفحة الهوت سبوت
+                    fs = RemoteClient.discover(2000L)
                 }
             } catch (e: Throwable) { LogStore.err("TvModeFab:hsWait", e) }
             main.post {
                 hsWaiting = false
-                if (a.isFinishing || a.isDestroyed || PlayTarget.enabled()) return@post
+                if (a.isFinishing || a.isDestroyed || tvConnected()) return@post
                 tvs = fs; refreshAll()
                 when {
                     fs.isEmpty() -> Notice.show(a, "⚠ التلفزيون ما ظهرش على الهوت سبوت — اتأكد إنه شغّال والبيانات مظبوطة", 4500L)
@@ -533,6 +536,17 @@ object TvModeFab {
                 }
             }
         }.apply { isDaemon = true }.start()
+    }
+
+    private fun tellHotspot(a: Activity) {
+        try {
+            if (a.isFinishing || a.isDestroyed) return
+            GAlert(a).setTitle("📶 وصّل التلفزيون دلوقتي")
+                .setMessage("من إعدادات الواي فاي في التلفزيون اختار نفس الهوت سبوت ده. أول ما يتوصل هنتوصل بيه لوحدنا.")
+                .setPositiveButton("تمام", null)
+                .setNeutralButton("📶 صفحة الهوت سبوت") { _, _ -> HotspotLink.openTether(a) }
+                .show()
+        } catch (e: Throwable) { LogStore.err("TvModeFab:tellHotspot", e) }
     }
 
     /** قايمة صغيرة عايمة بالتلفزيونات اللي اتلاقت */
