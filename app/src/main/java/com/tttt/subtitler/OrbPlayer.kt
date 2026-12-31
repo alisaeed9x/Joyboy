@@ -101,15 +101,16 @@ class OrbView(ctx: Context) : View(ctx) {
     val ringR: Float get() = ro
     /** لما الكلمات ظاهرة: اللمس بره الحلقة والجنبين يعدّي للكلمات اللي ورا (عشان تتسحب) */
     var passThrough = false
-    /** التلفزيون: الدواير تحت بعض (السابقة فوق، اللي بعدها تحت) */
+    /** التلفزيون (v2384): دايرة كبيرة في النص والسابقة واللي بعدها جنبها من غير ما تغطّيها */
     var vertical = false
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
         cx = w / 2f; cy = h / 2f
-        ro = if (vertical) minOf(w * 0.46f, h * 0.31f) else minOf(w * 0.40f, h * 0.49f)
+        ro = if (vertical) minOf(w / 4.6f, h * 0.49f) else minOf(w * 0.40f, h * 0.49f)
         ra = ro * 0.73f; rt = ro * 0.845f; rn = ro * 0.47f   // (v303) دايرة الألبوم اللي جوه اتكبّرت (كانت 0.62 من نص قطر الحلقة)
         dOut = ro * 1.06f; dIn = ra * 2f + 10 * d
+        if (vertical) { rn = ro * 0.6f; dOut = ro + rn + 24 * d }
         glassClip.reset(); glassClip.addCircle(cx, cy, ro, Path.Direction.CW)
         holeClip.reset(); holeClip.addCircle(cx, cy, ra, Path.Direction.CW)
         computeGap()
@@ -167,7 +168,7 @@ class OrbView(ctx: Context) : View(ctx) {
 
         // 1) الأغلفة اللي على الجنبين (تحت الزجاج)
         val a1 = (255 * 0.92f * nbAlpha).toInt()
-        val vx = if (vertical) 0f else 1f; val vy = 1f - vx   // محور الكاروسيل
+        val vx = 1f; val vy = 0f   // محور الكاروسيل
         drawArt(c, artPrev, cx + (sOut - dOut) * vx, cy + (sOut - dOut) * vy, rn, 0f, a1, hasPrev)
         drawArt(c, artNext, cx + (sOut + dOut) * vx, cy + (sOut + dOut) * vy, rn, 0f, a1, hasNext)
         // الغلاف الحالي وهو طالع/نازل للجنب (نسخته اللي بره الفتحة)
