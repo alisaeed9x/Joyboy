@@ -12,3 +12,19 @@
 <details><summary>التفاصيل التقنية</summary>
 MusicService.isYtStream (بتستثني CastCache.isCast) · TvQueue.playCur.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2363.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MediaOps.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicService.kt
+➕ أضاف:  dev-tests/kea/props.py
+➕ أضاف:  dev-tests/kea/run.txt
+➕ أضاف:  dev-tests/kea/run_kea.sh
+✏️ عدّل:   dev-tests/logic/push.sh
+✏️ عدّل:   dev-tests/logic/run.sh
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2362-run775` (للرجوع: Actions ← Rollback)
