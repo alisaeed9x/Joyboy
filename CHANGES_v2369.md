@@ -8,3 +8,17 @@
 
 ## 🗑️ اتشال
 - المكعبات اللي كانت بتترص وقت البيلد.
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+✏️ عدّل:   AI_GUIDE.md
+➕ أضاف:  CHANGES_v2369.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JbUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Theme.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/UpdNeo.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/UpdRing.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2368-run780` (للرجوع: Actions ← Rollback)
