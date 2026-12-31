@@ -30,7 +30,8 @@ object CastCache {
             val d = File(ctx.cacheDir, DIR); d.mkdirs()
             SimpleCache(d, LeastRecentlyUsedCacheEvictor(MAX_BYTES), StandaloneDatabaseProvider(ctx.applicationContext)).also { cache = it }
         }
-        return CacheDataSource.Factory().setCache(c).setUpstreamDataSourceFactory(upstream).setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        return CacheDataSource.Factory().setCache(c).setUpstreamDataSourceFactory(YtChunkFactory(upstream)).setFlags(   // (v2375) لو الموبايل قفل الاتصال نفتح من نفس المكان
+            CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     }
 
     /** تحميل أعمق من العادي (الشبكة محلية): الخط الأزرق بيمتد قدّام مكان التشغيل */
