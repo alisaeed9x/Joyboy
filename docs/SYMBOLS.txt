@@ -7324,9 +7324,9 @@ ReaderPage.kt:11 pageCount
 ReaderPage.kt:14 range
 ReaderPage.kt:23 search
 ReaderPage.kt:38 label
-RecKind.kt:15 of
-RecKind.kt:23 isFolder
-RecKind.kt:24 icon
+RecKind.kt:16 of
+RecKind.kt:24 isFolder
+RecKind.kt:25 icon
 RecentSongs.kt:8 list
 RecentSongs.kt:10 add
 RecentSongs.kt:18 clear
