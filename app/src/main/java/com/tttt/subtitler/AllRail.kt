@@ -72,6 +72,7 @@ object AllRail {
               openRecent: (Recent) -> Unit, openHidden: (WebVid) -> Unit, onChanged: () -> Unit): View? {
         val list = items(act, hidden)
         if (list.isEmpty()) return null
+        if (Design.isNeo() && !TvFocus.onCtx(act)) return strip(act, ui, th, list, gate, openRecent, openHidden, onChanged)
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(6), 0, ui.dp(8)) }
         val cw = ui.dp(150); val chh = cw * 9 / 16
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
@@ -82,13 +83,10 @@ object AllRail {
         }
         // (v1758 — بطلب علي) عنوان الرف + زرار «🗑 مسح السجل»
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
-        val neo = Design.isNeo() && !TvFocus.onCtx(act)
-        if (neo) { box.background = JbUi.surface(th, ui.dp(18).toFloat(), act.resources.displayMetrics.density); box.setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)) }
         head.addView(ui.text("🕘 آخر المشغّلة", 15f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
         val clr = ui.text("🗑 مسح السجل", 12f, th.muted, true).apply {
             setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)); foreground = YtSkin.ripple(true)
             background = GradientDrawable().apply { cornerRadius = ui.dp(14).toFloat(); setColor(th.surface) }
-            if (neo) { minHeight = ui.dp(40); gravity = Gravity.CENTER; isFocusable = true; background = JbUi.surface(th, ui.dp(16).toFloat(), act.resources.displayMetrics.density) }
             setOnClickListener {
                 GAlert(act).setTitle("🗑 مسح السجل").setMessage("هيتمسح سجل «آخر المشغّلة» كله. الفيديوهات نفسها مش هتتمسح، وتقدّم المشاهدة المحفوظ ليها هيتصفّر.")
                     .setPositiveButton("مسح") { _, _ -> try { Recents.clearAll(act) } catch (_: Throwable) {}; onChanged() }.setNegativeButton("إلغاء", null).show()
@@ -97,13 +95,42 @@ object AllRail {
         head.addView(clr, LinearLayout.LayoutParams(-2, -2))
         box.addView(head, LinearLayout.LayoutParams(-1, -2).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
         box.addView(sc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
-        list.forEachIndexed { i, m ->
-            // (v2335) نيو: آخر واحد هو «كمّل» وبكارت أكبر
-            val w = if (neo && i == 0) ui.dp(210) else cw
-            row.addView(card(act, ui, th, if (neo && i == 0) m.copy(title = "▶ كمّل: " + m.title) else m, w, chh, gate, openRecent, openHidden, onChanged),
-                LinearLayout.LayoutParams(w, -2).apply { marginEnd = ui.dp(12) })
+        list.forEach { m ->
+            row.addView(card(act, ui, th, m, cw, chh, gate, openRecent, openHidden, onChanged),
+                LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(12) })
         }
         return box
+    }
+
+    private fun clearAsk(act: Activity, onChanged: () -> Unit) {
+        GAlert(act).setTitle("🗑 مسح السجل").setMessage("هيتمسح سجل «آخر المشغّلة» كله. الفيديوهات نفسها مش هتتمسح، وتقدّم المشاهدة المحفوظ ليها هيتصفّر.")
+            .setPositiveButton("مسح") { _, _ -> try { Recents.clearAll(act) } catch (_: Throwable) {}; onChanged() }.setNegativeButton("إلغاء", null).show()
+    }
+
+    /** (v2366) نيو: سطر واحد قليل الارتفاع (صورة صغيرة + الاسم)، وزرار المسح في آخره */
+    private fun strip(act: Activity, ui: Ui, th: Theme, list: List<Item>, gate: (() -> Unit) -> Unit,
+                      openRecent: (Recent) -> Unit, openHidden: (WebVid) -> Unit, onChanged: () -> Unit): View {
+        val d = act.resources.displayMetrics.density
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
+        list.forEachIndexed { i, m ->
+            // نفس كارت الشكل القديم (القفل والطمس والضغطة المطولة) بس أفقي
+            val cell = card(act, ui, th, if (i == 0) m.copy(title = "▶ " + m.title) else m, ui.dp(62), ui.dp(38), gate, openRecent, openHidden, onChanged) as LinearLayout
+            cell.orientation = LinearLayout.HORIZONTAL; cell.gravity = Gravity.CENTER_VERTICAL
+            cell.setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3))
+            cell.background = JbUi.surface(th, 12 * d, d, i == 0)
+            if (cell.childCount > 2) cell.removeViewAt(2)
+            (cell.getChildAt(1) as android.widget.TextView).apply { textSize = 12f; maxLines = 2 }
+            cell.getChildAt(1).layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(6); marginEnd = ui.dp(4) }
+            row.addView(cell, LinearLayout.LayoutParams(ui.dp(if (i == 0) 210 else 170), ui.dp(44)).apply { marginEnd = ui.dp(8) })
+        }
+        row.addView(ui.text("🗑", 16f, th.muted, true).apply {
+            gravity = Gravity.CENTER; isFocusable = true; contentDescription = "مسح السجل"
+            background = JbUi.surface(th, 12 * d, d, false); setOnClickListener { clearAsk(act, onChanged) }
+        }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
+        return HorizontalScrollView(act).apply {
+            isHorizontalScrollBarEnabled = false; tag = SwipeFrame.NO_SWIPE; overScrollMode = View.OVER_SCROLL_NEVER
+            setPadding(0, ui.dp(2), 0, ui.dp(2)); addView(row, FrameLayout.LayoutParams(-2, -2))
+        }
     }
 
     private fun card(act: Activity, ui: Ui, th: Theme, m: Item, cw: Int, chh: Int, gate: (() -> Unit) -> Unit,

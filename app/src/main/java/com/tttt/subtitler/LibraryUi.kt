@@ -173,18 +173,14 @@ class LibraryUi(
     private var webSrc = 0                       // (v337) فولدر المصطادة: 0 الكل · 1 من يوتيوب (اللي اتشغّل من صفحة يوتيوب) · 2 من المتصفح/اللينكات
     private var srcRow: View? = null
     private var neoHead: View? = null
-    private var neoPlayRow: View? = null
     /** (v2330) مؤقت النوم بييجي من صفحة الموسيقى */
     var onSleep: (() -> Unit)? = null
     /** (v2330) نيو: بطل الصفحة وتحته أزرار بعرض الصفحة */
     /** (v2335) الرسم المعتمد: شريط عرض صغير + تصفية، من غير زحمة */
     private fun neoHeader(): View = LinearLayout(act).apply {
-        orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(4))
+        orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(2))
         addView(allRailHost, LinearLayout.LayoutParams(-1, -2))   // «آخر المشغّل» فوق
-        if (audio) addView(JbUi.cols(act, ui, listOf(
-            JbUi.action(act, ui, th, "▶ شغّل الكل", true) { playPool(false) },
-            JbUi.action(act, ui, th, "🔀 عشوائي", false) { playPool(true) })).also { neoPlayRow = it }, LinearLayout.LayoutParams(-1, -2))
-        addView(neoBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
+        addView(neoBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
         paintNeoBar()
     }
     private val neoBar by lazy { LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir } }
@@ -198,31 +194,35 @@ class LibraryUi(
         val d = act.resources.displayMetrics.density
         neoBar.removeAllViews()
         fun chip(text: String, on: Boolean, boxed: Boolean, f: (View) -> Unit) = ui.text(text, 12.5f, if (on) th.primary else th.muted, true).apply {
-            gravity = Gravity.CENTER; minHeight = ui.dp(if (boxed) 50 else 40); maxLines = 2; isFocusable = true
-            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
+            gravity = Gravity.CENTER; minHeight = ui.dp(if (boxed) 34 else 36); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; isFocusable = true
+            setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2))
             background = if (on || !boxed) JbUi.surface(th, 12 * d, d, on) else null
             Glass.pressable(this); setOnClickListener { v -> f(v) }
         }
         if (curFolder == null && !inRecents) {
             val box = LinearLayout(act).apply {
-                layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
+                layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2))
                 background = JbUi.surface(th, 16 * d, d, false)
             }
             val cur = neoView()
             listOf(Triple(2, "📁", "فولدرات"), Triple(0, "☰", "قايمة"), Triple(1, "🧩", "شبكة"), Triple(3, "🧠", "ذكي")).forEach { (n, icon, name) ->
-                box.addView(chip(icon + "\n" + name, n == cur, true) { setNeoView(n) }, LinearLayout.LayoutParams(0, -2, 1f))
+                box.addView(chip(icon + " " + name, n == cur, true) { setNeoView(n) }, LinearLayout.LayoutParams(0, -2, 1f))
             }
             neoBar.addView(box, LinearLayout.LayoutParams(-1, -2))
         }
         val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun add(v: View, w: Float) = row.addView(v, LinearLayout.LayoutParams(0, -2, w).apply { marginStart = ui.dp(2); marginEnd = ui.dp(2) })
+        if (audio && curFolder == null && !inRecents) {
+            add(chip("▶ الكل", true, false) { playPool(false) }, 1.1f)
+            add(chip("🔀", false, false) { playPool(true) }.apply { contentDescription = "عشوائي" }, 0.6f)
+        }
         add(chip(VideoLib.sortLabelOf(sortKey()) + " ▾", false, false) { v -> popup(v, VideoLib.sortLabels.map { p -> p.second to { setSort(p.first) } }) }, 1.2f)
         add(chip(if (smartFilter == null) "تصفية" else "تصفية ✕", smartFilter != null, false) { v ->
             if (smartFilter != null) setSmart(null) else popup(v, listOf("fav" to "⭐ المفضلة", "unwatched" to "🆕 غير مُشاهَد",
                 "progress" to "▶ قيد المشاهدة", "top" to "🌟 المقيّمة عاليًا").map { p -> p.second to { setSmart(p.first) } })
         }, 1f)
-        add(chip("⋯ المزيد", false, false) { v -> smartMenu(v) }, 1f)
-        neoBar.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
+        add(chip(if (audio) "⋯" else "⋯ المزيد", false, false) { v -> smartMenu(v) }, if (audio) 0.6f else 1f)
+        neoBar.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
     }
 
     /** (v2335) «آخر المشغّل» للموسيقى */
@@ -235,15 +235,15 @@ class LibraryUi(
         val d = act.resources.displayMetrics.density
         val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         list.forEachIndexed { i, v ->
-            row.addView(ui.text((if (i == 0) "▶ كمّل\n" else "🎵\n") + v.title, 12.5f, th.text, true).apply {
-                gravity = Gravity.CENTER; maxLines = 3; ellipsize = TextUtils.TruncateAt.END; isFocusable = true
-                setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
-                background = JbUi.surface(th, 16 * d, d, i == 0); Glass.pressable(this); setOnClickListener { playGo(v) }
-            }, LinearLayout.LayoutParams(ui.dp(if (i == 0) 170 else 110), ui.dp(86)).apply { marginEnd = ui.dp(8) })
+            row.addView(ui.text((if (i == 0) "▶ كمّل: " else "🎵 ") + v.title, 12.5f, th.text, true).apply {
+                gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; isFocusable = true
+                setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4))
+                background = JbUi.surface(th, 14 * d, d, i == 0); Glass.pressable(this); setOnClickListener { playGo(v) }
+            }, LinearLayout.LayoutParams(ui.dp(if (i == 0) 190 else 130), ui.dp(42)).apply { marginEnd = ui.dp(8) })
         }
         allRailHost.addView(HorizontalScrollView(act).apply {
             isHorizontalScrollBarEnabled = false; tag = SwipeFrame.NO_SWIPE
-            setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(4)); addView(row)
+            setPadding(0, ui.dp(2), 0, ui.dp(2)); addView(row)
         }, FrameLayout.LayoutParams(-1, -2))
     }
     private fun playPool(shuffle: Boolean) {
@@ -631,9 +631,17 @@ class LibraryUi(
         val pickBtn = hbtn("📂") { onPick() }   // (v1198) اتشال من الهيدر
         lateinit var setRef: View
         val setBtn = hbtn("⚙️") { onSettings(setRef) }; setRef = setBtn; head.addView(setBtn)
+        var searchRow: View? = null
+        val neoCompact = Design.isNeo() && !TvFocus.onCtx(act)
+        val findBtn = if (!neoCompact) null else hbtn("🔍") {
+            val r = searchRow ?: return@hbtn
+            val imm = act.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            if (r.visibility == View.VISIBLE) { r.visibility = View.GONE; imm?.hideSoftInputFromWindow(searchEt.windowToken, 0); if (query.isNotEmpty()) searchEt.setText("") }
+            else { r.visibility = View.VISIBLE; searchEt.requestFocus(); searchEt.post { imm?.showSoftInput(searchEt, 0) } }
+        }.also { it.contentDescription = "بحث"; head.addView(it) }
         refreshBtn = hbtn("🔄") { refreshBtn.animate().rotationBy(360f).setDuration(600).start(); userRefresh = true; onRefresh() }
         // (v1198) 🔄 اتشال من الهيدر: السحب لتحت من أول القايمة لسه بيعمل ريفريش
-        normalBtns = if (audio) listOf(recBtn, setBtn) else listOf(queueBtn, setBtn)
+        normalBtns = (if (audio) listOf(recBtn, setBtn) else listOf(queueBtn, setBtn)) + listOfNotNull(findBtn)
         if (audio) { queueBtn.visibility = View.GONE; linkBtn.visibility = View.GONE; pickBtn.visibility = View.GONE }
         root.addView(head, LinearLayout.LayoutParams(-1, -2))
         // (v932) مربعين المصدر (📺 فيديوهات التلفزيون | 📱 فيديوهات الموبايل) فوق: تحت الهيدر (فيه ⚙️) وفوق صف الترتيب — كانوا تحت خالص فوق الشريط السفلي
@@ -666,6 +674,7 @@ class LibraryUi(
         val sRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         sRow.addView(searchEt, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(sRow, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(2)) })
+        if (neoCompact) { searchRow = sRow; sRow.visibility = View.GONE }
         if (Design.isNeo() && !TvFocus.onCtx(act)) stateBox.addView(JbHero(act, th, JbUi.fx(act), "🗂", th.primary), 0, LinearLayout.LayoutParams(-1, ui.dp(100)))
         if (Design.isNeo() && !TvFocus.onCtx(act)) neoHead = neoHeader().also { root.addView(it, LinearLayout.LayoutParams(-1, -2)) }
         // (v1537) مفهوم التصميم الجديد: شرائح «الكل · فيديو · موسيقى · تحميلات» تحت البحث — التصميم الجديد بس
@@ -1029,7 +1038,6 @@ class LibraryUi(
     fun render() {
         updateSourceBar()
         neoHead?.visibility = if (mode != "perm") View.VISIBLE else View.GONE   // (v2348) الترتيب يفضل ظاهر جوه الفولدر
-        neoPlayRow?.visibility = if (curFolder == null && !inRecents) View.VISIBLE else View.GONE
         if (neoHead != null) paintNeoBar()
         resumeBtn.visibility = View.GONE
         recMap = try { recents() } catch (_: Exception) { emptyMap() }
