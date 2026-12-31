@@ -7,6 +7,7 @@ object RecKind {
     const val CALL = 2
     const val VOICE_KEY = "__rec__"
     const val CALL_KEY = "__calls__"
+    const val ROOT_KEY = "__recs__"   // (v2372) فولدر «الريكوردات» الأب: لازم مفتاحه غير مفتاح «تسجيلات» وإلا الرجوع بيلف على نفسه
     private val callPath = Regex("call[ _-]?rec|/calls?(/|$)|phone[ _-]?record|مكالم")
     private val callName = Regex("^call[ _-]?rec|مكالم")
     private val voicePath = Regex("/[^/]*(recording|recorder|voice[ _]?notes|تسجيل)[^/]*(/|$)|/records?(/|$)")
@@ -20,6 +21,6 @@ object RecKind {
         val digits = name.count { it.isDigit() }
         return if (digits >= 6 && digits > name.count { it.isLetter() }) VOICE else SONG
     }
-    fun isFolder(f: FolderItem) = f.key == VOICE_KEY || f.key == CALL_KEY
+    fun isFolder(f: FolderItem) = f.key == VOICE_KEY || f.key == CALL_KEY || f.key == ROOT_KEY
     fun icon(kind: Int) = if (kind == CALL) "📞" else "🎙"
 }
