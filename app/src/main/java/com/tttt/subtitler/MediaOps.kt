@@ -383,6 +383,7 @@ class MediaOps(private val act: Activity, private val ui: Ui, private val th: Th
  */
 object TvQueue {
     @Volatile var items: List<VideoItem> = emptyList()
+    @Volatile var startAt = 0L   // (v2383) مكان البداية لأول أغنية بس
     @Volatile var idx = 0
     @Volatile private var how = ""
     private var host: java.lang.ref.WeakReference<Activity>? = null
@@ -424,7 +425,7 @@ object TvQueue {
         val n = items.size
         val before = if (n > 1) items[(idx - 1 + n) % n].title else ""
         val after = if (n > 1) items[(idx + 1) % n].title else ""
-        val sent = PlayTarget.force(act, MediaSpec(uri = v.uri, title = v.title, how = how)) {
+        val sent = PlayTarget.force(act, MediaSpec(uri = v.uri, title = v.title, startMs = startAt.also { startAt = 0L }, how = how)) {
             if (audio) {
                 MusicEngine.stopAll()
                 // (v2351) القايمة كلها تروح للتلفزيون؛ لو نسخته قديمة نرجع للطريقة القديمة (العناوين بس)

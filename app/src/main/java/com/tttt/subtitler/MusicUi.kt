@@ -1152,6 +1152,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         fullCol = col
         col.addView(top, LinearLayout.LayoutParams(-1, ui.dp(if (tvMode) 44 else 56)))
+        // (v2383) زرار «تشغيل على التلفزيون»: الأغنية الشغالة والقايمة كلها
+        if (!tvMode) col.addView(ui.button("📺 تشغيل على التلفزيون") { sendQueueToTv() }, LinearLayout.LayoutParams(-2, ui.dp(44)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         col.addView(middle, LinearLayout.LayoutParams(-1, 0, 1f))
         // (v2310) التلفزيون: شريط التقدّم بعرض الشاشة تحت اسم الأغنية والمغني — كان بيغطّيهم
         if (tvMode) col.addView(seekRow, LinearLayout.LayoutParams(-1, ui.dp(34)).apply { marginStart = ui.dp(32); marginEnd = ui.dp(32); topMargin = ui.dp(6) })
@@ -1447,6 +1449,19 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val i = tracks.indexOfFirst { it.id == v.id }
         if (i < 0) { errNote("الأغنية دي مش موجودة في الفحص — دوس 🔄"); return }
         playOrTv(v.title, q, i) { MusicEngine.play(act, tracks, i); showFull() }
+    }
+    private fun sendQueueToTv() {
+        val cur = MusicEngine.current ?: return
+        if (RemoteClient.state != RemoteClient.St.CONNECTED) { errNote("وصّل التلفزيون الأول"); return }
+        fun local(u: String) = u.startsWith("content:") || u.startsWith("file:") || u.startsWith("/")
+        if (!local(cur.uri)) { errNote("دي أغنية من النت — ابعت أغنية من الموبايل"); return }
+        val vs = MusicEngine.queue.filter { local(it.uri) }.map { t ->
+            VideoItem(t.id, t.uri, t.title, t.folderKey, t.folderName, "", 0L, t.durMs, 0L, 0L, label = t.title, artist = t.artist)
+        }
+        val i = vs.indexOfFirst { it.uri == cur.uri }
+        if (i < 0) return
+        TvQueue.startAt = MusicEngine.posMs.toLong()
+        TvQueue.start(act, vs, i, Links.AUDIO)
     }
     /** وضع التلفزيون: «تشغّله فين؟» زي الفيديو */
     private fun playOrTv(title: String, vs: List<VideoItem>, i: Int, onPhone: () -> Unit) {
