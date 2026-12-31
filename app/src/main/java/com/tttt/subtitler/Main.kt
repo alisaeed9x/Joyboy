@@ -2047,7 +2047,11 @@ class MainActivity : Activity() {
             else -> openLink(ref)
         }
     }
-    fun openHistRails() { try { HistRails.open(this) } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
+    fun openHistRails() { try {
+        val u = uiRef
+        if (u == null || DeviceUi.isTv(this)) HistRails.open(this)
+        else HistRails.showOver(this, u, Themes.current()) { src, ref, title -> histOpenTarget(src, ref, title) }
+    } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
     private fun tvToLauncher(show: String) {
         try { startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tv_show", show)); finish() }
         catch (_: Throwable) { showTabFn(0) }
@@ -2218,6 +2222,7 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
         if (YtFull.exit()) return
+        if (HistRails.closeOverlay()) return   // (v2365)
         if (!fromPlayer && ytTvMode && curTab == 4) { ytTvMode = false }   // (v603) الريموت القديم اتمسح: مفيش «رجوع للريموت»، بيكمّل الرجوع العادي
 
         if (!fromPlayer && curTab == 7) { settingsBack?.invoke(); return }   // (v370)

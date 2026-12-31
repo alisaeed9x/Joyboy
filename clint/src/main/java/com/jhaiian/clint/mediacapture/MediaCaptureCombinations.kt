@@ -63,9 +63,20 @@ fun trackLanguageName(rawLabel: String?, rawLanguage: String?): String? {
 /** (v2084) مفتاح الفيديو الواحد (كارت): رابط القايمة الرئيسية وإلا رقم العنصر */
 fun mediaVideoKey(media: DetectedMedia): String = media.groupUrl ?: media.id
 
+/** (v2365) إعلانات قصيرة: ≤8 ثواني وأقل من 3 ميجا بجودة واحدة — مش بتظهر خالص. لو ليها كذا جودة بتفضل. */
+fun dropShortAds(items: List<DetectedMedia>): List<DetectedMedia> {
+    val count = items.filter { it.kind == MediaKind.VIDEO }.groupingBy { mediaVideoKey(it) }.eachCount()
+    return items.filterNot { m ->
+        if (m.kind != MediaKind.VIDEO || m.isLive || (count[mediaVideoKey(m)] ?: 0) > 1) return@filterNot false
+        val size = if (m.isHlsPlaylist) m.estimate?.estimatedBytes else mediaEstimatedBytes(m)
+        val dur = m.durationSeconds?.takeIf { it > 0.0 }
+        (size != null || dur != null) && (dur == null || dur <= 8.0) && (size == null || size < 3L * 1024 * 1024)
+    }
+}
+
 /** (v2084) عدد الفيديوهات الفعلية الظاهرة بعد فلتر الحجم (مش عدد الجودات ولا القطع الصغيرة) */
 fun visibleVideoCount(rawItems: List<DetectedMedia>, minBytes: Long): Int {
-    val items = mergeSameVideoGroups(rawItems)
+    val items = dropShortAds(mergeSameVideoGroups(rawItems))
     val video = items.filter { it.kind == MediaKind.VIDEO }
     return buildVideoOptions(video, items).filter { optionPassesMinSize(it, minBytes) }.map { mediaVideoKey(it.video) }.distinct().size
 }

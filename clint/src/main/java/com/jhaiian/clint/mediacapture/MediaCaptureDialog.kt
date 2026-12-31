@@ -113,7 +113,7 @@ fun MediaCaptureDialog(
     LaunchedEffect(Unit) { delay(8000L); scanElapsed = true }
     val minBytes = remember(sizeFilter) { mediaCaptureMinBytes(sizeFilter, prefs) }
     val allVideoOptions = remember(detectedItems, sortMode) {
-        val video = sortMediaCapture(detectedItems.filter { it.kind == MediaKind.VIDEO }, sortMode)
+        val video = sortMediaCapture(dropShortAds(detectedItems).filter { it.kind == MediaKind.VIDEO }, sortMode)
         val options = buildVideoOptions(video, detectedItems)
         if (sortMode == MediaCaptureSort.SIZE) options.sortedByDescending { optionEstimatedBytes(it) ?: -1L } else options
     }
