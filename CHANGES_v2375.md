@@ -15,3 +15,22 @@
 - لازم التلفزيون يتحدّث لنفس النسخة عشان اللوج يوصل.
 - الزرار الأحمر بيمسح نسخة لوج التلفزيون اللي على الموبايل.
 - اختيار النت الأسرع (الموبايل ولا التلفزيون) لسه ما اتعملش.
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2375.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/CastCache.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LogArchiveUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/RemoteClient.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvLink.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/TvLogPull.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvModeFab.kt
+✏️ عدّل:   dev-tests/panic_registry.txt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2374-run786` (للرجوع: Actions ← Rollback)

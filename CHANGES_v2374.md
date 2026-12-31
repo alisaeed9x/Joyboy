@@ -22,3 +22,26 @@
 <details><summary>التفاصيل التقنية</summary>
 TvUpdate (الموبايل أولًا)، RemoteService mediaPlayback، مهلة النبضة ولوج التأخير، TvLink.keys، Player.onNewIntent (finish قبل startActivity)، TvRelated، TvBrowserGate، TvHome.showTvSettings.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2374.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/AndroidManifest.xml
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BrowserOpen.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlayerRail.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/RemoteClient.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/RemoteService.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/TvBrowserGate.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvHome.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvLink.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvPlayerBar.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/TvRelated.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvUpdate.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2373-run785` (للرجوع: Actions ← Rollback)
