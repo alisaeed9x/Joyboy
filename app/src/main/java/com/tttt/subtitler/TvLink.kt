@@ -40,7 +40,7 @@ object LinkVer {
 object TvLink {
     const val PORT = 18770
     const val UDP_PORT = 18771
-    private const val ALIVE_MS = 12000L
+    private const val ALIVE_MS = 45000L   // (v2373) الموبايل وشاشته مقفولة الواي فاي بيهدّي، فالنبضة بتتأخر
 
     class Remote(val id: String, var name: String, var token: String) {
         @Volatile var lastSeen = 0L

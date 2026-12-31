@@ -591,6 +591,8 @@ object TvHomeLayouts {
         if (yt != null) feats.add(Pair<View, Float>(featureCard(h, t, "📺", "يوتيوب", "اشتراكاتك وفيديوهاتك", card, pal.fg) { yt.onClick() }, 1f))
         val br = s.appItems.firstOrNull { it.label == "المتصفح" }
         if (br != null) feats.add(Pair<View, Float>(featureCard(h, t, "🌐", "المتصفح", "افتح أي موقع", card, pal.fg) { br.onClick() }, 1f))
+        val mu = s.appItems.firstOrNull { it.label == "الموسيقى" }
+        if (mu != null) feats.add(Pair<View, Float>(featureCard(h, t, "🎵", "الموسيقى", "أغاني التلفزيون والفلاشة", card, pal.fg) { mu.onClick() }, 1f))
         feats.add(Pair<View, Float>(featureCard(h, t, "🎨", "المظهر", "السكنات والسمات", card, pal.fg) { h.open(TvPage.LAYOUT) }, 1f))
         out.add(heading(h, t, "ميزات", 1))
         out.add(columns(h, feats, 124))
