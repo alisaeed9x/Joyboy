@@ -257,12 +257,12 @@ object TvModeFab {
     /** بيظهر زرار 📺: لقى تلفزيون / متصل / بيعرض اتصال */
     fun tvShown(): Boolean = PlayTarget.enabled() || tvs.isNotEmpty() || always() || tvConnected()
     /** متصل بالتلفزيون (وضع التلفزيون شغّال أو الاتصال قايم) */
-    fun tvConnected(): Boolean = PlayTarget.enabled() || RemoteClient.state == RemoteClient.St.CONNECTED
+    fun tvConnected(): Boolean = RemoteClient.state == RemoteClient.St.CONNECTED   // (v2375) «وضع التلفزيون» لوحده مش معناه متصل
     /** اسم التلفزيون المتصل (فاضي لو مش متصل) */
     fun tvName(): String = if (!tvConnected()) "" else (RemoteClient.current?.name ?: (try { RemoteClient.lastTv()?.name } catch (_: Throwable) { null }) ?: "")
     /** (v1485) 📺 وهو متصل: بيفتح الريموت (مش سؤال «تقفل؟»). الفصل = ضغطة طويلة + تأكيد صريح بس */
     private fun openRemote(a: Activity) { try { ControllerPad.show(a) } catch (e: Throwable) { LogStore.err("TvModeFab:openRemote", e) } }
-    fun railTap(a: Activity) { if (tvConnected()) openRemote(a) else onTap(a) }
+    fun railTap(a: Activity) { if (tvConnected() || PlayTarget.enabled()) openRemote(a) else onTap(a) }
     /** (v2269) دوسة مطولة: فصل أو دوّر على تلفزيون تاني */
     fun railLong(a: Activity) {
         if (!tvConnected()) { searchOther(a); return }
@@ -353,7 +353,7 @@ object TvModeFab {
         l.ctl?.let { c -> c.visibility = if (on) View.VISIBLE else View.GONE; c.background = if (glassOn()) android.graphics.drawable.LayerDrawable(arrayOf(tabBg(a, 0xF0E53935.toInt()), RemoteDrawable(Glass.theme().text))) else tabBg(a, 0xF0E53935.toInt()) }   // (v614) الكنترولر ظاهر دايمًا وهو متصل · (v1481) أيقونة ريموت تلفزيون بدل الجيم باد
         if (stripItems[a] == null) { l.btn.visibility = View.GONE; l.ctl?.visibility = View.GONE; l.btn.clearAnimation() }   // (v1762) لسانَي 📺 و🎮 العايمين على الحافة اتشالوا من الموبايل خالص (الشريط السفلي فيه تلفزيون وريموت)
         if (railHides(a)) { l.btn.visibility = View.GONE; l.ctl?.visibility = View.GONE }   // (v1482) الشريط الرئيسي فيه 📺 والريموت: العايم القديم (بما فيه ▶ المشغّل المصغّر) بيختفي
-        if (on) { l.btn.background = tabBg(a, 0xF02E9E5B.toInt()); l.btn.contentDescription = "وضع التلفزيون شغّال — دوس للخروج" }   // أخضر = متصل
+        if (on) { val live = tvConnected(); l.btn.background = tabBg(a, if (live) 0xF02E9E5B.toInt() else 0xF0EF8F00.toInt()); l.btn.contentDescription = if (live) "وضع التلفزيون شغّال — دوس للخروج" else "الاتصال بالتلفزيون مقطوع" }   // أخضر = متصل
         else {
             l.btn.contentDescription = when {
                 list.size == 1 -> "توصّل بـ" + list[0].name
@@ -497,14 +497,11 @@ object TvModeFab {
     /** (v2346 — طلب علي) مفيش تلفزيون: وصّل عن طريق هوت سبوت الموبايل */
     private fun offerHotspot(a: Activity) {
         try {
-            val saved = HotspotLink.ssid()
+            // (v2375 — طلب علي) من غير أي خانات: نفتح صفحة الهوت سبوت على طول
             GAlert(a).setTitle("📺 مفيش تلفزيون")
-                .setMessage("لو مفيش واي فاي: شغّل الهوت سبوت والتلفزيون هيلقطه لوحده." +
-                    (if (saved.isEmpty()) "\nأول مرة: اكتب بيانات الهوت سبوت، ووصّل بالتلفزيون مرة على نفس الواي فاي (أو ضيف الهوت سبوت على التلفزيون بإيدك)." else "\nالشبكة: " + saved))
-                .setPositiveButton("📶 وصّل بالهوت سبوت") { _, _ ->
-                    if (saved.isEmpty()) HotspotLink.ask(a) { startHotspot(a) } else startHotspot(a)
-                }
-                .setNeutralButton("✏ البيانات") { _, _ -> HotspotLink.ask(a) { Notice.show(a, "📶 اتحفظ", 2000L) } }
+                .setMessage("لو مفيش واي فاي: شغّل الهوت سبوت ووصّل التلفزيون عليه.")
+                .setPositiveButton("📶 وصّل بالهوت سبوت") { _, _ -> startHotspot(a) }
+                .setNeutralButton("✏ خلّيه يلقطه لوحده (اختياري)") { _, _ -> HotspotLink.ask(a) { Notice.show(a, "📶 اتحفظ", 2000L) } }
                 .setNegativeButton("إلغاء", null).show()
         } catch (e: Throwable) { LogStore.err("TvModeFab:hotspot", e) }
     }
@@ -519,15 +516,18 @@ object TvModeFab {
         Thread {
             var fs: List<RemoteClient.Found> = emptyList()
             try {
-                val end = System.currentTimeMillis() + 150_000L
+                val end = System.currentTimeMillis() + 180_000L
+                var left = false; var told = false
                 while (fs.isEmpty() && System.currentTimeMillis() < end) {
-                    Thread.sleep(2500L)
-                    if (resumed > 0) fs = RemoteClient.discover(2500L)
+                    Thread.sleep(1000L)
+                    if (resumed <= 0) { left = true; continue }
+                    if (left && !told) { told = true; main.post { tellHotspot(a) } }   // (v2375) رجع من صفحة الهوت سبوت
+                    fs = RemoteClient.discover(2000L)
                 }
             } catch (e: Throwable) { LogStore.err("TvModeFab:hsWait", e) }
             main.post {
                 hsWaiting = false
-                if (a.isFinishing || a.isDestroyed || PlayTarget.enabled()) return@post
+                if (a.isFinishing || a.isDestroyed || tvConnected()) return@post
                 tvs = fs; refreshAll()
                 when {
                     fs.isEmpty() -> Notice.show(a, "⚠ التلفزيون ما ظهرش على الهوت سبوت — اتأكد إنه شغّال والبيانات مظبوطة", 4500L)
@@ -536,6 +536,17 @@ object TvModeFab {
                 }
             }
         }.apply { isDaemon = true }.start()
+    }
+
+    private fun tellHotspot(a: Activity) {
+        try {
+            if (a.isFinishing || a.isDestroyed) return
+            GAlert(a).setTitle("📶 وصّل التلفزيون دلوقتي")
+                .setMessage("من إعدادات الواي فاي في التلفزيون اختار نفس الهوت سبوت ده. أول ما يتوصل هنتوصل بيه لوحدنا.")
+                .setPositiveButton("تمام", null)
+                .setNeutralButton("📶 صفحة الهوت سبوت") { _, _ -> HotspotLink.openTether(a) }
+                .show()
+        } catch (e: Throwable) { LogStore.err("TvModeFab:tellHotspot", e) }
     }
 
     /** قايمة صغيرة عايمة بالتلفزيونات اللي اتلاقت */

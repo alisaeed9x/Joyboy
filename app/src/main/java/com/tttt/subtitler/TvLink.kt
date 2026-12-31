@@ -249,6 +249,7 @@ object TvLink {
             "/clear" -> clearHist(r)
             "/crash" -> ok(JSONObject().put("log", TvCrash.pending(app)))
             "/crashack" -> { TvCrash.ack(app); ok(JSONObject()) }
+            "/log" -> HttpRes.text(TvLogPull.tvDump(app, r.query["age"]?.toLongOrNull() ?: 0L))   // (v2375) لوج التلفزيون للموبايل
             "/type" -> typeText(r)
             "/keys" -> keys(r, rm)
             "/wifisave" -> {   // (v2346) بيانات هوت سبوت الموبايل
@@ -352,6 +353,7 @@ object TvLink {
             if (!seenCmd.add(cid)) return ok(JSONObject().put("dup", true))   // نفس الأمر وصل مرتين
             if (seenCmd.size > 60) { val it = seenCmd.iterator(); it.next(); it.remove() }
         }
+        if (!c.startsWith("vol_set") && !c.startsWith("bri_set")) LogStore.add("🎮 أمر من الموبايل: " + c.take(60))   // (v2375) للوج
         exec(c)
         return ok()
     }
@@ -372,6 +374,7 @@ object TvLink {
         if (dup(j.optString("cid"))) return ok(ctx.put("dup", true))
         val k = j.optString("k")
         if (k.isEmpty()) return err(403, "empty")
+        LogStore.add("🎮 زرار " + k + " · الشاشة=" + TvInput.context() + " · إمكانية الوصول=" + TvAccess.connected)   // (v2375)
         TvInput.key(k)
         return ok(ctx)
     }
@@ -384,6 +387,7 @@ object TvLink {
         if (a != "state" && a.isNotEmpty()) {
             if (dup(j.optString("cid"))) return ok(JSONObject().put("dup", true))
             val handled = PlayerHub.remoteAct(a, j.optLong("v"))
+            LogStore.add("🎮 مشغّل: " + a + " " + j.optLong("v") + (if (handled) "" else " ✕ محدش نفّذه"))   // (v2375)
             if (!handled) return ok(JSONObject().put("none", true))
         }
         val st = PlayerHub.remoteState() ?: return ok(JSONObject().put("none", true))

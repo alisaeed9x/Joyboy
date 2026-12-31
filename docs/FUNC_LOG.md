@@ -1,5 +1,14 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2375
+- `CastCache.kt` — عدّل: factory, loadControl
+- `JoyApp.kt` — عدّل: onCreate
+- `LogArchiveUi.kt` — عدّل: content
+- `RemoteClient.kt` — عدّل: cmd, key, loop
+- `TvLink.kt` — عدّل: cmd, keyCmd, playerCmd, route
+- `TvLogPull.kt` — أضاف: copy, file, newerThan, pull, tick, tvDump, wipe
+- `TvModeFab.kt` — أضاف: tellHotspot | عدّل: offerHotspot, paint, railTap, startHotspot, tvConnected
+
 ## v2374
 - `BrowserOpen.kt` — عدّل: openJoyboyBrowser
 - `Player.kt` — أضاف: hasChannel, hasSubs, qualityLabel | عدّل: onNewIntent, tvInitBar, tvTabRows

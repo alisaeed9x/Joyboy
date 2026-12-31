@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2375** — Joyboy v2375 — فصل التلفزيون يظهر، الهوت سبوت، ولوج التلفزيون (فوق v2374)
+  - ملفات: CastCache.kt, JoyApp.kt, LogArchiveUi.kt, RemoteClient.kt, TvLink.kt, TvLogPull.kt, TvModeFab.kt
 - **v2374** — Joyboy v2374 — التلفزيون: التحديث والمتصفح والمشغّل والإعدادات (فوق v2373)
   - ملفات: BrowserOpen.kt, Player.kt, PlayerRail.kt, RemoteClient.kt, RemoteService.kt, TvBrowserGate.kt, TvHome.kt, TvLink.kt, TvPlayerBar.kt, TvRelated.kt, TvUpdate.kt
 - **v2373** — Joyboy v2373 — موسيقى التلفزيون وفصل الموبايل (فوق v2372)
@@ -18,8 +20,6 @@
 - **v2367** — Joyboy v2367 — شيلنا النقرشة من «نيو» (فوق v2366)
   - ملفات: AllRail.kt, JbUi.kt, LibraryUi.kt, Prewarm.kt, MainActivity.kt, PageSkeleton.kt, PanicCover.kt
 - **v2366** — Joyboy v2366 — هيدر صغير، فيديو للزرار الأحمر، وهيكل للمتصفح (فوق v2365)
-- **v2365** — Joyboy v2365 — السجل الجديد، لاقط الفيديو، وزرار «نقل» (فوق v2364)
-  - ملفات: BottomNav.kt, HistRails.kt, Main.kt, AddressBarComposables.kt, MediaCaptureCombinations.kt, MediaCaptureDialog.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
