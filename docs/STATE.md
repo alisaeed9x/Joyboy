@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2373** — Joyboy v2373 — موسيقى التلفزيون وفصل الموبايل (فوق v2372)
+  - ملفات: Main.kt, TvHome.kt, TvLink.kt, TvSkinHomes.kt
 - **v2372** — Joyboy v2372 — رجوع التسجيلات وفلتر اللاقط (فوق v2371)
   - ملفات: LibraryUi.kt, RecKind.kt, MediaCaptureModels.kt, MediaCaptureSizeFilter.kt
 - **v2371** — Joyboy v2371 — تحميل أخف، وتصليح الانتقالات والواجهة (فوق v2370)
@@ -18,8 +20,6 @@
   - ملفات: BottomNav.kt, HistRails.kt, Main.kt, AddressBarComposables.kt, MediaCaptureCombinations.kt, MediaCaptureDialog.kt
 - **v2364** — Joyboy v2364 — زرارين مباشرين للتلفزيون في نقل الملفات (فوق v2363)
   - ملفات: FtUi.kt
-- **v2363** — Joyboy v2363 — التالي والسابق لأغاني الموبايل على التلفزيون (فوق v2362)
-  - ملفات: MediaOps.kt, MusicService.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2373
+- `Main.kt` — أضاف: stopTvMusic | عدّل: ensureMusic, onStop
+- `TvHome.kt` — عدّل: handleShow, pickTarget, runTarget
+- `TvLink.kt` — تعديل بره الدوال
+- `TvSkinHomes.kt` — عدّل: launcherBand
+
 ## v2372
 - `LibraryUi.kt` — عدّل: render
 - `RecKind.kt` — عدّل: isFolder
