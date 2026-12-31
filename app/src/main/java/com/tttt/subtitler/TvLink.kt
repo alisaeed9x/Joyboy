@@ -226,7 +226,7 @@ object TvLink {
         if (rm.kicked) { if (r.header("x-manual") == "1") rm.kicked = false else return err(409, "kicked") }
         touch(rm, r)
         return when (r.path) {
-            "/ping" -> ok(JSONObject().put("crash", TvCrash.has(app)).put("ytlogin", YtFeedStore.loginRequested()).put("ytrefresh", YtFeedStore.refreshRequested()).put("ver", LinkVer.code(app)).put("vname", LinkVer.name(app)).put("name", tvName()).put("tv", tvId())
+            "/ping" -> ok(JSONObject().put("openbrowser", TvBrowserGate.take().also { if (it) notice(TvBrowserGate.CAUGHT, 6000L) }).put("crash", TvCrash.has(app)).put("ytlogin", YtFeedStore.loginRequested()).put("ytrefresh", YtFeedStore.refreshRequested()).put("ver", LinkVer.code(app)).put("vname", LinkVer.name(app)).put("name", tvName()).put("tv", tvId())
                 .put("mfr", try { android.os.Build.MANUFACTURER ?: "" } catch (_: Throwable) { "" }).put("model", try { android.os.Build.MODEL ?: "" } catch (_: Throwable) { "" })   // (v809) لريموت IR
                 .put("ctx", TvInput.context()).put("acc", TvAccess.connected).put("vol", sysVolPct())
                 .put("bri", try { TvBright.get(app) } catch (_: Throwable) { -1 }).put("brim", TvBright.mode).put("brisoft", TvBright.softOn()))   // (v817) سطوع التلفزيون
@@ -816,7 +816,9 @@ object TvLink {
     private fun keys(r: HttpReq, rm: Remote): HttpRes {
         val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
         var n = 0
-        val place = j.optBoolean("place")   // (v529) النسخة الجديدة من الموبايل: أماكن المفاتيح بتتبدّل بالكامل حتى لو فاضية
+        // (v2374 — طلب علي) حمولة من غير ولا مفتاح ماتمسحش مفاتيح التلفزيون المحفوظة
+        val noKeys = listOf("keys", "backup", "extra").all { j.optString(it).isBlank() }
+        val place = !noKeys && j.optBoolean("place")   // (v529) النسخة الجديدة من الموبايل: أماكن المفاتيح بتتبدّل بالكامل حتى لو فاضية
         val eng = j.optString("engine", "")
         if (eng.isNotEmpty()) {   // (v1519) W1: حمولة محددة المحرك — محرك غير مسجّل = رفض، وكل حقل بيتكتب بمخطط المحرك المعلن بس
             val p = EngineRegistry.byId(eng) ?: return err(403, "unknown_engine")

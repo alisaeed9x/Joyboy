@@ -333,9 +333,15 @@ object RemoteClient {
         var manual = manual0
         var fails = 0
         var lastDisc = 0L
+        var lastOk = 0L
         while (gen == loopGen) {
-            val (c, t) = call(tv.ip, tv.port, "/ping", null, tv.token, 2500, manual)
+            val (c, t) = call(tv.ip, tv.port, "/ping", null, tv.token, 6000, manual)   // (v2374) الشاشة مقفولة = الواي فاي أبطأ في الرد
             if (gen != loopGen) return
+            if (c == 200) {   // تشخيص فصل الشاشة المقفولة
+                val now = System.currentTimeMillis()
+                if (lastOk > 0L && now - lastOk > 15000L) LogStore.add("📺 النبضة للتلفزيون اتأخرت " + (now - lastOk) / 1000L + " ثانية")
+                lastOk = now
+            } else LogStore.add("📺 نبضة التلفزيون فشلت (" + c + " " + t.take(60) + ")")
             if (c == 200) {
                 manual = false; fails = 0
                 try {
@@ -345,6 +351,7 @@ object RemoteClient {
                     if (nm.isNotBlank() && nm != tv.name) { tv.name = nm; saveTv(tv) }
                     parseCtx(j)
                     if (j.optBoolean("crash")) pullTvCrash(tv)
+                    if (j.optBoolean("openbrowser")) android.os.Handler(android.os.Looper.getMainLooper()).post { app().openJoyboyBrowser() }   // (v2374) التلفزيون طلب المتصفح
                     if (j.optBoolean("ytrefresh")) try { MtFeed.maybePush(true) } catch (_: Throwable) {}   // (v929) 🔄 من التلفزيون
                     if (j.optBoolean("ytlogin")) try { MtFeed.onLoginRequest() } catch (_: Throwable) {}   // (v929) التلفزيون طلب تسجيل دخول يوتيوب
                     val mf = j.optString("mfr"); if (mf.isNotBlank()) try { IrTv.saveTvInfo(app(), mf, j.optString("model")) } catch (_: Throwable) {}   // (v809) ماركة وموديل التلفزيون لريموت IR

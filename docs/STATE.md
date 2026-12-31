@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2374** — Joyboy v2374 — التلفزيون: التحديث والمتصفح والمشغّل والإعدادات (فوق v2373)
+  - ملفات: BrowserOpen.kt, Player.kt, PlayerRail.kt, RemoteClient.kt, RemoteService.kt, TvBrowserGate.kt, TvHome.kt, TvLink.kt, TvPlayerBar.kt, TvRelated.kt, TvUpdate.kt
 - **v2373** — Joyboy v2373 — موسيقى التلفزيون وفصل الموبايل (فوق v2372)
   - ملفات: Main.kt, TvHome.kt, TvLink.kt, TvSkinHomes.kt
 - **v2372** — Joyboy v2372 — رجوع التسجيلات وفلتر اللاقط (فوق v2371)
@@ -18,8 +20,6 @@
 - **v2366** — Joyboy v2366 — هيدر صغير، فيديو للزرار الأحمر، وهيكل للمتصفح (فوق v2365)
 - **v2365** — Joyboy v2365 — السجل الجديد، لاقط الفيديو، وزرار «نقل» (فوق v2364)
   - ملفات: BottomNav.kt, HistRails.kt, Main.kt, AddressBarComposables.kt, MediaCaptureCombinations.kt, MediaCaptureDialog.kt
-- **v2364** — Joyboy v2364 — زرارين مباشرين للتلفزيون في نقل الملفات (فوق v2363)
-  - ملفات: FtUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

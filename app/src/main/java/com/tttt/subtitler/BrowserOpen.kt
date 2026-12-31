@@ -6,6 +6,7 @@ import android.net.Uri
 
 /** (v1941) متصفح التطبيق = Clint Browser (موديول :clint). الرابط بيتفتح في تبويب جديد، ومن غير رابط بيفتح صفحته الرئيسية (جوجل). */
 internal fun Context.openJoyboyBrowser(url: String? = null) {
+    if (DeviceUi.isTv(this)) { TvBrowserGate.open(this as? android.app.Activity); return }   // (v2374)
     try {
         val i = Intent(this, com.jhaiian.clint.browser.MainActivity::class.java)
         if (!url.isNullOrBlank()) { i.action = Intent.ACTION_VIEW; i.data = Uri.parse(url) }

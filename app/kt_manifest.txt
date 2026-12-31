@@ -494,3 +494,5 @@ com/tttt/subtitler/NeoLinkBubble.kt
 com/tttt/subtitler/YtShortsNeo.kt
 com/tttt/subtitler/UpdNeo.kt
 com/tttt/subtitler/ModelKeep.kt
+com/tttt/subtitler/TvRelated.kt
+com/tttt/subtitler/TvBrowserGate.kt

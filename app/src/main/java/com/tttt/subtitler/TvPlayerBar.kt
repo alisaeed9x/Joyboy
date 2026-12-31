@@ -52,6 +52,9 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
         fun sleepPick(anchor: View) {}
         /** (v2308) كروت التبويب (شاهد أيضاً · اشتراكاتك · أكمل · القناة) — بتتنده من خيط خلفي · null = فشل */
         fun tabRows(i: Int): List<PlayerRail.Row>? = emptyList()
+        fun hasSubs(): Boolean = true          // (v2374) تبويب اشتراكاتك
+        fun hasChannel(): Boolean = true       // (v2374) تبويب القناة (يوتيوب بس)
+        fun qualityLabel(): String = "HD"      // (v2374) «480p» / «720p»
         fun subPage() { subDialog() }                // (v676) صفحة واحدة لكل أدوات الترجمة (مصادر · شكل وتوقيت · جمل · باتشات · إعدادات…)
         // (v693) خطوط الترجمة على شريط التقدّم: أخضر = مترجم · كهرماني = لسه هيتغيّر · أزرق = بيتنقّح (مجالات [بداية,نهاية] بالثواني)
         fun covSegs(): List<DoubleArray> = emptyList()
@@ -294,6 +297,9 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
                 val pn = a.hasPrevNext(); vis(prevB, pn); vis(nextB, pn)
                 val subs = a.subsAvailable(); vis(ccB, subs); vis(aaB, subs || a.hasSentences())
                 vis(qB, a.hasQuality())
+                qB.text = a.qualityLabel()
+                tabViews.getOrNull(1)?.let { vis(it, a.hasSubs()) }
+                tabViews.getOrNull(3)?.let { vis(it, a.hasChannel()) }
                 val sl = a.sleepLabel(); vis(sleepB, sl.isNotEmpty()); if (sl.isNotEmpty()) sleepB.text = sl
                 // لو الزرار اللي عليه التركيز اختفى → التركيز يرجع لـ ▶
                 try { val f = view.findFocus(); if (f != null && !f.isShown) playB.requestFocus() } catch (_: Throwable) {}

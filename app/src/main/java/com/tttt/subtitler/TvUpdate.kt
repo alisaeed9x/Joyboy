@@ -211,53 +211,59 @@ object TvUpdate {
             var ok = false; var msg = ""
             downloading = true
             try {
-                // (v1348) التلفزيون بينزّل النسخة المناسبة ليه من النت من نفس فيرجن الموبايل (بطلب علي) — لو النت فشل أو الفيرجن مش موجود: لينك الموبايل على الواي فاي زي الأول
-                var src = o.url
-                h.post { try { tv.text = "⏳ بيجيب لينك نسخة التلفزيون من النت…" } catch (_: Throwable) {} }
-                val np = resolveNet(o)
-                if (np != null) {
-                    src = np.first
-                    h.post { try { tv.text = "⬇ بينزّل نسخة التلفزيون من النت…" } catch (_: Throwable) {} }
-                }
-                try { f.delete() } catch (_: Exception) {}
-                val c = URL(src).openConnection() as HttpURLConnection
-                c.connectTimeout = 6000; c.readTimeout = 15000
-                if (c.responseCode != 200) throw IOException((if (np != null) "رد النت " else "رد الموبايل ") + c.responseCode)
-                val total = c.contentLengthLong
-                c.inputStream.use { ins ->
-                    FileOutputStream(f).use { out ->
-                        val buf = ByteArray(65536)
-                        var got = 0L; var lastUi = 0L
-                        val t0 = System.currentTimeMillis(); var spT = t0; var spB = 0L; var spd = 0.0   // (v564) سرعة مُلَسَّنة (بايت/ثانية)
-                        while (true) {
-                            if (cancelled) throw IOException("اتلغى")
-                            val n = ins.read(buf)
-                            if (n < 0) break
-                            out.write(buf, 0, n); got += n
-                            val now = System.currentTimeMillis()
-                            if (now - lastUi > 400L) {
-                                lastUi = now
-                                val g = got
-                                val dt = now - spT
-                                if (dt >= 800L) { val inst = (g - spB) * 1000.0 / dt; spd = if (spd <= 0.0) inst else spd * 0.6 + inst * 0.4; spT = now; spB = g }
-                                val sp = spd
-                                val etaS = if (sp > 1.0 && total > g) ((total - g) / sp).toLong() else -1L
-                                val elapsedS = (now - t0) / 1000L
-                                val info = "\n⏱ المتبقي: " + (if (etaS >= 0) etaS.toString() + " ثانية" else "بحسب…") + "   •   🚀 السرعة: " + (if (sp > 1.0) String.format(java.util.Locale.US, "%.1f MB/s", sp / 1048576.0) else "…") + "   •   مضى: " + elapsedS + " ث"
-                                h.post {
-                                    tv.text = "⬇ " + (if (total > 0) (g * 100 / total).toString() + "%   " else "") + (g / 1048576L) + " / " + (total / 1048576L) + " MB" + info
-                                    if (total > 0) { bar.isIndeterminate = false; bar.progress = (g * 1000L / total).toInt().coerceIn(0, 1000) }
-                                    capTv?.text = "⬇ " + (if (total > 0) (g * 100 / total).toString() + "%" else (g / 1048576L).toString() + " MB") +
-                                        "  ·  ⏱ " + (if (etaS >= 0) (if (etaS >= 60) (etaS / 60).toString() + "د " + (etaS % 60) + "ث" else etaS.toString() + "ث") else "…") +
-                                        "  ·  🚀 " + (if (sp > 1.0) String.format(java.util.Locale.US, "%.1f MB/s", sp / 1048576.0) else "…")
-                                    capBar?.let { cb -> if (total > 0) { cb.isIndeterminate = false; cb.progress = bar.progress } }
+                // (v2374 — طلب علي) الأول من الموبايل على الواي فاي (نسخته universal فبتركب على التلفزيون)؛ النت بس لو الموبايل فشل
+                var fromNet = false
+                while (!ok) {
+                  try {
+                    val src = if (!fromNet) o.url else {
+                        h.post { try { tv.text = "⏳ الموبايل مش متاح — بيدوّر على النسخة في النت…" } catch (_: Throwable) {} }
+                        resolveNet(o)?.first ?: throw IOException("الموبايل مش متاح ومفيش نسخة على النت")
+                    }
+                    h.post { try { tv.text = if (fromNet) "⬇ بينزّل من النت…" else "⬇ بينقل من الموبايل…" } catch (_: Throwable) {} }
+                    try { f.delete() } catch (_: Exception) {}
+                    val c = URL(src).openConnection() as HttpURLConnection
+                    c.connectTimeout = 6000; c.readTimeout = 15000
+                    if (c.responseCode != 200) throw IOException((if (fromNet) "رد النت " else "رد الموبايل ") + c.responseCode)
+                    val total = c.contentLengthLong
+                    c.inputStream.use { ins ->
+                        FileOutputStream(f).use { out ->
+                            val buf = ByteArray(65536)
+                            var got = 0L; var lastUi = 0L
+                            val t0 = System.currentTimeMillis(); var spT = t0; var spB = 0L; var spd = 0.0   // (v564) سرعة مُلَسَّنة (بايت/ثانية)
+                            while (true) {
+                                if (cancelled) throw IOException("اتلغى")
+                                val n = ins.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n); got += n
+                                val now = System.currentTimeMillis()
+                                if (now - lastUi > 400L) {
+                                    lastUi = now
+                                    val g = got
+                                    val dt = now - spT
+                                    if (dt >= 800L) { val inst = (g - spB) * 1000.0 / dt; spd = if (spd <= 0.0) inst else spd * 0.6 + inst * 0.4; spT = now; spB = g }
+                                    val sp = spd
+                                    val etaS = if (sp > 1.0 && total > g) ((total - g) / sp).toLong() else -1L
+                                    val elapsedS = (now - t0) / 1000L
+                                    val info = "\n⏱ المتبقي: " + (if (etaS >= 0) etaS.toString() + " ثانية" else "بحسب…") + "   •   🚀 السرعة: " + (if (sp > 1.0) String.format(java.util.Locale.US, "%.1f MB/s", sp / 1048576.0) else "…") + "   •   مضى: " + elapsedS + " ث"
+                                    h.post {
+                                        tv.text = "⬇ " + (if (total > 0) (g * 100 / total).toString() + "%   " else "") + (g / 1048576L) + " / " + (total / 1048576L) + " MB" + info
+                                        if (total > 0) { bar.isIndeterminate = false; bar.progress = (g * 1000L / total).toInt().coerceIn(0, 1000) }
+                                        capTv?.text = "⬇ " + (if (total > 0) (g * 100 / total).toString() + "%" else (g / 1048576L).toString() + " MB") +
+                                            "  ·  ⏱ " + (if (etaS >= 0) (if (etaS >= 60) (etaS / 60).toString() + "د " + (etaS % 60) + "ث" else etaS.toString() + "ث") else "…") +
+                                            "  ·  🚀 " + (if (sp > 1.0) String.format(java.util.Locale.US, "%.1f MB/s", sp / 1048576.0) else "…")
+                                        capBar?.let { cb -> if (total > 0) { cb.isIndeterminate = false; cb.progress = bar.progress } }
+                                    }
                                 }
                             }
                         }
                     }
+                    if (total > 0 && f.length() != total) throw IOException("الملف ناقص")
+                    ok = true
+                  } catch (e: Exception) {
+                    if (cancelled || fromNet) throw e
+                    LogStore.add("⬆ النقل من الموبايل فشل (" + (e.message ?: "") + ") — هنجرّب النت"); fromNet = true
+                  }
                 }
-                if (total > 0 && f.length() != total) throw IOException("الملف ناقص")
-                ok = true
             } catch (e: Exception) { msg = e.message ?: "فشل"; try { f.delete() } catch (_: Exception) {} }
             finally { downloading = false }
             h.post {

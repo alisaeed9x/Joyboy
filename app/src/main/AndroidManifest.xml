@@ -185,7 +185,7 @@
             android:excludeFromRecents="true" android:taskAffinity="">
             <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
         </activity>
-        <service android:name=".RemoteService" android:exported="false" android:foregroundServiceType="dataSync"/>
+        <service android:name=".RemoteService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
         <!-- (v519) تحكم ريموت الموبايل في التطبيقات التانية على التلفزيون (أسهم/رجوع/رئيسية/تاتش باد) — بتتفعّل مرة واحدة من إمكانية الوصول -->
         <service android:name=".TvAccessService" android:exported="true" android:label="Joyboy — تحكم الريموت في التطبيقات"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">

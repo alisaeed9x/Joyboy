@@ -1,5 +1,18 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2374
+- `BrowserOpen.kt` — عدّل: openJoyboyBrowser
+- `Player.kt` — أضاف: hasChannel, hasSubs, qualityLabel | عدّل: onNewIntent, tvInitBar, tvTabRows
+- `PlayerRail.kt` — عدّل: continueRows
+- `RemoteClient.kt` — عدّل: loop
+- `RemoteService.kt` — عدّل: startFg
+- `TvBrowserGate.kt` — أضاف: open, take
+- `TvHome.kt` — أضاف: openSettingsTab, showTvSettings | عدّل: fillHistory, lastRecent, openMain, runSearch, showAppearance, tile, topBar
+- `TvLink.kt` — عدّل: keys, route
+- `TvPlayerBar.kt` — أضاف: hasChannel, hasSubs, qualityLabel | عدّل: refresh
+- `TvRelated.kt` — أضاف: channelUrl, general, hasSubs, local, oembed, phoneOn, reachable, related
+- `TvUpdate.kt` — عدّل: download
+
 ## v2373
 - `Main.kt` — أضاف: stopTvMusic | عدّل: ensureMusic, onStop
 - `TvHome.kt` — عدّل: handleShow, pickTarget, runTarget

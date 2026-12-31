@@ -93,7 +93,7 @@ class RemoteService : Service() {
     }
 
     private fun startFg(n: Notification) {
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(NID, n)
+        if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(NID, n)
     }
 
     private fun act(icon: Int, label: String, action: String, code: Int): Notification.Action {
