@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2376** — Joyboy v2376 — لوج التلفزيون كامل (فوق v2375)
+  - ملفات: LogArchiveUi.kt, Player.kt, TvHome.kt, TvLogPull.kt
 - **v2375** — Joyboy v2375 — فصل التلفزيون يظهر، الهوت سبوت، ولوج التلفزيون (فوق v2374)
   - ملفات: CastCache.kt, JoyApp.kt, LogArchiveUi.kt, RemoteClient.kt, TvLink.kt, TvLogPull.kt, TvModeFab.kt
 - **v2374** — Joyboy v2374 — التلفزيون: التحديث والمتصفح والمشغّل والإعدادات (فوق v2373)
@@ -19,7 +21,6 @@
   - ملفات: AllRail.kt, AppearanceUi.kt, BottomNav.kt, Glass.kt, JbUi.kt, JoyFx.kt, LibraryUi.kt, Main.kt, MusicUi.kt, Settings.kt, Theme.kt, JoyLazy.kt
 - **v2367** — Joyboy v2367 — شيلنا النقرشة من «نيو» (فوق v2366)
   - ملفات: AllRail.kt, JbUi.kt, LibraryUi.kt, Prewarm.kt, MainActivity.kt, PageSkeleton.kt, PanicCover.kt
-- **v2366** — Joyboy v2366 — هيدر صغير، فيديو للزرار الأحمر، وهيكل للمتصفح (فوق v2365)
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

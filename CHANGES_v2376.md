@@ -12,3 +12,17 @@
 - زرار النسخ بياخد آخر جزء بس، وزرار المشاركة بياخد الكامل.
 - حدّث الموبايل والتلفزيون الاتنين.
 - الدوسات اللي جوه النوافذ المنبثقة مابتتسجلش.
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2376.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LogArchiveUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvHome.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvLogPull.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2375-run787` (للرجوع: Actions ← Rollback)
