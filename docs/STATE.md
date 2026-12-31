@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2370** — Joyboy v2370 — لاقط الفيديو أخف (فوق v2369)
+  - ملفات: MediaCaptureDetector.kt
 - **v2369** — Joyboy v2369 — رجوع الشكل الجديد من غير نقرشة، ودايرة التحديث (فوق v2368)
   - ملفات: JbUi.kt, Theme.kt, UpdNeo.kt, UpdRing.kt
 - **v2368** — Joyboy v2368 — شكل واحد بكل الحركات (فوق v2367)
@@ -18,8 +20,6 @@
   - ملفات: MusicService.kt, Notice.kt, Player.kt
 - **v2361** — Joyboy v2361 — شيل الشريط المكرر من يوتيوب (فوق v2360)
   - ملفات: YtProUi.kt
-- **v2360** — Joyboy v2360 — إصلاح البيلد (فوق v2359)
-  - ملفات: Core.kt, EngTelegram.kt, Lyrics.kt, MediaOps.kt, ModelCenterUi.kt, ModelKeep.kt, MusicService.kt, MusicUi.kt, TransferUi.kt, TvLink.kt, UniSearch.kt, UpdNeo.kt, YtProUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
