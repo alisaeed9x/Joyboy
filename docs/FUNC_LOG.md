@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2364
+- `FtUi.kt` — عدّل: buildHome
+
 ## v2363
 - `MediaOps.kt` — عدّل: playCur
 - `MusicService.kt` — أضاف: isYtStream | عدّل: onEnded, openPlayer, resume, run, step
