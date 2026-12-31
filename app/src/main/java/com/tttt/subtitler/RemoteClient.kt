@@ -384,6 +384,7 @@ object RemoteClient {
                 }
             }
             if (state == St.CONNECTED) try { MtFeed.maybePush() } catch (_: Throwable) {}   // (v929) تحديث دوري
+            if (state == St.CONNECTED) try { TvLogPull.tick(app()) } catch (_: Throwable) {}   // (v2375) لوج التلفزيون
             var left = if (state == St.CONNECTED) 4 else 3
             while (left-- > 0 && gen == loopGen && Lan.hasLocal()) try { Thread.sleep(1000L) } catch (_: InterruptedException) {}
         }
@@ -477,6 +478,7 @@ object RemoteClient {
         enqueueCmd({
             val (c, t) = post("/key", JSONObject().put("k", k).put("cid", UUID.randomUUID().toString()))
             if (c == 200) try { parseCtx(JSONObject(t)) } catch (_: Exception) {}
+            if (c != 200) LogStore.add("📺 ✕ زرار " + k + " ما وصلش التلفزيون (" + c + ")")
             done?.invoke(c == 200)   // (v821) الراوتر بيستخدم النتيجة: فشل ← IR احتياطي
         }, { done?.invoke(false) })
     }
@@ -555,7 +557,7 @@ object RemoteClient {
 
     /** أمر سريع من غير ما تستنى: vol_up / vol_down / mute / playpause */
     fun cmd(c: String, done: ((Boolean) -> Unit)? = null) {
-        enqueueCmd({ val r = post("/cmd", JSONObject().put("c", c).put("cid", UUID.randomUUID().toString())); done?.invoke(r.first == 200) }, { done?.invoke(false) })
+        enqueueCmd({ val r = post("/cmd", JSONObject().put("c", c).put("cid", UUID.randomUUID().toString())); if (r.first != 200) LogStore.add("📺 ✕ أمر " + c + " ما وصلش التلفزيون (" + r.first + ")"); done?.invoke(r.first == 200) }, { done?.invoke(false) })
     }
 
     /** (v1975) نتيجة أمر /open: started = التلفزيون أكّد إنه فتح المشغّل فعلاً (مش مجرد إنه استلم الأمر) */
