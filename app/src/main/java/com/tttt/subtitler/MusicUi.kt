@@ -816,7 +816,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         lyrOn = !lyrOn
         if (lyrOn) {
             lyrIdx = -2; lyrWordKey = ""
-            (lyrPanel.layoutParams as FrameLayout.LayoutParams).bottomMargin = (lyrPanel.rootView.let { (orb.parent as View).height } - orb.bottom).coerceAtLeast(0)
+            (lyrPanel.layoutParams as FrameLayout.LayoutParams).bottomMargin = ((orb.parent as View).height - orb.bottom).coerceAtLeast(0)
             orb.visibility = View.INVISIBLE; lyrPanel.alpha = 1f; lyrPanel.visibility = View.VISIBLE; lyrPanel.requestLayout()
             loadLyrics(manual = true)
         } else { lyrPanel.visibility = View.GONE; orb.visibility = View.VISIBLE }
