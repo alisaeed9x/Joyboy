@@ -1006,6 +1006,31 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private var tvViewBtn: TextView? = null
     private val tvViewNames = arrayOf("▦ غلاف وكلمات", "▤ كلمات كبيرة", "◉ غلاف بس")
     private fun tvViewMode(): Int = (Cfg.str("tv_music_view", "0").toIntOrNull() ?: 0).coerceIn(0, 2)
+    /** (v2377) تلفزيون: ترتيب تركيز ثابت لأزرار المشغّل — الريموت يمين/شمال بين الأزرار، و↓ ما يضيّعش التركيز */
+    private fun tvFocusGraph() {
+        if (!tvMode) return
+        val ctl = fullCtl ?: return
+        try {
+            val d = act.resources.displayMetrics.density
+            val chain = ArrayList<View>()
+            for (i in 0 until ctl.childCount) {
+                val v = ctl.getChildAt(i) ?: continue
+                if (v.visibility != View.VISIBLE) continue
+                if (v.id == View.NO_ID) v.id = View.generateViewId()
+                v.isFocusable = true
+                v.isClickable = true
+                TvFocus.selfRing(v, th.primary, d)   // حلقة تركيز تبان — قبل كده الأزرار المرسومة بإيد مكانت بتورّي التركيز
+                chain.add(v)
+            }
+            for (i in chain.indices) {
+                val v = chain[i]
+                if (i > 0) v.nextFocusLeftId = chain[i - 1].id
+                if (i < chain.size - 1) v.nextFocusRightId = chain[i + 1].id
+                v.nextFocusDownId = v.id   // مفيش حاجة تحت: التركيز يفضل مكانه بدل ما يضيع
+            }
+            seekBar.isFocusable = false   // السلايدر مش هدف ريموت
+        } catch (e: Throwable) { LogStore.err("MusicUi:tvFocus", e) }
+    }
     private fun applyTvView() {
         if (!tvMode) return
         val m = tvViewMode()
@@ -1239,6 +1264,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             Cfg.put("eq_asked", "1"); quiet("📊 المؤثر الموسيقي محتاج إذن «تسجيل الصوت» (للتحليل بس، مفيش تسجيل)", 3200L); askEq()
         }
         if (tvMode) tvLyrics()
+        if (tvMode) { tvFocusGraph(); full.post { try { bPlay.requestFocus() } catch (_: Throwable) {} } }   // (v2377) التلفزيون يبدأ من زرار التشغيل
         paint(); refreshNow(); lastToolSig = ""; paintTools()
         if (MusicEngine.current?.let { autoBusy.contains(it.id) } == true) { bigMsg("🔎 بتعرّف على الأغنية الأول… وبعدها الغلاف والكلمات"); setStatus("🔎 المفاتيح بتسمع أجزاء مختلفة من الأغنية") } else loadLyrics(manual = tvMode && !autoLyr())
         MusicEngine.current?.let { cur -> if (pendingNoKeys == cur.id) { pendingNoKeys = -1L; noKeysDialog(cur) } }   // (v294) كنا مستنيين تفتح المشغّل عشان نسألك عن المفتاح/الاسم

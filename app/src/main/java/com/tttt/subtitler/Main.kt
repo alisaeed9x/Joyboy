@@ -120,6 +120,29 @@ class MainActivity : Activity() {
     private var musicUi: MusicUi? = null            // (v189) صفحة الموسيقى
     private var tvMusicBack = false
     private fun stopTvMusic() { tvMusicBack = false; try { MusicEngine.stopAll(); MusicService.stop(this) } catch (e: Throwable) { LogStore.err("Main:stopTvMusic", e) } }
+    // (v2377) تلفزيون: المشغّل بيتقفل من غير ما الأغنية تتوقف لوحدها، ويرجع للانشر (الميني بلاير هناك)
+    private fun tvMusicHome() {
+        try { startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tv_show", "home")) } catch (e: Throwable) { LogStore.err("Main:tvMusicHome", e) }
+        finish()
+    }
+    private fun tvMusicLeave(stop: Boolean) {
+        if (stop) stopTvMusic()
+        try { musicUi?.collapseFull() } catch (e: Throwable) { LogStore.err("Main:tvMusicLeave", e) }
+        tvMusicHome()
+    }
+    /** (v2377) Back من مشغّل الموسيقى على التلفزيون = سؤال: أخرج والموسيقى شغالة ولا أوقفها؟ */
+    private fun tvMusicAsk(): Boolean {
+        if (!DeviceUi.isTv(this) || curTab != 1) return false
+        if (musicUi?.isFullOpen != true) return false
+        if (MusicEngine.current == null) return false
+        try {
+            GAlert(this).setTitle("تخرج من مشغّل الموسيقى؟")
+                .setItems(arrayOf("🚪 خروج والموسيقى شغالة", "⏹ وقف الموسيقى والخروج"), android.content.DialogInterface.OnClickListener { _, i -> tvMusicLeave(i == 1) })
+                .setNegativeButton("رجوع") { _, _ -> }
+                .show()
+        } catch (e: Throwable) { LogStore.err("Main:tvMusicAsk", e) }
+        return true
+    }
     private var tasksUiRef: TasksUi? = null
     private var showTabFn: (Int) -> Unit = {}
     private var mediaSw: MediaSwitch? = null   // (v654) زرارين فيديوهات/موسيقى فوق «ميديا»
@@ -826,7 +849,7 @@ class MainActivity : Activity() {
             musicUi?.let { return it }
             val music = MusicUi(this, ui, th); musicUi = music; music.root.visibility = View.INVISIBLE
             music.onNavTint = { c -> setNavTint(c) }
-            music.onFullToggle = { open -> fullPlayerOpen = open; syncNav() }   // (v1309)
+            music.onFullToggle = { open -> fullPlayerOpen = open; syncNav(); if (open && DeviceUi.isTv(this)) tvMusicBack = true }   // (v2377) أي فتح لمشغّل الموسيقى على التلفزيون = مسار تلفزيون (حتى لو الأغنية جاية من الموبايل)
             music.onYtDownload = { n -> ytDownload(n, true) }
             music.lib.onYtPick = { n -> playYtAudio(n.id, n.title, n.channel, n.thumb) }   // (v344) بحث الموسيقى: اقتراح يوتيوب = صوت
             music.lib.onWebSearch = { q -> webSearch(q) }
@@ -834,10 +857,14 @@ class MainActivity : Activity() {
             music.onYtPlay = { n -> playYtAudio(n.id, n.title, n.channel, n.thumb) }   // (v340)   // (v339) ⬇ تحميل صوت يوتيوب من مشغّل الموسيقى
             music.onLoadCancel = { ytAudTok++ }                 // قفلت المشغّل وإحنا بنجيب الصوت: النتيجة المتأخرة تتجاهل
             music.onFullClosed = {                              // (v339) قفلت مشغّل صوت يوتيوب: ارجع لصفحة يوتيوب في نفس المكان
-                if (tvMusicBack) {   // (v2373) مشغّل اتفتح من موسيقى التلفزيون: وقّف الصوت وارجع لصفحة موسيقى التلفزيون نفسها
-                    stopTvMusic()
-                    try { startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tv_show", "music")) } catch (e: Throwable) { LogStore.err("Main:tvMusicBack", e) }
-                    finish()
+                if (tvMusicBack) {
+                    if (DeviceUi.isTv(this)) {   // (v2377) تلفزيون: ⌄ = تصغير والموسيقى شغالة (مفيش وقف تلقائي) + الميني بلاير في الانشر
+                        tvMusicHome()
+                    } else {   // (v2373) موبايل: مشغّل اتفتح من موسيقى التلفزيون: وقّف الصوت وارجع لصفحة موسيقى التلفزيون نفسها
+                        stopTvMusic()
+                        try { startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tv_show", "music")) } catch (e: Throwable) { LogStore.err("Main:tvMusicBack", e) }
+                        finish()
+                    }
                 }
                 val t = musicReturnTab
                 if (t >= 0 && curTab == 1) { musicReturnTab = -1; showTabFn(t) }
@@ -1596,7 +1623,7 @@ class MainActivity : Activity() {
         try { com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.releaseSigRuntime() } catch (_: Throwable) {}
         Thread { try { com.liskovsoft.youtubeapi.app.YtMemoryBridge.releasePoToken() } catch (_: Throwable) {} }.start()
     }
-    override fun onStop() { super.onStop(); if (tvMusicBack && !isChangingConfigurations) stopTvMusic(); stoppedAt = System.currentTimeMillis(); try { HistBackup.tick(this, 20_000L) } catch (_: Throwable) {}; WebMute.pauseAll(); try { ytUi?.onPause() } catch (_: Throwable) {}; if (ytLoadLaunched) { ytLoadLaunched = false } }   // (v339) المشغّل ظهر فوقنا: شيل صفحة اللودينج
+    override fun onStop() { super.onStop(); if (tvMusicBack && !isChangingConfigurations && !DeviceUi.isTv(this)) stopTvMusic(); stoppedAt = System.currentTimeMillis(); try { HistBackup.tick(this, 20_000L) } catch (_: Throwable) {}; WebMute.pauseAll(); try { ytUi?.onPause() } catch (_: Throwable) {}; if (ytLoadLaunched) { ytLoadLaunched = false } }   // (v339) المشغّل ظهر فوقنا: شيل صفحة اللودينج
     // (v339) الأكتيفيتي بقت بتتحمّل الدوران بنفسها (من غير إعادة إنشاء) — كانت بتتعمل لها إعادة إنشاء لما المشغّل يلفّ الشاشة فنرجع للفيديوهات بدل يوتيوب
     override fun onConfigurationChanged(c: android.content.res.Configuration) {
         super.onConfigurationChanged(c)
@@ -2225,6 +2252,7 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         if (YtFull.exit()) return
         if (HistRails.closeOverlay()) return   // (v2365)
+        if (!fromPlayer && tvMusicAsk()) return   // (v2377) تلفزيون: Back من مشغّل الموسيقى بيسأل الأول
         if (!fromPlayer && ytTvMode && curTab == 4) { ytTvMode = false }   // (v603) الريموت القديم اتمسح: مفيش «رجوع للريموت»، بيكمّل الرجوع العادي
 
         if (!fromPlayer && curTab == 7) { settingsBack?.invoke(); return }   // (v370)

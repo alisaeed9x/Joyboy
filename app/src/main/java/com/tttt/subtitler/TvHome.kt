@@ -341,6 +341,8 @@ class TvActivity : Activity() {
         rootF.addView(saver, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootF)
         TvFocus.attach(this, th.primary)   // (v490) حلقة تركيز واضحة على كل زرار/كارت في اللانشر
+        // (v2377) المشغّل المصغّر فوق اللانشر: كارت عايم فوق السكِن كله، بيتحكم فيه الريموت بالكامل
+        TvMiniPlay.attach(this, rootF, { openMusicPlayer() }, { miniVideo() }, { px -> applyMiniPad(px) })
         // (v2268) السبلاش يترسم الأول (وعلامة التحميل تلف) وبعدين الرئيسية تتبني
         val build = Runnable {
             if (!isDestroyed && !isFinishing) {
@@ -466,6 +468,7 @@ class TvActivity : Activity() {
         startVoice { q -> showHome(false); et.setText(q); et.setSelection(et.text.length) }
     }   // (v486) 0 لمدة 5 ثواني = إلغاء تثبيت
     override fun onDestroy() {
+        TvMiniPlay.detach(this)   // (v2377) الكارت العايم بيتشال مع الشاشة
         h.removeCallbacks(wallLoop); h.removeCallbacks(tick); muteRun?.let { h.removeCallbacks(it) }
         try { sr?.destroy() } catch (_: Throwable) {}; sr = null
         ytHost = null
@@ -2827,6 +2830,21 @@ class TvActivity : Activity() {
     private fun playTvMusic(list: List<Track>, i: Int) {
         try { TvAudio.set("", ""); MusicEngine.play(this, list, i); openMusicPlayer() }
         catch (e: Throwable) { LogStore.err("Tv:musicPlay", e); Notice.show(this, "⚠ ما قدرتش أشغّل الأغنية", 2400L) }
+    }
+
+    // (v2377) المشغّل المصغّر: مساحة تحت الكارت عشان ما يغطّيش آخر صف في أي سكِن
+    private fun applyMiniPad(px: Int) {
+        try {
+            val side = if (compactUi) ui.dp(12) else ui.dp(34)
+            content.setPadding(side, ui.dp(2), side, ui.dp(80) + px)
+        } catch (e: Throwable) { LogStore.err("Tv:miniPad", e) }
+    }
+
+    // (v2377) دايرة الفيديو في المصغّر: الفيديو الشغّال على التلفزيون لو موجود، وإلا صفحة الفيديوهات
+    private fun miniVideo() {
+        val live = try { PlayerHub.hasLive() } catch (_: Throwable) { false }
+        val u = try { PlayerHub.curUri() } catch (_: Throwable) { null }
+        if (live && u != null) playFile(u.toString(), true) else showVideosPage()
     }
 
     private fun openMusicPlayer() {
