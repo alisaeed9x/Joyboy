@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2372
+- `LibraryUi.kt` — عدّل: render
+- `RecKind.kt` — عدّل: isFolder
+
 ## v2371
 - `AllRail.kt` — عدّل: strip
 - `BottomNav.kt` — تعديل بره الدوال

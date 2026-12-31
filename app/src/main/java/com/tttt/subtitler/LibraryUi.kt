@@ -1072,9 +1072,9 @@ class LibraryUi(
         }
         val folders = buildTree(songs)
         // (v2335) نيو: المكالمات والتسجيلات جوه فولدر واحد «الريكوردات» فوق
-        val recTop: List<FolderItem> = if (Design.isNeo() && recFolders.isNotEmpty()) listOf(FolderItem("__rec__", "الريكوردات", "",
+        val recTop: List<FolderItem> = if (Design.isNeo() && recFolders.isNotEmpty()) listOf(FolderItem(RecKind.ROOT_KEY, "الريكوردات", "",
             recFolders.flatMap { it.videos }, icon = "🎙", virtual = true,
-            kids = recFolders.map { f -> FolderItem(f.key, f.name, "", f.videos, icon = f.icon, parentKey = "__rec__", virtual = true) })) else recFolders
+            kids = recFolders.map { f -> FolderItem(f.key, f.name, "", f.videos, icon = f.icon, parentKey = RecKind.ROOT_KEY, virtual = true) })) else recFolders
         if (recTop.isNotEmpty()) nodeIdx = nodeIdx + (recTop + recTop.flatMap { it.kids }).associateBy { it.key }
         val folder = if (!inHidden && cf != null && !inWeb) nodeIdx[cf] else null
         if (!inHidden && cf != null && !inWeb && folder == null) curFolder = null

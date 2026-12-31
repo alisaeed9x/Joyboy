@@ -34,14 +34,23 @@ fun mediaCaptureMinBytes(filter: MediaCaptureSizeFilter, prefs: SharedPreference
     return filter.amount.toLong() * multiplier
 }
 
+private const val MIN_SECONDS = 7.0   // (v2372) الأقصر من ٧ ثواني بيتخفي مع فلتر الحجم
+
+private fun tooShort(media: DetectedMedia): Boolean {
+    val s = media.durationSeconds ?: return false
+    return !media.isLive && s > 0.0 && s < MIN_SECONDS
+}
+
 fun optionPassesMinSize(option: MediaCaptureOption, minBytes: Long): Boolean {
     if (minBytes <= 0L) return true
+    if (tooShort(option.video)) return false
     val bytes = optionEstimatedBytes(option) ?: return true
     return bytes >= minBytes
 }
 
 fun mediaPassesMinSize(media: DetectedMedia, minBytes: Long): Boolean {
     if (minBytes <= 0L || media.kind == MediaKind.SUBTITLE) return true
+    if (tooShort(media)) return false
     val bytes = mediaEstimatedBytes(media) ?: return true
     return bytes >= minBytes
 }
