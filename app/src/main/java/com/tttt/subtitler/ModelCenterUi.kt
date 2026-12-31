@@ -379,15 +379,10 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     }
 
     // ── الطي ──
-    private val collapsed: MutableSet<String> = try {
-        Cfg.str("mcc_coll", "").split("|").filter { it.isNotBlank() }.toMutableSet()
+    // (v2371) طلب علي: كل المجموعات مطوية افتراضيًا، والمحفوظ هو اللي هو فتحه
+    private val opened: MutableSet<String> = try {
+        Cfg.str("mcc_open", "").split("|").filter { it.isNotBlank() }.toMutableSet()
     } catch (_: Throwable) { mutableSetOf() }
-
-    private fun toggleColl(s: Sec) {
-        if (!collapsed.remove(s.key)) collapsed.add(s.key)
-        try { Cfg.put("mcc_coll", collapsed.joinToString("|")) } catch (_: Throwable) {}
-        buildPage()
-    }
 
     private fun secSummary(s: Sec): Pair<String, Int> {
         val total = s.entries.size
@@ -584,13 +579,13 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         fill(body)
         card.addView(body)
         fun applyOpen(open: Boolean) { body.visibility = if (open) View.VISIBLE else View.GONE; chev.text = if (open) "⌃" else "⌄" }
-        applyOpen(key !in collapsed)
+        applyOpen(key in opened)
         pressFx(head)
         head.setOnClickListener {
             android.transition.TransitionManager.beginDelayedTransition(card, android.transition.AutoTransition().setDuration(180))
             val open = body.visibility != View.VISIBLE
-            if (open) collapsed.remove(key) else collapsed.add(key)
-            try { Cfg.put("mcc_coll", collapsed.joinToString("|")) } catch (_: Throwable) {}
+            if (open) opened.add(key) else opened.remove(key)
+            try { Cfg.put("mcc_open", opened.joinToString("|")) } catch (_: Throwable) {}
             applyOpen(open)
         }
         if (summary != null) {
