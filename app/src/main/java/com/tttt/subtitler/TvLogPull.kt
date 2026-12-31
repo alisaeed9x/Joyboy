@@ -1,0 +1,107 @@
+package com.tttt.subtitler
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+/**
+ * (v2375 — طلب علي) لوج التلفزيون على الموبايل: آخر جلستين من اللوج العام للتلفزيون،
+ * بيتسحب كل دقيقة وإحنا متصلين ويتحفظ هنا، فيفضل موجود حتى لو التلفزيون فصل أو قفل.
+ * الزرار الأحمر بيمسح النسخة دي، وأي سطر أقدم منه مابيرجعش تاني.
+ */
+object TvLogPull {
+    private const val NAME = "tv_log.txt"
+    private const val CUT = "tvlog_cut"
+    private const val MAX = 200_000   // الحافظة مابتشيلش أكتر من كده بأمان
+    @Volatile private var lastPull = 0L
+    @Volatile private var busy = false
+
+    private fun file(c: Context) = File(c.applicationContext.filesDir, NAME)
+
+    /** التلفزيون: الهيدر + سبب آخر خروج + آخر جلستين. ageMs > 0 = السطور الأحدث من كده بس */
+    fun tvDump(c: Context, ageMs: Long): String {
+        var body = LogStore.generalText(MAX)
+        val mark = "════════ جلسة رقم"
+        val last = body.lastIndexOf(mark)
+        if (last > 0) {
+            val before = body.lastIndexOf(mark, last - 1)
+            if (before > 0) body = body.substring(before)
+        }
+        if (ageMs > 0L) body = newerThan(body, System.currentTimeMillis() - ageMs)
+        val exit = if (ageMs > 0L) "" else (LogStore.lastExit(c)?.text ?: "")
+        return "📺 " + LogStore.header(c) + "\n" + exit + "\n" + body
+    }
+
+    /** سطور اللوج العام بتبدأ بـ MM-dd HH:mm:ss من غير سنة */
+    private fun newerThan(text: String, cut: Long): String {
+        val f = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+        val now = System.currentTimeMillis()
+        val year = Calendar.getInstance().get(Calendar.YEAR)
+        var keep = false
+        val out = StringBuilder()
+        for (line in text.lineSequence()) {
+            if (line.length >= 14 && line[2] == '-' && line[5] == ' ' && line[8] == ':') {
+                val t = try {
+                    var v = f.parse("$year-" + line.substring(0, 14))?.time ?: 0L
+                    if (v > now + 86_400_000L) v = f.parse("${year - 1}-" + line.substring(0, 14))?.time ?: 0L
+                    v
+                } catch (_: Exception) { 0L }
+                keep = t >= cut
+            }
+            if (keep) out.append(line).append('\n')
+        }
+        return out.toString()
+    }
+
+    /** الموبايل: سحب وحفظ (blocking — من خيط خلفي). true = وصل لوج جديد */
+    fun pull(c: Context): Boolean {
+        return try {
+            val cut = Cfg.str(CUT, "").toLongOrNull() ?: 0L
+            val age = if (cut > 0L) (System.currentTimeMillis() - cut).coerceAtLeast(1L) else 0L
+            val (code, text) = RemoteClient.getText("/log?age=$age", 15000)
+            if (code != 200 || text.isBlank()) false else {
+                val tmp = File(c.applicationContext.filesDir, "$NAME.tmp")
+                tmp.writeText(text, Charsets.UTF_8)
+                if (!tmp.renameTo(file(c))) { file(c).writeText(text, Charsets.UTF_8); tmp.delete() }
+                true
+            }
+        } catch (e: Throwable) { LogStore.err("TvLogPull:pull", e); false }
+    }
+
+    /** من حلقة النبضة: مرة كل دقيقة، في خيط لوحده عشان النبضة ماتتأخرش */
+    fun tick(c: Context) {
+        val now = System.currentTimeMillis()
+        if (busy || now - lastPull < 60_000L) return
+        busy = true; lastPull = now
+        Thread { try { pull(c) } finally { busy = false } }.apply { isDaemon = true }.start()
+    }
+
+    /** زرار «نسخ لوج التلفزيون»: يسحب الأحدث لو متصل، وإلا ينسخ المحفوظ */
+    fun copy(c: Context) {
+        Thread {
+            val fresh = RemoteClient.state == RemoteClient.St.CONNECTED && pull(c)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                try {
+                    val f = file(c)
+                    if (!f.exists()) { Notice.show(c, "📺 لسه مفيش لوج — وصّل التلفزيون مرة", 3000L); return@post }
+                    val at = SimpleDateFormat("MM-dd HH:mm", Locale.US).format(java.util.Date(f.lastModified()))
+                    (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
+                        .setPrimaryClip(ClipData.newPlainText("tvlog", f.readText(Charsets.UTF_8)))
+                    Notice.show(c, if (fresh) "📋 اتنسخ لوج التلفزيون" else "📋 اتنسخ آخر لوج محفوظ ($at)", 2500L)
+                } catch (e: Throwable) { LogStore.err("TvLogPull:copy", e) }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    /** الزرار الأحمر */
+    fun wipe(c: Context) {
+        try {
+            Cfg.put(CUT, System.currentTimeMillis().toString())
+            file(c).delete(); File(c.applicationContext.filesDir, "$NAME.tmp").delete()
+        } catch (_: Throwable) {}
+    }
+}
