@@ -133,7 +133,7 @@ internal fun AddressBarRow(
     val density = LocalDensity.current
     val mediaCaptureCount = if (isMediaCaptureEnabled && activeTabId != null) {
         val items by MediaCaptureStore.observe(activeTabId).collectAsState()
-        items.size
+        com.jhaiian.clint.mediacapture.dropShortAds(items).size
     } else 0
     val addressBarHint = stringResource(
         R.string.search_bar_hint,

@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2365
+- `BottomNav.kt` — عدّل: withTv
+- `HistRails.kt` — أضاف: afterTextChanged, beforeTextChanged, closeOverlay, dayOf, enter, note, onTextChanged, paintChips, renderPhone, renderTv, showOver | عدّل: build, card, recentCard | حذف: batch, rail, renderWatch
+- `Main.kt` — عدّل: onBackPressed, openHistRails
+
 ## v2364
 - `FtUi.kt` — عدّل: buildHome
 

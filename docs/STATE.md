@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2365** — Joyboy v2365 — السجل الجديد، لاقط الفيديو، وزرار «نقل» (فوق v2364)
+  - ملفات: BottomNav.kt, HistRails.kt, Main.kt, AddressBarComposables.kt, MediaCaptureCombinations.kt, MediaCaptureDialog.kt
 - **v2364** — Joyboy v2364 — زرارين مباشرين للتلفزيون في نقل الملفات (فوق v2363)
   - ملفات: FtUi.kt
 - **v2363** — Joyboy v2363 — التالي والسابق لأغاني الموبايل على التلفزيون (فوق v2362)
@@ -15,8 +17,6 @@
 - **v2358** — Joyboy v2358 — يوتيوب ومركز النقل (فوق v2357)
 - **v2357** — Joyboy v2357 — صفحة التحديث وموسيقى التلفزيون وتليجرام على التلفزيون (فوق v2356)
 - **v2356** — Joyboy v2356 — كلمات الأغاني (فوق v2355)
-- **v2355** — Joyboy v2355 — تعديل (الـChangelog اتولّد أوتوماتيك لإن الـpatch ماجابش واحد)
-  - ملفات: CastServer.kt, MusicService.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

@@ -45,6 +45,8 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         const val HIST = 20
         /** (v1976) زرار ⬇ «التحميل» بين السجل والنت: بيفتح مركز التحميل (Clint) مباشرة، وعليه بادج أحمر بعدد التحميلات الشغّالة */
         const val DL = 21
+        /** (v2365) «نقل» — بيظهر جنب الريموت والتلفزيون متصل */
+        const val FTX = 22
         /** (v472) «الذكاء» تبويب اتمسح قديمًا — الرقم 6 محجوز عشان ترقيم البوابات ما يتغيّرش، لكن مش بيظهر في أي حته */
         const val DEAD_AI = 6
         /** (v467) ترتيب الشريط بطلب صاحب التطبيق: الفيديوهات ← يوتيوب ← الموسيقى ← المتصفح ← المزيد.
@@ -58,7 +60,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val YT_ORDER = listOf(0, YT_HOME, YT_SUBS, YT_ME, 2, HIST, NET, MORE)   // (v1522) «السجل» بين المتصفح والنت هنا كمان  // نسخة كاملة وانت في يوتيوب: الموسيقى والمتصفح بيروحوا لـ«المزيد» · (v829) زرار النت بعد «أنا» (كان قبلها)
         val LITE_ORDER = listOf(YT_HOME, YT_SUBS, 0, YT_ME)           // نسخة اللايت: الرئيسية · الاشتراكات · محلي · أنا
         val DEFS = listOf("🎞" to "الفيديوهات", "🎵" to "الموسيقى", "🌐" to "المتصفح", "🗂" to "المخزن", "▶" to "يوتيوب", "⬇" to "مركز التحميل", "" to "", "⚙️" to "الإعدادات", "⋯" to "المزيد",
-            "🏠" to "الرئيسية", "📺" to "الاشتراكات", "👤" to "أنا", "📱" to "الريموت", "📎" to "الكليبورد", "📶" to "", "📡" to "ريموت IR", "🩺" to "العناية", "💞" to "الرئيسية", "🗂" to "الأقسام", "📺" to "تلفزيون", "🕘" to "السجل", "⬇" to "التحميل")   // (v1976) 21 = التحميل
+            "🏠" to "الرئيسية", "📺" to "الاشتراكات", "👤" to "أنا", "📱" to "الريموت", "📎" to "الكليبورد", "📶" to "", "📡" to "ريموت IR", "🩺" to "العناية", "💞" to "الرئيسية", "🗂" to "الأقسام", "📺" to "تلفزيون", "🕘" to "السجل", "⬇" to "التحميل", "📤" to "نقل")   // (v1976) 21 = التحميل
     }
     /** البوابات اللي ورا ⋯ المزيد: أي بوابة مش في الشريط (حاليًا: الملفات 3 · المهام 5 · الذكاء 6 · الإعدادات 7) — الزرار بيتلوّن لما واحدة منهم تبقى هي النشطة */
     private val lite = act.packageName.endsWith(".lite")
@@ -73,7 +75,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val base = b.filter { it != TVB && it != REMOTE }
         if (!show) return base
         val rest = base.filter { it != NET }   // (v2269) مكان: «النت» يختفي طول ما زرار التلفزيون ظاهر
-        val tvCells = listOf(TVB)   // (v2269) التلفزيون والريموت زرار واحد
+        val tvCells = if (try { TvModeFab.tvConnected() } catch (_: Throwable) { false }) listOf(FTX, TVB) else listOf(TVB)   // (v2269) التلفزيون والريموت زرار واحد
         val mi = rest.indexOf(MORE)   // (v1485) 📺 والريموت جنب «المزيد» على طول (ناحية الشمال) مش أول الشريط
         return if (mi < 0) rest + tvCells else rest.subList(0, mi) + tvCells + rest.subList(mi, rest.size)
     }
@@ -357,7 +359,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                             else { try { labels[idx].text = NavCustom.pinLabel(pk) } catch (_: Throwable) {} }; try { Notice.show(act, (if (n == true) "✅ شغّال: " else "⛔ مقفول: ") + AdvRows.labelOf(pk), 1800L) } catch (_: Throwable) {}
                         }
                     }
-                } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == TVB && !TvModeFab.tvConnected()) { try { if (!inRemote) TvModeFab.railTap(act) } catch (e: Throwable) { LogStore.err("Nav:tv", e) } } else if (idx == REMOTE || idx == TVB) { if (!inRemote) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); loggedPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == HIST) { collapseMore(); try { val h = onHist; if (h != null) h() else HistRails.open(act) } catch (e: Throwable) { LogStore.err("Nav:hist", e) } } else if (idx == DL) { collapseMore(); onDl?.invoke(); try { if (act !is com.jhaiian.clint.downloads.DownloadsActivity) { NavAnim.set(active, DL); act.startActivity(android.content.Intent(act, com.jhaiian.clint.downloads.DownloadsActivity::class.java)); NavAnim.peek(act) } } catch (e: Throwable) { LogStore.err("Nav:dl", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show(if (rail) null else this) } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
+                } else if (idx == FTX) { collapseMore(); try { act.startActivity(android.content.Intent(act, FileTransferActivity::class.java)) } catch (e: Throwable) { LogStore.err("Nav:ft", e) } } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == TVB && !TvModeFab.tvConnected()) { try { if (!inRemote) TvModeFab.railTap(act) } catch (e: Throwable) { LogStore.err("Nav:tv", e) } } else if (idx == REMOTE || idx == TVB) { if (!inRemote) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); loggedPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == HIST) { collapseMore(); try { val h = onHist; if (h != null) h() else HistRails.open(act) } catch (e: Throwable) { LogStore.err("Nav:hist", e) } } else if (idx == DL) { collapseMore(); onDl?.invoke(); try { if (act !is com.jhaiian.clint.downloads.DownloadsActivity) { NavAnim.set(active, DL); act.startActivity(android.content.Intent(act, com.jhaiian.clint.downloads.DownloadsActivity::class.java)); NavAnim.peek(act) } } catch (e: Throwable) { LogStore.err("Nav:dl", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show(if (rail) null else this) } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
                     if (leaves && !rail && cellOf(idx) != cellOf(active) && !navPending) {   // (v911) الشاشات التانية Activity لوحدها: كانت بتتفتح/تتقفل لحظة الدوسة فمفيش عدسة ولا انزلاق ولا ضغطة، والفتح الثقيل كان بيتزامن مع الأنيميشن فيقطّع. دلوقتي الأنيميشن بيخلّص الأول وبعدها الانتقال
                         val prev = active; val inMain = act is MainActivity
                         navPending = true; set(idx)
