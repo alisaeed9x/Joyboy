@@ -25,16 +25,6 @@ class UpdRing(c: Context, private val th: Theme) : View(c) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val box = RectF()
     private var metal: Shader? = null
-    private val grain: Shader = run {
-        val b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
-        val cv = Canvas(b); val q = Paint(); val r = java.util.Random(7)
-        repeat(900) {
-            q.color = if (r.nextBoolean()) 0x22FFE6D7 else 0x44000000
-            val x = r.nextInt(96).toFloat(); val y = r.nextInt(96).toFloat()
-            cv.drawRect(x, y, x + 1 + r.nextInt(5), y + 1, q)
-        }
-        BitmapShader(b, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
-    }
 
     private fun alpha(color: Int, a: Float): Int = (color and 0x00FFFFFF) or ((a.coerceIn(0f, 1f) * 255).toInt() shl 24)
 
@@ -43,7 +33,7 @@ class UpdRing(c: Context, private val th: Theme) : View(c) {
         p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
         p.strokeWidth = 12 * d; p.shader = metal; p.alpha = (255 * a).toInt()
         cv.drawOval(box, p)
-        p.shader = grain; p.alpha = (255 * a).toInt(); cv.drawOval(box, p)
+        p.alpha = (255 * a).toInt()
         p.shader = null
         val sweep = 360f * pct.coerceIn(0, 100) / 100f
         if (sweep <= 0f) return

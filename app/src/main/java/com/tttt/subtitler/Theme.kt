@@ -80,7 +80,7 @@ object Design {
     fun isNeo(): Boolean = cur() == NEO
     fun label(d: String): String = when (d) { MATERIAL -> "ماتيريال"; NEO -> "نيو"; else -> "كلاسيك" }
     /** (v1248) التصميم الحالي: كلاسيك (القديم · الافتراضي) · فانيلا (الجديد) · ماتيريال (Material You). ui_new القديم بيتحوّل لفانيلا · (v1595) مودرن: تصميم رابع بلوحات علي المرجعية (كحلي/لافندر) */
-    fun cur(): String = CLASSIC   // (v2368 — طلب علي) شكل واحد بس في البرنامج كله؛ الحركات شغّالة من JoyFx
+    fun cur(): String = NEO   // (v2369 — طلب علي) شكل واحد بس: «نيو» من غير نقرشة
     /** هيكل الواجهة الجديدة (كارت كمّل المشاهدة، شاشة التحديث…) شغّال في فانيلا وماتيريال؛ كلاسيك متلمسش */
     fun isNew(): Boolean = cur() == MATERIAL
     fun isMaterial(): Boolean = cur() == MATERIAL
