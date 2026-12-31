@@ -335,6 +335,13 @@ object RemoteClient {
         var lastDisc = 0L
         var lastOk = 0L
         while (gen == loopGen) {
+            // (v2375 — طلب علي) الواي فاي والهوت سبوت مقفولين = مقطوع فورًا، من غير ما نستنى مهلة النبضة
+            if (!Lan.hasLocal()) {
+                fails = 2
+                if (state != St.LOST) { state = St.LOST; lastError = "الموبايل مش على واي فاي ولا هوت سبوت"; LogStore.add("📺 انقطع: مفيش واي فاي ولا هوت سبوت"); fire() }
+                try { Thread.sleep(1000L) } catch (_: InterruptedException) {}
+                continue
+            }
             val (c, t) = call(tv.ip, tv.port, "/ping", null, tv.token, 6000, manual)   // (v2374) الشاشة مقفولة = الواي فاي أبطأ في الرد
             if (gen != loopGen) return
             if (c == 200) {   // تشخيص فصل الشاشة المقفولة
@@ -377,7 +384,8 @@ object RemoteClient {
                 }
             }
             if (state == St.CONNECTED) try { MtFeed.maybePush() } catch (_: Throwable) {}   // (v929) تحديث دوري
-            try { Thread.sleep(if (state == St.CONNECTED) 4000L else 3000L) } catch (_: InterruptedException) {}
+            var left = if (state == St.CONNECTED) 4 else 3
+            while (left-- > 0 && gen == loopGen && Lan.hasLocal()) try { Thread.sleep(1000L) } catch (_: InterruptedException) {}
         }
     }
 
