@@ -217,7 +217,7 @@ object PlayerRail {
             // (v1851 — A9) الفيديو اللي شغّال دلوقتي مش بيتعرض جوه القايمة
             val yid = Recents.ytIdOf(r)
             !(curYt != null && curYt.length == 11 && yid == curYt) && !(curUri.isNotEmpty() && r.uri == curUri)
-        }.map { r ->
+        }.filter { r -> !DeviceUi.isTv(act) || TvRelated.reachable(act, r) }.map { r ->   // (v2374) عناصر الموبايل تظهر وهو متصل بس
             val yid = Recents.ytIdOf(r)
             val meta = listOf(
                 if (yid != null) "يوتيوب" else if (r.uri.isNotEmpty()) "🎬 محلي" else "🌐 متصفح",

@@ -128,7 +128,7 @@ class TvActivity : Activity() {
                 .setNegativeButton("إغلاق", null).show()
         }
         override fun refresh() { this@TvActivity.refreshView() }
-        override fun lastRecent(): Recent? = this@TvActivity.recents().firstOrNull()
+        override fun lastRecent(): Recent? = this@TvActivity.recents().firstOrNull { TvRelated.reachable(this@TvActivity, it) }
         override fun playRecent(r: Recent) { this@TvActivity.playRecent(r) }
         override fun videoMenu(v: VideoItem, onChanged: () -> Unit) {
             this@TvActivity.menuChanged = onChanged
@@ -2376,7 +2376,7 @@ class TvActivity : Activity() {
     /** آخر الفيديوهات المشغّلة (السجل): الأحدث أول واحد، والسهم بيمشي للأقدم فالأقدم */
     private fun fillHistory(hh: LinearLayout) {
         hh.removeAllViews()
-        val recs = recents().take(40)
+        val recs = recents().filter { TvRelated.reachable(this, it) }.take(40)
         if (recs.isEmpty()) return
         val byUri = lastScan.associateBy { it.uri }
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false }
@@ -3361,7 +3361,7 @@ class TvActivity : Activity() {
             }, { openSearchLink(lu) }))))
         }
         val low = ql.lowercase()
-        val recHits = recents().filter { it.title.lowercase().contains(low) || VideoLib.nameMatches(it.title, ql) }   // (v521)
+        val recHits = recents().filter { TvRelated.reachable(this, it) }.filter { it.title.lowercase().contains(low) || VideoLib.nameMatches(it.title, ql) }   // (v521)
         val libHits = VideoLib.search(lastScan, ql)
         val folders = VideoLib.group(lastScan).filter { it.name.lowercase().contains(low) || VideoLib.nameMatches(it.name, ql) }   // (v521) تقريبي
         val byUri = lastScan.associateBy { it.uri }

@@ -10593,7 +10593,7 @@ open class PlayerActivity : Activity(), Host {
                     if (r.first.isEmpty() && !r.second) null else yt(r.first)
                 }
             }
-            2 -> PlayerRail.continueRows(this, intent.getStringExtra("ytid"), uri?.toString() ?: "") { r -> openRailRecent(r) }.let { rows -> val ok = Recents.merged(this, 60).filter { TvRelated.reachable(this, it) }.map { it.title.ifBlank { Recents.titleOf(it.id) } }.toHashSet(); rows.filter { it.title in ok } }
+            2 -> PlayerRail.continueRows(this, intent.getStringExtra("ytid"), uri?.toString() ?: "") { r -> openRailRecent(r) }
             else -> {
                 val vid = curYtId
                 if (vid.length != 11) emptyList() else {
