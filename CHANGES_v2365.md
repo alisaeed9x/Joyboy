@@ -12,3 +12,18 @@
 <details><summary>التفاصيل التقنية</summary>
 HistRails.showOver/closeOverlay · BottomNav.FTX · dropShortAds.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2365.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BottomNav.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/HistRails.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/browser/AddressBarComposables.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/mediacapture/MediaCaptureCombinations.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/mediacapture/MediaCaptureDialog.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2364-run777` (للرجوع: Actions ← Rollback)

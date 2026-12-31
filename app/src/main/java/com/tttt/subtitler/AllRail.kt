@@ -72,7 +72,7 @@ object AllRail {
               openRecent: (Recent) -> Unit, openHidden: (WebVid) -> Unit, onChanged: () -> Unit): View? {
         val list = items(act, hidden)
         if (list.isEmpty()) return null
-        if (Design.isNeo() && !TvFocus.onCtx(act)) return strip(act, ui, th, list, gate, openRecent, openHidden, onChanged)
+        if (!TvFocus.onCtx(act)) return strip(act, ui, th, list, gate, openRecent, openHidden, onChanged)
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(6), 0, ui.dp(8)) }
         val cw = ui.dp(150); val chh = cw * 9 / 16
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }

@@ -26,11 +26,11 @@ object JoyFx {
     private val seen = WeakHashMap<Activity, Boolean>()
     private val windows = WeakHashMap<View, Boolean>()
 
-    private fun off(v: View): Boolean = !Design.isNeo() || try { Skins.dur(300L) <= 0L } catch (_: Throwable) { true }
+    private fun off(v: View): Boolean = try { Skins.dur(300L) <= 0L } catch (_: Throwable) { true }
     private fun isTv(v: View): Boolean = try { DeviceUi.isTv(v.context) } catch (_: Throwable) { false }
 
     fun install(app: Application) {
-        com.jhaiian.clint.ui.joyNeo = Design.isNeo()
+        com.jhaiian.clint.ui.joyNeo = true
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(a: Activity) {
                 if (seen.put(a, true) != null) return

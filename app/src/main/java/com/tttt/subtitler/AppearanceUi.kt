@@ -84,7 +84,7 @@ object AppearanceUi {
         // ===== الأكسنت =====
         fun accentBody(body: LinearLayout, changed: () -> Unit) {
             body.removeAllViews()
-            if (!Design.isNew()) { body.addView(ui.text("التصميم الكلاسيك مالوش لون مختار. غيّر التصميم الأول.", 12f, th.muted)); return }
+            if (!Design.isNew()) { body.addView(ui.text("الشكل الحالي مالوش لون مختار.", 12f, th.muted)); return }
             val cells = ArrayList<View>()
             fun pick(i: Int, light: Int, dark: Int) {
                 Cfg.put("acc_" + Design.cur(), i.toString()); Themes.pushAccentToBrowser(act, light, dark)
@@ -261,7 +261,7 @@ object AppearanceUi {
         // ===== الأكسنت =====
         fun accentBody(body: LinearLayout, changed: () -> Unit) {
             body.removeAllViews()
-            if (!Design.isNew()) { body.addView(ui.text("التصميم الكلاسيك مالوش لون مختار. غيّر التصميم الأول.", 12f, th.muted)); return }
+            if (!Design.isNew()) { body.addView(ui.text("الشكل الحالي مالوش لون مختار.", 12f, th.muted)); return }
             val cells = ArrayList<View>()
             fun pick(i: Int, light: Int, dark: Int) {
                 Cfg.put("acc_" + Design.cur(), i.toString()); Themes.pushAccentToBrowser(act, light, dark)
