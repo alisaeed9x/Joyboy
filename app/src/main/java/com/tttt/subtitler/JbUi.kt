@@ -23,17 +23,6 @@ object JbUi {
     fun fx(a: Activity): Boolean =
         !a.packageName.endsWith(".lite") && !(try { DeviceUi.isTv(a) } catch (_: Throwable) { false })
 
-    val grain: Bitmap by lazy {
-        val b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
-        val cv = Canvas(b); val q = Paint(); val r = java.util.Random(7)
-        repeat(900) {
-            q.color = if (r.nextBoolean()) 0x14FFE6D7 else 0x26000000
-            val x = r.nextInt(96).toFloat(); val y = r.nextInt(96).toFloat()
-            cv.drawRect(x, y, x + 1 + r.nextInt(5), y + 1, q)
-        }
-        b
-    }
-
     fun alpha(color: Int, a: Float): Int = (color and 0x00FFFFFF) or ((a.coerceIn(0f, 1f) * 255).toInt() shl 24)
 
     fun mix(a: Int, b: Int, t: Float): Int = Color.rgb(
@@ -147,10 +136,9 @@ object JbUi {
     }
 }
 
-/** إضاءة من فوق يمين (اتجاه واحد في البرنامج كله) + حبيبات + لمعة على الحافة */
+/** إضاءة من فوق يمين (اتجاه واحد في البرنامج كله) + لمعة على الحافة */
 private class JbSurface(private val th: Theme, private val radius: Float, private val d: Float, private val on: Boolean) : Drawable() {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val tex = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(JbUi.grain, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val box = RectF()
 
@@ -163,7 +151,6 @@ private class JbSurface(private val th: Theme, private val radius: Float, privat
 
     override fun draw(c: Canvas) {
         c.drawRoundRect(box, radius, radius, fill)
-        c.drawRoundRect(box, radius, radius, tex)
         line.strokeWidth = if (on) 2 * d else d
         line.color = if (on) th.primary else th.border
         c.drawRoundRect(box, radius, radius, line)
@@ -217,7 +204,6 @@ class JbNetRing(c: Context, private val th: Theme, private val fx: Boolean,
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val box = RectF()
     private var metal: Shader? = null
-    private val grain: Shader = BitmapShader(JbUi.grain, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
 
     /** ارتفاع العنصر المطلوب بالـdp */
     val heightDp: Int get() = if (fx) 224 else 160
@@ -246,7 +232,6 @@ class JbNetRing(c: Context, private val th: Theme, private val fx: Boolean,
             }
             from += sweep
         }
-        p.strokeWidth = 12 * d; p.shader = grain; p.alpha = (255 * a).toInt(); cv.drawOval(box, p)
         p.shader = null; p.alpha = 255
     }
 
