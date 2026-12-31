@@ -115,6 +115,38 @@ object TvLogPull {
         }.apply { isDaemon = true }.start()
     }
 
+    @Volatile private var presses = 0
+
+    /** دوسات ريموت التلفزيون نفسه: الزرار اللي اتداس عليه، عشان «دوست ومحصلش حاجة» تبان */
+    fun key(a: android.app.Activity, ev: android.view.KeyEvent) {
+        try {
+            if (ev.action != android.view.KeyEvent.ACTION_DOWN || ev.repeatCount != 0) return
+            val k = when (ev.keyCode) {
+                android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER -> "OK"
+                android.view.KeyEvent.KEYCODE_BACK -> "رجوع"
+                android.view.KeyEvent.KEYCODE_MENU -> "قايمة"
+                else -> return
+            }
+            val v = a.currentFocus
+            // الأرقام لوحدها (لوحة الرقم السري) وخانات الكتابة ما يتسجلش محتواها
+            var what = if (v is android.widget.EditText) "خانة كتابة" else (v?.let { label(it) } ?: "مفيش حاجة متعلّم عليها")
+            if (what.isNotEmpty() && what.all { it.isDigit() }) what = "رقم"
+            presses++
+            LogStore.add("🕹 " + k + " ← " + what + " · " + a.javaClass.simpleName + " #" + presses)
+        } catch (_: Throwable) {}
+    }
+
+    private fun label(v: android.view.View): String {
+        val d = v.contentDescription?.toString()
+        if (!d.isNullOrBlank()) return d.take(40)
+        if (v is android.widget.TextView && v.text.isNotBlank()) return v.text.toString().replace('\n', ' ').take(40)
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) {
+            val s = label(v.getChildAt(i))
+            if (s.isNotEmpty() && s != v.getChildAt(i).javaClass.simpleName) return s
+        }
+        return v.javaClass.simpleName
+    }
+
     /** الزرار الأحمر */
     fun wipe(c: Context) {
         try {
