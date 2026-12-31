@@ -795,6 +795,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private val LYR_SCALE = 0.52f    // (v298) حجم الدواير وقت الكلمات = 52% من الأصل (كان 30%)
     private fun toggleLyrics() {
         if (MusicEngine.current == null) { quiet("شغّل أغنية الأول وبعدين دوس على الكلمات", 2200L); return }
+        if (tvMode) { tvToggleLyrics(); return }
         if (lyrOn) { hideLyrics(); return }
         lyrOn = true; fadeEq(0f); topHide(); lyrIdx = -2; lyrWordKey = ""   // (v333) الأعمدة اللي حوالين الدايرة بتختفي وقت إظهار الكلمات
         paintLyrBtn()
@@ -810,6 +811,16 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         orb.animate().cancel(); orb.animate().translationY(shift).scaleX(LYR_SCALE).scaleY(LYR_SCALE).setDuration(520L).setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).start()
         loadLyrics(manual = true)
     }
+    /** (v2385 — طلب علي) التلفزيون: الكلمات مكان الأسطوانة، من غير حركة */
+    private fun tvToggleLyrics() {
+        lyrOn = !lyrOn
+        if (lyrOn) {
+            lyrIdx = -2; lyrWordKey = ""
+            (lyrPanel.layoutParams as FrameLayout.LayoutParams).bottomMargin = (lyrPanel.rootView.let { (orb.parent as View).height } - orb.bottom).coerceAtLeast(0)
+            orb.visibility = View.INVISIBLE; lyrPanel.alpha = 1f; lyrPanel.visibility = View.VISIBLE; lyrPanel.requestLayout()
+            loadLyrics(manual = true)
+        } else { lyrPanel.visibility = View.GONE; orb.visibility = View.VISIBLE }
+    }
     private fun paintLyrBtn() { lyrBtn.text = if (lyrOn) "🙈 إخفاء الكلمات" else "📝 إظهار الكلمات" }
     private fun hideLyrics() {
         if (!lyrOn || tvMode) return
@@ -821,6 +832,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun snapLyrReset() {
         lyrOn = false; eqAnim?.cancel(); eq.alphaMul = 1f; topHide(); paintLyrBtn(); orb.passThrough = false
         lyrPanel.animate().cancel(); lyrPanel.visibility = View.GONE; lyrPanel.alpha = 1f
+        if (tvMode) orb.visibility = View.VISIBLE
         orb.animate().cancel(); orb.translationY = 0f; orb.scaleX = 1f; orb.scaleY = 1f
     }
     private fun nameHint(t: Track): Pair<String, String>? = nameOf(t).let { if (it.first.isBlank()) null else it }
@@ -1089,6 +1101,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         fun side(v: View) = ctl.addView(v, LinearLayout.LayoutParams(0, ui.dp(40), 1.6f).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
         if (tvNeo) {
             side(bSleep)
+            if (tvMode) side(toolPill("📝 كلمات") { toggleLyrics() })
             // (v2378) التلفزيون: مفيش وضع «غلاف/كلمات» ولا أي تحكم في الكلمات — الأغنية والغلاف بس
             if (!tvMode) {
                 val vb = toolPill(tvViewNames[tvViewMode()]) { Cfg.put("tv_music_view", ((tvViewMode() + 1) % 3).toString()); applyTvView() }
@@ -1146,7 +1159,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         middle.addView(eq, FrameLayout.LayoutParams(-1, -1))      // (v320) الإيكولايزر أول طبقة: ورا الكلمات وورا الدايرة
         if (tvMode) {
             // (v2378) تلفزيون: غلاف + اسم الأغنية + شريط تقدّم + أزرار. مفيش كلمات ولا لوحة كلمات خالص
-            middle.addView(inner, FrameLayout.LayoutParams(-1, -1))
+            middle.addView(inner, FrameLayout.LayoutParams(-1, -1)); middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1))   // (v2385) «📝 كلمات»
         } else { middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1)); middle.addView(inner, FrameLayout.LayoutParams(-1, -1)) }
         if (!tvMode) middle.addView(topTv, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = ui.dp(10) })   // (v333) سطر الكلمات الحيّ فوق الدايرة
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
@@ -1565,7 +1578,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 }
             }
             paint()
-            if (fullOn) { if (!tvMode) { lyricsTick(); lyricsPoll() }; eq.bind(MusicEngine.sessionId, canEq()) }   // (v2378) التلفزيون: مفيش كلمات تتحدّث
+            if (fullOn) { if (!tvMode || lyrOn) { lyricsTick(); lyricsPoll() }; eq.bind(MusicEngine.sessionId, canEq()) }   // (v2378) التلفزيون: مفيش كلمات تتحدّث
         }
         if (fullOn) paintTools()
         if (!fullOn) liftMini()   // (v1868) شبكة أمان: الكروم العايم بيتغيّر من غير layout (كبسولة ⚙️ بتظهر/تختفي)
