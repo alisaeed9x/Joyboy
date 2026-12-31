@@ -816,7 +816,9 @@ object TvLink {
     private fun keys(r: HttpReq, rm: Remote): HttpRes {
         val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
         var n = 0
-        val place = j.optBoolean("place")   // (v529) النسخة الجديدة من الموبايل: أماكن المفاتيح بتتبدّل بالكامل حتى لو فاضية
+        // (v2374 — طلب علي) حمولة من غير ولا مفتاح ماتمسحش مفاتيح التلفزيون المحفوظة
+        val noKeys = listOf("keys", "backup", "extra").all { j.optString(it).isBlank() }
+        val place = !noKeys && j.optBoolean("place")   // (v529) النسخة الجديدة من الموبايل: أماكن المفاتيح بتتبدّل بالكامل حتى لو فاضية
         val eng = j.optString("engine", "")
         if (eng.isNotEmpty()) {   // (v1519) W1: حمولة محددة المحرك — محرك غير مسجّل = رفض، وكل حقل بيتكتب بمخطط المحرك المعلن بس
             val p = EngineRegistry.byId(eng) ?: return err(403, "unknown_engine")
