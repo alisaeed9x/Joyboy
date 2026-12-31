@@ -16,7 +16,8 @@ import java.util.Locale
 object TvLogPull {
     private const val NAME = "tv_log.txt"
     private const val CUT = "tvlog_cut"
-    private const val MAX = 200_000   // الحافظة مابتشيلش أكتر من كده بأمان
+    private const val MAX = 1_500_000   // الملف كامل
+    private const val CLIP = 200_000     // الحافظة مابتشيلش أكتر من كده بأمان
     @Volatile private var lastPull = 0L
     @Volatile private var busy = false
 
@@ -90,7 +91,7 @@ object TvLogPull {
                     if (!f.exists()) { Notice.show(c, "📺 لسه مفيش لوج — وصّل التلفزيون مرة", 3000L); return@post }
                     val at = SimpleDateFormat("MM-dd HH:mm", Locale.US).format(java.util.Date(f.lastModified()))
                     (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
-                        .setPrimaryClip(ClipData.newPlainText("tvlog", f.readText(Charsets.UTF_8)))
+                        .setPrimaryClip(ClipData.newPlainText("tvlog", f.readText(Charsets.UTF_8).takeLast(CLIP)))
                     Notice.show(c, if (fresh) "📋 اتنسخ لوج التلفزيون" else "📋 اتنسخ آخر لوج محفوظ ($at)", 2500L)
                 } catch (e: Throwable) { LogStore.err("TvLogPull:copy", e) }
             }
