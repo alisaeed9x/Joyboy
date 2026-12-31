@@ -249,6 +249,7 @@ object TvLink {
             "/clear" -> clearHist(r)
             "/crash" -> ok(JSONObject().put("log", TvCrash.pending(app)))
             "/crashack" -> { TvCrash.ack(app); ok(JSONObject()) }
+            "/log" -> HttpRes.text(TvLogPull.tvDump(app, r.query["age"]?.toLongOrNull() ?: 0L))   // (v2375) لوج التلفزيون للموبايل
             "/type" -> typeText(r)
             "/keys" -> keys(r, rm)
             "/wifisave" -> {   // (v2346) بيانات هوت سبوت الموبايل
