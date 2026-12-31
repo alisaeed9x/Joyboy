@@ -374,6 +374,7 @@ object TvLink {
         if (dup(j.optString("cid"))) return ok(ctx.put("dup", true))
         val k = j.optString("k")
         if (k.isEmpty()) return err(403, "empty")
+        LogStore.add("🎮 زرار " + k + " · الشاشة=" + TvInput.context() + " · إمكانية الوصول=" + TvAccess.connected)   // (v2375)
         TvInput.key(k)
         return ok(ctx)
     }
