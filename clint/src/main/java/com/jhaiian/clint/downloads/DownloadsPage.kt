@@ -103,7 +103,7 @@ class DownloadsPage(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            val uri = result.data?.data ?: return@registerForActivityResult
+            val uri = result.data?.data ?: return@register
             manualFolderPickerCallback?.invoke(uri)
         }
         manualFolderPickerCallback = null
@@ -114,7 +114,7 @@ class DownloadsPage(
         "joy_dl_install_" + System.identityHashCode(this),
         ActivityResultContracts.StartActivityForResult()
     ) {
-        val item = pendingApkItem ?: return@registerForActivityResult
+        val item = pendingApkItem ?: return@register
         pendingApkItem = null
         if (packageManager.canRequestPackageInstalls()) launchApkInstall(item)
     }
