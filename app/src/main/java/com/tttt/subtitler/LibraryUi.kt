@@ -568,7 +568,10 @@ class LibraryUi(
     // ===== (v299) وضع الشبكة =====
     /** (v2282) مرة واحدة: صفحة الموسيقى تبدأ بشبكة وكل الأغاني جنب بعض، وبعدها اختيارك بيتحفظ */
     private fun musicDefaults() {
-        if (!audio || Cfg.str("mus_rec_mig", "") == "1") return
+        if (!audio) return
+        // (v2371) طلب علي: الموسيقى تبدأ بنظام القايمة (كل الأغاني) — مرة واحدة، وبعدها اختيارك بيتحفظ
+        if (Cfg.str("mus_list_mig", "") != "1") { Cfg.put(K + "lib_grid", "0"); Cfg.put(K + "lib_dist", "flat"); Cfg.put(K + "lib_dist_mig", "390"); Cfg.put("mus_list_mig", "1"); Cfg.put("mus_rec_mig", "1") }
+        if (Cfg.str("mus_rec_mig", "") == "1") return
         Cfg.put(K + "lib_grid", "1"); Cfg.put(K + "lib_dist", "flat"); Cfg.put(K + "lib_dist_mig", "390"); Cfg.put("mus_rec_mig", "1")
     }
     private fun grid(): Boolean = musicDefaults().let { gridOn } ?: Cfg.bool(K + "lib_grid", DeviceUi.isTablet(act)).also { gridOn = it }   // (v461) التابلت بيفتح شبكة افتراضيًا
@@ -610,7 +613,7 @@ class LibraryUi(
         // (v1983) تحميل ملفات الحالة في الخلفية — مفيش I/O على خيط الواجهة هنا
         loadStateBg()
         // الهيدر: العنوان يمين، وأزرار (رابط · فتح من الملفات · إعدادات · ريفريش) — الريفريش في أقصى الشمال
-        val head = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S4), ui.dp(JT.S3), ui.dp(JT.S4), ui.dp(JT.S1)) }
+        val head = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S4), ui.dp(if (audio) JT.S3 else 2), ui.dp(JT.S4), ui.dp(if (audio) JT.S1 else 0)) }
         head.addView(backV)
         // (v1597 — بطلب علي) زرار ☰ والقايمة الجانبية اتشالوا: محتوياتها اتنقلت — المصادر في srcBar، الفولدرات/الكل/تجميع ذكي في distBtn، الفلاتر والاختصارات في ⭐ تحت
         val tcol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; addView(titleTv); addView(subTv) }
@@ -1113,6 +1116,9 @@ class LibraryUi(
             backV.visibility = View.GONE
         }
         applyBottomPad()   // (v1868) الحشوة السفلية بتتظبط مع كل رسم (الكروم العايم ممكن يكون اتغيّر: كبسولة ⚙️/الشريط)
+        val rootHead = !audio && curFolder == null && query.isEmpty() && !inHidden && !inRecents && smartFilter == null   // (v2371) عنوان الجذر صغير عشان رف آخر المشاهدة يكبر
+        titleTv.textSize = if (rootHead) 14f else 20f
+        subTv.visibility = if (rootHead) View.GONE else View.VISIBLE
         val lvl = if (query.isNotEmpty()) "q" else if (inHidden) "h" else if (inRecents) "r" else if (inWeb) "w" else "f:" + (curFolder ?: "")
         if (lvl != selLevel) { selLevel = lvl; sel.clear() }
         sel.retainAll(selectableKeys().toSet())

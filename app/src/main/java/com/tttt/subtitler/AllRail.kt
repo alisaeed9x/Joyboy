@@ -114,19 +114,19 @@ object AllRail {
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         list.forEachIndexed { i, m ->
             // نفس كارت الشكل القديم (القفل والطمس والضغطة المطولة) بس أفقي
-            val cell = card(act, ui, th, if (i == 0) m.copy(title = "▶ " + m.title) else m, ui.dp(62), ui.dp(38), gate, openRecent, openHidden, onChanged) as LinearLayout
+            val cell = card(act, ui, th, if (i == 0) m.copy(title = "▶ " + m.title) else m, ui.dp(96), ui.dp(60), gate, openRecent, openHidden, onChanged) as LinearLayout
             cell.orientation = LinearLayout.HORIZONTAL; cell.gravity = Gravity.CENTER_VERTICAL
             cell.setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3))
             cell.background = JbUi.surface(th, 12 * d, d, i == 0)
             if (cell.childCount > 2) cell.removeViewAt(2)
             (cell.getChildAt(1) as android.widget.TextView).apply { textSize = 12f; maxLines = 2 }
             cell.getChildAt(1).layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(6); marginEnd = ui.dp(4) }
-            row.addView(cell, LinearLayout.LayoutParams(ui.dp(if (i == 0) 210 else 170), ui.dp(44)).apply { marginEnd = ui.dp(8) })
+            row.addView(cell, LinearLayout.LayoutParams(ui.dp(if (i == 0) 260 else 220), ui.dp(68)).apply { marginEnd = ui.dp(8) })
         }
         row.addView(ui.text("🗑", 16f, th.muted, true).apply {
             gravity = Gravity.CENTER; isFocusable = true; contentDescription = "مسح السجل"
             background = JbUi.surface(th, 12 * d, d, false); setOnClickListener { clearAsk(act, onChanged) }
-        }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
+        }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(68)))
         return HorizontalScrollView(act).apply {
             isHorizontalScrollBarEnabled = false; tag = SwipeFrame.NO_SWIPE; overScrollMode = View.OVER_SCROLL_NEVER
             setPadding(0, ui.dp(2), 0, ui.dp(2)); addView(row, FrameLayout.LayoutParams(-2, -2))

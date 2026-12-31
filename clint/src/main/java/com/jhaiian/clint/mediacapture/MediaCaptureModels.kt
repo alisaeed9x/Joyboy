@@ -14,7 +14,7 @@ enum class MediaCaptureSizeUnit(val key: String, @StringRes val labelRes: Int) {
 object MediaCapturePrefs {
     val ENABLED = BoolPref("media_capture_enabled", true)
     val CONVERT_TS_TO_MP4 = BoolPref("media_capture_convert_ts_to_mp4", true)
-    val MIN_SIZE_ENABLED = BoolPref("media_capture_min_size_enabled", false)
+    val MIN_SIZE_ENABLED = BoolPref("media_capture_min_size_enabled", true)
     val MIN_SIZE_AMOUNT = IntPref("media_capture_min_size_amount", 500)
     val MIN_SIZE_UNIT = EnumPref("media_capture_min_size_unit", MediaCaptureSizeUnit.KB, MediaCaptureSizeUnit.entries, MediaCaptureSizeUnit::key)
     const val MIN_SIZE_MAX_AMOUNT = 99999

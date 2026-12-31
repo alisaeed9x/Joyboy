@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
@@ -208,7 +209,10 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
         setContent {
             ClintComposeTheme {
                 val maxContentWidth = rememberMaxContentWidth(this)
-                val everyItem by ClintDownloadManager.downloadsFlow.collectAsState()
+                // (v2371) التقدم بيتحدّث كتير جدًا: الشاشة بتاخد أحدث حالة مرتين في الثانية بالكتير
+                val everyItem by produceState(ClintDownloadManager.downloadsFlow.value) {
+                    ClintDownloadManager.downloadsFlow.collect { value = it; delay(500) }
+                }
                 val activeProfileId = remember { ActiveProfile.id(this@DownloadsActivity) }
                 val avPairs by AvPairs.map.collectAsState()
                 val allItems = remember(everyItem, avPairs) { AvPairs.combine(everyItem.filter { it.isIncognito || it.profileId == activeProfileId }, avPairs) }
@@ -224,8 +228,9 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                 }
 
                 var tick by remember { mutableStateOf(0L) }
-                LaunchedEffect(Unit) {
-                    while (true) {
+                val running = allItems.any { it.status in DownloadStatus.NOT_FINISHED }
+                LaunchedEffect(running) {   // (v2371) العدّاد بيشتغل بس لو فيه تنزيل لسه ماخلصش
+                    while (running) {
                         delay(1000)
                         tick++
                     }

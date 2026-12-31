@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2371** — Joyboy v2371 — تحميل أخف، وتصليح الانتقالات والواجهة (فوق v2370)
+  - ملفات: AllRail.kt, BottomNav.kt, HistRails.kt, LibraryUi.kt, ModelCenterUi.kt, NavAnim.kt, DownloadsActivity.kt, DownloadsLibrary.kt, DownloadsQueue.kt, MediaCaptureDetector.kt, MediaCaptureModels.kt
 - **v2370** — Joyboy v2370 — لاقط الفيديو أخف (فوق v2369)
   - ملفات: MediaCaptureDetector.kt
 - **v2369** — Joyboy v2369 — رجوع الشكل الجديد من غير نقرشة، ودايرة التحديث (فوق v2368)
@@ -18,8 +20,6 @@
   - ملفات: MediaOps.kt, MusicService.kt
 - **v2362** — Joyboy v2362 — تصليح أزرار التالي والسابق والعشوائي ومؤقت النوم (فوق v2361)
   - ملفات: MusicService.kt, Notice.kt, Player.kt
-- **v2361** — Joyboy v2361 — شيل الشريط المكرر من يوتيوب (فوق v2360)
-  - ملفات: YtProUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

@@ -51,8 +51,6 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wifi
 import com.jhaiian.clint.ui.Icon
 import com.jhaiian.clint.ui.joyLeave
-import com.jhaiian.clint.ui.joyPage
-import com.jhaiian.clint.ui.rememberJoyPage
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -328,8 +326,6 @@ internal fun DownloadsQueueContent(
         )
     }
 
-    val page = rememberJoyPage()
-    val order = (working + queued + paused + failed).mapIndexed { i, d -> d.id to i + 1 }.toMap()
 
     AdaptiveWidthContainer(maxContentWidth) {
         LazyVerticalGrid(
@@ -340,7 +336,7 @@ internal fun DownloadsQueueContent(
         ) {
             if (showPulse) {
                 item(key = "pulse", span = { GridItemSpan(maxLineSpan) }) {
-                    Box(Modifier.joyPage(page, 0)) {
+                    Box(Modifier) {
                         PulseCard(allItems = allItems, tick = tick, history = totalHistory, onPauseAll = onPauseAll, onResumeAll = onResumeAll)
                     }
                 }
@@ -356,14 +352,14 @@ internal fun DownloadsQueueContent(
             }
             if (working.isNotEmpty()) {
                 item(key = "h_working", span = { GridItemSpan(maxLineSpan) }) { GroupHeader(stringResource(R.string.downloads_group_downloading), working.size) }
-                items(working, key = { it.id }) { Box(Modifier.animateItem(fadeInSpec = null).joyPage(page, order[it.id] ?: 0).joyLeave(it.id)) { cardAction(it) } }
+                items(working, key = { it.id }) { Box(Modifier.animateItem(fadeInSpec = null).joyLeave(it.id)) { cardAction(it) } }
             }
             if (queued.isNotEmpty()) {
                 item(key = "h_queued", span = { GridItemSpan(maxLineSpan) }) {
                     GroupHeader(stringResource(R.string.downloads_group_up_next), queued.size, stringResource(R.string.downloads_up_next_hint))
                 }
                 items(queued, key = { it.id }) { item ->
-                    Box(Modifier.animateItem(fadeInSpec = null).joyPage(page, order[item.id] ?: 0).joyLeave(item.id)) {
+                    Box(Modifier.animateItem(fadeInSpec = null).joyLeave(item.id)) {
                     UpNextRow(
                         item = item,
                         position = queued.indexOf(item) + 1,
@@ -384,11 +380,11 @@ internal fun DownloadsQueueContent(
             }
             if (paused.isNotEmpty()) {
                 item(key = "h_paused", span = { GridItemSpan(maxLineSpan) }) { GroupHeader(stringResource(R.string.downloads_group_paused), paused.size) }
-                items(paused, key = { it.id }) { Box(Modifier.animateItem(fadeInSpec = null).joyPage(page, order[it.id] ?: 0).joyLeave(it.id)) { cardAction(it) } }
+                items(paused, key = { it.id }) { Box(Modifier.animateItem(fadeInSpec = null).joyLeave(it.id)) { cardAction(it) } }
             }
             if (failed.isNotEmpty()) {
                 item(key = "h_failed", span = { GridItemSpan(maxLineSpan) }) { GroupHeader(stringResource(R.string.downloads_group_failed), failed.size) }
-                items(failed, key = { it.id }) { Box(Modifier.animateItem(fadeInSpec = null).joyPage(page, order[it.id] ?: 0).joyLeave(it.id)) { cardAction(it) } }
+                items(failed, key = { it.id }) { Box(Modifier.animateItem(fadeInSpec = null).joyLeave(it.id)) { cardAction(it) } }
             }
         }
     }

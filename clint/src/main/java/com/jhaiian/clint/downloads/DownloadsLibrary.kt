@@ -34,10 +34,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import com.jhaiian.clint.ui.Icon
-import com.jhaiian.clint.ui.joyDone
 import com.jhaiian.clint.ui.joyLeave
-import com.jhaiian.clint.ui.joyPage
-import com.jhaiian.clint.ui.rememberJoyPage
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -234,8 +231,6 @@ private fun LibraryMorphList(
             }
         }
 
-        val page = rememberJoyPage()
-        val order = remember(tiles) { tiles.mapIndexed { i, d -> d.id to i + 1 }.toMap() }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (morph.session != null) 0f else 1f }) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(geometry.columns),
@@ -257,7 +252,7 @@ private fun LibraryMorphList(
                     }
                     items(groupItems, key = { it.id }) { item ->
                         val isSelected = item.id in state.selectedKeys
-                        Box(Modifier.animateItem(fadeInSpec = null).joyPage(page, order[item.id] ?: 0, onlyAtOpen = true).joyLeave(item.id).joyDone(item.completedAt, colors.primary)) {
+                        Box(Modifier.animateItem(fadeInSpec = null).joyLeave(item.id)) {
                         if (geometry.isGrid) {
                             LibraryTileView(
                                 item = item,
