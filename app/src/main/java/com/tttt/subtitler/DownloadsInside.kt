@@ -28,8 +28,8 @@ class DownloadsInside private constructor(private val act: MainActivity) {
         fun show(act: MainActivity, onNav: (Int) -> Unit): DownloadsInside {
             val self = DownloadsInside(act)
             val content = act.findViewById<ViewGroup>(android.R.id.content)
-            val ui = Ui(act)
             val th = Themes.current()
+            val ui = Ui(act, th)
             self.page = DownloadsPageHost.create(act) { self.close() }
             val root = FrameLayout(act).apply { isClickable = true; fitsSystemWindows = true; setBackgroundColor(th.bg) }
             self.root = root
