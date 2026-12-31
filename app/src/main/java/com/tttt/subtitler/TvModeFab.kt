@@ -497,14 +497,11 @@ object TvModeFab {
     /** (v2346 — طلب علي) مفيش تلفزيون: وصّل عن طريق هوت سبوت الموبايل */
     private fun offerHotspot(a: Activity) {
         try {
-            val saved = HotspotLink.ssid()
+            // (v2375 — طلب علي) من غير أي خانات: نفتح صفحة الهوت سبوت على طول
             GAlert(a).setTitle("📺 مفيش تلفزيون")
-                .setMessage("لو مفيش واي فاي: شغّل الهوت سبوت والتلفزيون هيلقطه لوحده." +
-                    (if (saved.isEmpty()) "\nأول مرة: اكتب بيانات الهوت سبوت، ووصّل بالتلفزيون مرة على نفس الواي فاي (أو ضيف الهوت سبوت على التلفزيون بإيدك)." else "\nالشبكة: " + saved))
-                .setPositiveButton("📶 وصّل بالهوت سبوت") { _, _ ->
-                    if (saved.isEmpty()) HotspotLink.ask(a) { startHotspot(a) } else startHotspot(a)
-                }
-                .setNeutralButton("✏ البيانات") { _, _ -> HotspotLink.ask(a) { Notice.show(a, "📶 اتحفظ", 2000L) } }
+                .setMessage("لو مفيش واي فاي: شغّل الهوت سبوت ووصّل التلفزيون عليه.")
+                .setPositiveButton("📶 وصّل بالهوت سبوت") { _, _ -> startHotspot(a) }
+                .setNeutralButton("✏ خلّيه يلقطه لوحده (اختياري)") { _, _ -> HotspotLink.ask(a) { Notice.show(a, "📶 اتحفظ", 2000L) } }
                 .setNegativeButton("إلغاء", null).show()
         } catch (e: Throwable) { LogStore.err("TvModeFab:hotspot", e) }
     }
