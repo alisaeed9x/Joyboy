@@ -63,7 +63,7 @@ object TvLogPull {
             val cut = Cfg.str(CUT, "").toLongOrNull() ?: 0L
             val age = if (cut > 0L) (System.currentTimeMillis() - cut).coerceAtLeast(1L) else 0L
             val (code, text) = RemoteClient.getText("/log?age=$age", 15000)
-            if (code != 200 || text.isBlank()) false else {
+            if (code != 200 || text.isBlank() || cut != (Cfg.str(CUT, "").toLongOrNull() ?: 0L)) false else {   // لو الأحمر اتداس أثناء السحب نرمي النتيجة
                 val tmp = File(c.applicationContext.filesDir, "$NAME.tmp")
                 tmp.writeText(text, Charsets.UTF_8)
                 if (!tmp.renameTo(file(c))) { file(c).writeText(text, Charsets.UTF_8); tmp.delete() }
