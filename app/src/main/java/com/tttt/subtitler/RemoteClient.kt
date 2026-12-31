@@ -339,6 +339,7 @@ object RemoteClient {
             if (!Lan.hasLocal()) {
                 fails = 2
                 if (state != St.LOST) { state = St.LOST; lastError = "الموبايل مش على واي فاي ولا هوت سبوت"; LogStore.add("📺 انقطع: مفيش واي فاي ولا هوت سبوت"); fire() }
+                try { TvLogPull.link(app(), false, "مفيش واي فاي ولا هوت سبوت") } catch (_: Throwable) {}
                 try { Thread.sleep(1000L) } catch (_: InterruptedException) {}
                 continue
             }
@@ -384,6 +385,7 @@ object RemoteClient {
                 }
             }
             if (state == St.CONNECTED) try { MtFeed.maybePush() } catch (_: Throwable) {}   // (v929) تحديث دوري
+            try { if (state == St.CONNECTED) TvLogPull.link(app(), true, "") else if (state == St.LOST) TvLogPull.link(app(), false, "التلفزيون مابيردش") } catch (_: Throwable) {}
             if (state == St.CONNECTED) try { TvLogPull.tick(app()) } catch (_: Throwable) {}   // (v2375) لوج التلفزيون
             var left = if (state == St.CONNECTED) 4 else 3
             while (left-- > 0 && gen == loopGen && Lan.hasLocal()) try { Thread.sleep(1000L) } catch (_: InterruptedException) {}
