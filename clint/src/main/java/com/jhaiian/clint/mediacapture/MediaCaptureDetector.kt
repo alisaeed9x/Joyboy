@@ -31,6 +31,7 @@ object MediaCaptureDetector {
     )
     private const val ENRICHMENT_TIMEOUT_MILLIS = 12_000L
     private val enrichmentPermits = Semaphore(3)
+    private val probePermits = Semaphore(4)   // (v2370) أقصى عدد فحوصات روابط في نفس الوقت
     private val UNSUPPORTED_METADATA_FORMATS = setOf("AVI", "FLV", "WMV")
     private val TRANSPORT_STREAM_CONTENT_TYPES = setOf("video/mp2t", "video/vnd.dlna.mpeg-tts", "video/iso.segment", "audio/iso.segment")
     private val MEDIA_DESTS = setOf("video", "audio", "track")
@@ -115,7 +116,7 @@ object MediaCaptureDetector {
         val isMediaElementRange = headers.entries
             .firstOrNull { it.key.equals("Range", ignoreCase = true) }
             ?.value?.trim()?.lowercase() == "bytes=0-"
-        val looksLikeNonMediaAccept = accept.contains("application/json") || accept.contains("text/html")
+        val looksLikeNonMediaAccept = accept.contains("application/json") || accept.contains("text/html") || accept.startsWith("image/") || accept.startsWith("text/css")
         val safePageUrl = pageUrl ?: ""
         val now = System.currentTimeMillis()
 
@@ -371,7 +372,11 @@ object MediaCaptureDetector {
     ) {
         val generation = MediaCaptureStore.beginGeneration(tabId)
         ClintDownloadManager.applicationScope.launch {
-            val head = performProbe(url, headers, pageUrl)
+            probePermits.acquire()
+            val head = try {
+                if (MediaCaptureStore.generation(tabId) != generation) return@launch
+                performProbe(url, headers, pageUrl)
+            } finally { probePermits.release() }
             if (MediaCaptureStore.generation(tabId) != generation) return@launch
             val contentType = head?.contentType?.substringBefore(';')?.trim()?.lowercase()
             when {
