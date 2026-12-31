@@ -1,5 +1,18 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2368
+- `AllRail.kt` — عدّل: build
+- `AppearanceUi.kt` — عدّل: accentBody, show, showClassic
+- `BottomNav.kt` — عدّل: moreGroups
+- `Glass.kt` — عدّل: enter
+- `JbUi.kt` — عدّل: surface
+- `JoyFx.kt` — عدّل: install, off
+- `LibraryUi.kt` — عدّل: smartMenu
+- `Main.kt` — تعديل بره الدوال
+- `MusicUi.kt` — عدّل: applyTvView, buildFull, tvViewMode
+- `Settings.kt` — تعديل بره الدوال
+- `Theme.kt` — عدّل: cur, set
+
 ## v2367
 - `AllRail.kt` — أضاف: clearAsk, strip | عدّل: build
 - `JbUi.kt` — عدّل: draw, ring

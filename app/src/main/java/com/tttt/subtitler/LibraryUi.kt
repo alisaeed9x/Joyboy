@@ -632,7 +632,7 @@ class LibraryUi(
         lateinit var setRef: View
         val setBtn = hbtn("⚙️") { onSettings(setRef) }; setRef = setBtn; head.addView(setBtn)
         var searchRow: View? = null
-        val neoCompact = Design.isNeo() && !TvFocus.onCtx(act)
+        val neoCompact = !TvFocus.onCtx(act)
         val findBtn = if (!neoCompact) null else hbtn("🔍") {
             val r = searchRow ?: return@hbtn
             val imm = act.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
@@ -658,7 +658,7 @@ class LibraryUi(
         val toolRow = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2)) }
         toolRow.addView(sortBtn); toolRow.addView(distBtn); toolRow.addView(smartBtn); toolRow.addView(gridBtn)
         // سكرول أفقي بعرض كامل: كل زرار بعرضه الطبيعي — مفيش وزن ولا ضغط ولا زرار بيتقص
-        if (!Design.isNeo() || TvFocus.onCtx(act)) root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(toolRow) }, LinearLayout.LayoutParams(-1, -2))   // (v2348) نيو: الصف ده مكرر مع اللي تحت
+        if (TvFocus.onCtx(act)) root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(toolRow) }, LinearLayout.LayoutParams(-1, -2))   // (v2348) نيو: الصف ده مكرر مع اللي تحت
 
         // (v337) تقسيم المصطادة (بيظهر جوه فولدر المصطادة بس): الكل / من يوتيوب / من المتصفح
         if (!audio) {
@@ -676,7 +676,7 @@ class LibraryUi(
         root.addView(sRow, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(2)) })
         if (neoCompact) { searchRow = sRow; sRow.visibility = View.GONE }
         if (Design.isNeo() && !TvFocus.onCtx(act)) stateBox.addView(JbHero(act, th, JbUi.fx(act), "🗂", th.primary), 0, LinearLayout.LayoutParams(-1, ui.dp(100)))
-        if (Design.isNeo() && !TvFocus.onCtx(act)) neoHead = neoHeader().also { root.addView(it, LinearLayout.LayoutParams(-1, -2)) }
+        if (!TvFocus.onCtx(act)) neoHead = neoHeader().also { root.addView(it, LinearLayout.LayoutParams(-1, -2)) }
         // (v1537) مفهوم التصميم الجديد: شرائح «الكل · فيديو · موسيقى · تحميلات» تحت البحث — التصميم الجديد بس
         if (Design.isNew() && !audio) {
             val defs = listOf("الكل", "فيديو", "موسيقى", "تحميلات")
@@ -1032,7 +1032,7 @@ class LibraryUi(
             else { val sh = pool.shuffled(); toastMsg("🎲 عشوائي (${sh.size})"); onPlayFolder(FolderItem("__shuffle__", "🎲 عشوائي (${sh.size})", "", sh)) }
         }
         // (v2336) نيو: المرشحات في زرار «تصفية» فمش مكررة هنا
-        popup(anchor, if (Design.isNeo() && !TvFocus.onCtx(act)) items.filterNot { p -> listOf("المفضلة", "غير مُشاهَد", "قيد المشاهدة", "المقيّمة", "المرشّح", "آخر المشغّل").any { p.first.contains(it) } } else items)
+        popup(anchor, if (!TvFocus.onCtx(act)) items.filterNot { p -> listOf("المفضلة", "غير مُشاهَد", "قيد المشاهدة", "المقيّمة", "المرشّح", "آخر المشغّل").any { p.first.contains(it) } } else items)
     }
 
     fun render() {

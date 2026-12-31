@@ -101,7 +101,7 @@ object Glass {
         c.animate().cancel()
         c.alpha = 0f; c.scaleX = 0.82f; c.scaleY = 0.82f; c.translationY = 0f
         c.post {
-            if (Design.isNeo() && JoyFx.tapX >= 0 && c.width > 0) {
+            if (JoyFx.tapX >= 0 && c.width > 0) {
                 val at = IntArray(2); c.getLocationOnScreen(at)
                 c.pivotX = (JoyFx.tapX - at[0]).toFloat().coerceIn(0f, c.width.toFloat())
                 c.pivotY = (JoyFx.tapY - at[1]).toFloat().coerceIn(0f, c.height.toFloat())

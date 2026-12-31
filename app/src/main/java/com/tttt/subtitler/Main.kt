@@ -535,9 +535,6 @@ class MainActivity : Activity() {
         recreate()
     },
     ui.noHint()),
-                ui.section("🖼 التصميم (القديم · الجديد)", true,
-                    ui.button("🎨 تصميم التطبيق: " + Design.label(Design.cur()) + " (اختار التصميم · الوضع · اللون)") { Design.pick(this) },
-                    ui.noHint()),
                 ui.section("📱 نوع الجهاز (موبايل · تابلت · تلفزيون)", false,   // (v1409) موكاب المرحلة C: الجهاز اتقدّم بعد التصميم
                     ui.noHint(),
                     ui.chips(listOf("🔄 تلقائي", "📱 موبايل", "📟 تابلت", "📺 تلفزيون"), { DeviceUi.label(DeviceUi.pref()) }) { n ->

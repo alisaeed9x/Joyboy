@@ -80,7 +80,7 @@ object Design {
     fun isNeo(): Boolean = cur() == NEO
     fun label(d: String): String = when (d) { MATERIAL -> "ماتيريال"; NEO -> "نيو"; else -> "كلاسيك" }
     /** (v1248) التصميم الحالي: كلاسيك (القديم · الافتراضي) · فانيلا (الجديد) · ماتيريال (Material You). ui_new القديم بيتحوّل لفانيلا · (v1595) مودرن: تصميم رابع بلوحات علي المرجعية (كحلي/لافندر) */
-    fun cur(): String = try { val s = Cfg.str("ui_design", ""); if (s == MATERIAL || s == NEO) s else CLASSIC } catch (_: Throwable) { CLASSIC }   // (v1682) أي قيمة قديمة (فانيلا/مودرن) = كلاسيك، من غير انهيار
+    fun cur(): String = CLASSIC   // (v2368 — طلب علي) شكل واحد بس في البرنامج كله؛ الحركات شغّالة من JoyFx
     /** هيكل الواجهة الجديدة (كارت كمّل المشاهدة، شاشة التحديث…) شغّال في فانيلا وماتيريال؛ كلاسيك متلمسش */
     fun isNew(): Boolean = cur() == MATERIAL
     fun isMaterial(): Boolean = cur() == MATERIAL
@@ -89,7 +89,6 @@ object Design {
         val old = cur(); if (old == d) return
         try { Cfg.put("mode_" + old, com.tttt.subtitler.mtui.ThemeMode.peek(ctx).toString()) } catch (_: Throwable) {}
         Cfg.put("ui_design", d)
-        com.jhaiian.clint.ui.joyNeo = d == NEO
         try { Cfg.str("mode_" + d, "").toIntOrNull()?.let { com.tttt.subtitler.mtui.ThemeMode.set(ctx, it) } } catch (_: Throwable) {}
     }
     fun next(): String = order[(order.indexOf(cur()) + 1) % order.size]

@@ -11,3 +11,7 @@ tr_sheet_v2
 ytp_notif_off
 # mini_fy: بيتقرا بـ Cfg.flt في TvMiniCard.placeBubble (الفاحص مابيعرفش flt)
 mini_fy
+# (v2368) بقايا اختيار التصميم بعد توحيد الشكل — تتشال مع كود نيو/ماتيريال
+ui_design
+joy_acc_d
+joy_acc_l

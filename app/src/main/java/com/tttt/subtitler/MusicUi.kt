@@ -1005,9 +1005,9 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     /** (v2357) شكل العرض على التلفزيون (نيو): 0 غلاف وكلمات · 1 كلمات كبيرة · 2 غلاف بس */
     private var tvViewBtn: TextView? = null
     private val tvViewNames = arrayOf("▦ غلاف وكلمات", "▤ كلمات كبيرة", "◉ غلاف بس")
-    private fun tvViewMode(): Int = if (Design.isNeo()) (Cfg.str("tv_music_view", "0").toIntOrNull() ?: 0).coerceIn(0, 2) else 0
+    private fun tvViewMode(): Int = (Cfg.str("tv_music_view", "0").toIntOrNull() ?: 0).coerceIn(0, 2)
     private fun applyTvView() {
-        if (!tvMode || !Design.isNeo()) return
+        if (!tvMode) return
         val m = tvViewMode()
         tvViewBtn?.text = tvViewNames[m]
         orb.visibility = if (m == 1) View.INVISIBLE else View.VISIBLE
@@ -1059,7 +1059,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         bPrev.setOnClickListener { if (MusicEngine.current != null) orb.commit(-1) }
         bNext.setOnClickListener { if (MusicEngine.current != null) orb.commit(1) }
         bPlay.setOnClickListener { toggle() }
-        val tvNeo = tvMode && Design.isNeo()   // (v2357) التلفزيون نيو: النوم والشكل والقايمة في نفس صف التشغيل
+        val tvNeo = tvMode   // (v2357) التلفزيون نيو: النوم والشكل والقايمة في نفس صف التشغيل
         fun side(v: View) = ctl.addView(v, LinearLayout.LayoutParams(0, ui.dp(40), 1.6f).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
         if (tvNeo) {
             side(bSleep)

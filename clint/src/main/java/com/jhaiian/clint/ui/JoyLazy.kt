@@ -39,7 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
 /** سمة «نيو» شغالة؟ التطبيق بيظبطها */
-@Volatile var joyNeo = false
+@Volatile var joyNeo = true
 
 private val BOUNCE = CubicBezierEasing(0.35f, 0f, 0.15f, 1.12f)
 
