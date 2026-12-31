@@ -1,6 +1,15 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2382** — Joyboy v2382 — تصليح بيلد التحميلات الداخلية (فوق v2381)
+  - ملفات: BottomNav.kt, DownloadsInside.kt, Main.kt, ModelCenterUi.kt, TvUpdate.kt, Upd.kt, DownloadDestinationGate.kt, DownloadManualDialog.kt, DownloadsActivity.kt, DownloadsPage.kt, DownloadsPageHost.kt, DownloadsRedownloadHelper.kt, ManualDownloadDialogHelper.kt
+- **v2381** — Joyboy v2381 — تصليح بيلد v2379 (فوق v2380)
+- **v2380** — Joyboy v2380 — سؤال التثبيت على التلفزيون (فوق v2379)
+- **v2379** — Joyboy v2379 — التحميلات بقت صفحة داخلية (فوق v2378)
+- **v2378** — Joyboy v2378 — اشتراكات التلفزيون و«شاهد أيضاً» (فوق v2377)
+  - ملفات: PlayTarget.kt, Player.kt, RemoteClient.kt, TvLink.kt
+- **v2377** — Joyboy v2377 — ميني بلاير التلفزيون وخروجه من الموسيقى (فوق v2376)
+  - ملفات: Main.kt, MainBackup.kt, MediaOps.kt, MusicService.kt, MusicUi.kt, Player.kt, PlayerQuiz.kt, TvHome.kt, TvHomeStorage.kt, TvLink.kt, TvMiniPlay.kt, VideoScan.kt
 - **v2376** — Joyboy v2376 — لوج التلفزيون كامل (فوق v2375)
   - ملفات: LogArchiveUi.kt, Player.kt, TvHome.kt, TvLogPull.kt
 - **v2375** — Joyboy v2375 — فصل التلفزيون يظهر، الهوت سبوت، ولوج التلفزيون (فوق v2374)
@@ -9,18 +18,6 @@
   - ملفات: BrowserOpen.kt, Player.kt, PlayerRail.kt, RemoteClient.kt, RemoteService.kt, TvBrowserGate.kt, TvHome.kt, TvLink.kt, TvPlayerBar.kt, TvRelated.kt, TvUpdate.kt
 - **v2373** — Joyboy v2373 — موسيقى التلفزيون وفصل الموبايل (فوق v2372)
   - ملفات: Main.kt, TvHome.kt, TvLink.kt, TvSkinHomes.kt
-- **v2372** — Joyboy v2372 — رجوع التسجيلات وفلتر اللاقط (فوق v2371)
-  - ملفات: LibraryUi.kt, RecKind.kt, MediaCaptureModels.kt, MediaCaptureSizeFilter.kt
-- **v2371** — Joyboy v2371 — تحميل أخف، وتصليح الانتقالات والواجهة (فوق v2370)
-  - ملفات: AllRail.kt, BottomNav.kt, HistRails.kt, LibraryUi.kt, ModelCenterUi.kt, NavAnim.kt, DownloadsActivity.kt, DownloadsLibrary.kt, DownloadsQueue.kt, MediaCaptureDetector.kt, MediaCaptureModels.kt
-- **v2370** — Joyboy v2370 — لاقط الفيديو أخف (فوق v2369)
-  - ملفات: MediaCaptureDetector.kt
-- **v2369** — Joyboy v2369 — رجوع الشكل الجديد من غير نقرشة، ودايرة التحديث (فوق v2368)
-  - ملفات: JbUi.kt, Theme.kt, UpdNeo.kt, UpdRing.kt
-- **v2368** — Joyboy v2368 — شكل واحد بكل الحركات (فوق v2367)
-  - ملفات: AllRail.kt, AppearanceUi.kt, BottomNav.kt, Glass.kt, JbUi.kt, JoyFx.kt, LibraryUi.kt, Main.kt, MusicUi.kt, Settings.kt, Theme.kt, JoyLazy.kt
-- **v2367** — Joyboy v2367 — شيلنا النقرشة من «نيو» (فوق v2366)
-  - ملفات: AllRail.kt, JbUi.kt, LibraryUi.kt, Prewarm.kt, MainActivity.kt, PageSkeleton.kt, PanicCover.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

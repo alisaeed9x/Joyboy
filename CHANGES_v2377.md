@@ -36,3 +36,28 @@
 - TvLink.kt + MusicService.kt: TvAudio.adoptAt (التلفزيون يروح لنفس الأغنية)، MusicEngine.ctx()، TvPrefetch.drop + نداءها في onEnded.
 - MusicUi.kt (v2378): التلفزيون ما بيضيفش lyrPanel/topTv/lyrBtn ولا زرار وضع العرض، وما بينداش loadLyrics ولا noKeysDialog ولا lyricsTick/lyricsPoll، وقايمة ⋯ من غير مجموعة الكلمات.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+✏️ عدّل:   AI_GUIDE.md
+➕ أضاف:  CHANGES_v2377.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/MainBackup.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MediaOps.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicService.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/PlayerQuiz.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvHome.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/TvHomeStorage.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvLink.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/TvMiniPlay.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/VideoScan.kt
+✏️ عدّل:   dev-tests/check_player_hub.sh
+➕ أضاف:  docs/FEATURES.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2376-run788` (للرجوع: Actions ← Rollback)

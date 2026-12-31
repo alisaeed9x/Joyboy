@@ -1,5 +1,33 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2382
+- `BottomNav.kt` — تعديل بره الدوال
+- `DownloadsInside.kt` — أضاف: back, close, show
+- `Main.kt` — أضاف: openDownloadsPage, openHistFromDownloads | عدّل: onBackPressed, onDestroy, onNewIntent, onRequestPermissionsResult, onResume, openClintDownloads
+- `ModelCenterUi.kt` — عدّل: openDownloads
+- `TvUpdate.kt` — أضاف: waitingApk | عدّل: install, resumePending
+- `Upd.kt` — عدّل: viaBrowser
+
+## v2378
+- `PlayTarget.kt` — عدّل: pushAllNow
+- `Player.kt` — عدّل: tvTabRows
+- `RemoteClient.kt` — أضاف: subsForTv | عدّل: sendKeys
+- `TvLink.kt` — عدّل: startWatcher
+
+## v2377
+- `Main.kt` — أضاف: tvMusicAsk, tvMusicHome, tvMusicLeave | عدّل: ensureMusic, onBackPressed, onStop, openClintBrowser, webSearch, ytAudioStep | حذف: afterTextChanged, askShared, askTv, backupFromFile, backupToFile, beforeTextChanged, clipAction, clipAskHls, clipDownload, clipHeaders, clipPlay, clipResolveThen, ensureYtPip, fullFromFile, fullJson, fullToFile, globalSearch, go, head, hideBrowserLoading, histOpenTarget, onTextChanged, openHistRails, openSettingsRoot, openSettingsTab, openTaskOutput, openYtFromIntent, openYtPage, playClip, playWeb, playYt, playYtAudio, playYtHere, px, restoreAuto, restoreBackup, restoreFull, row, run, sendYtToTv, showBrowserLoading, showYtHistory, startupPopups, syncNav, tvToLauncher, updateUpdBadge, updateYtBadge, ytBackgroundSync, ytDownload, ytDownloadAsk, ytStart, ytStartLegacy, ytStartPage
+- `MainBackup.kt` — أضاف: afterTextChanged, askShared, askTv, backupFromFile, backupToFile, beforeTextChanged, clipAction, clipAskHls, clipDownload, clipHeaders, clipPlay, clipResolveThen, ensureYtPip, fullFromFile, fullJson, fullToFile, globalSearch, go, head, hideBrowserLoading, histOpenTarget, onTextChanged, openHistRails, openSettingsRoot, openSettingsTab, openTaskOutput, openYtFromIntent, openYtPage, playClip, playWeb, playYt, playYtAudio, playYtHere, px, restoreAuto, restoreBackup, restoreFull, row, run, sendYtToTv, showBrowserLoading, showYtHistory, startupPopups, syncNav, tvToLauncher, updateUpdBadge, updateYtBadge, ytBackgroundSync, ytDownload, ytDownloadAsk, ytStart, ytStartLegacy, ytStartPage
+- `MediaOps.kt` — عدّل: playCur
+- `MusicService.kt` — أضاف: adoptAt, ctx, drop | عدّل: onEnded
+- `MusicUi.kt` — أضاف: tvFocusGraph | عدّل: buildFull, ensureArt, fetchArt, moreSheet, showFull, tick
+- `Player.kt` — عدّل: abTick, flashCardShow, loopLnTick, nextUpTick, paint, rcPmList, say, shadowTick, silSkipTick, songSkipTick, statTick, tvUpTick | حذف: chaptersSheet, clearRow, dataMgmtSheet, flashcardsSheet, learnSheet, learnStatsSheet, loadChapters, onChaptersReady, parseChapters, reverseQuizSheet, subPosExtra, v469Tick
+- `PlayerQuiz.kt` — أضاف: chaptersSheet, clearRow, dataMgmtSheet, flashcardsSheet, learnSheet, learnStatsSheet, loadChapters, onChaptersReady, paint, parseChapters, reverseQuizSheet, subPosExtra, v469Tick
+- `TvHome.kt` — عدّل: addCards, afterTextChanged, askVideoPermission, beforeTextChanged, card, closeFolder, dispatchKeyEvent, fillHistory, firstFocusable, foldSort, foldView, gridInto, host, hrow, isSd, lab, onCreate, onDestroy, onTextChanged, openFolderView, pageEnter, perRow, pill, playFile, sectionTitle, setTab, showHome, skinPage, storageVideos, tile, vidSort, vidView, videoItemView | حذف: addFolderCards, fillStorageHome, fillStorageView, fillVideosPage, folderCard, homeFolderTile, miniFolder, msg, musicCard, openMusicPlayer, playTvMusic, render, showMusicPage, showStorage, showVideosPage, skinEmpty, sortMenu, titleWithBtn, viewMenu
+- `TvHomeStorage.kt` — أضاف: addFolderCards, afterTextChanged, applyMiniPad, beforeTextChanged, fillStorageHome, fillStorageView, fillVideosPage, folderCard, homeFolderTile, lab, miniFolder, miniVideo, msg, musicCard, onTextChanged, openMusicPlayer, playTvMusic, render, showMusicPage, showStorage, showVideosPage, skinEmpty, sortMenu, titleWithBtn, viewMenu
+- `TvLink.kt` — عدّل: musicCmd, startWatcher, touch
+- `TvMiniPlay.kt` — أضاف: add, attach, build, detach, dp, full, pad, paint, place, refresh, run, show, stopNow
+- `VideoScan.kt` — أضاف: trackArtPath
+
 ## v2376
 - `LogArchiveUi.kt` — عدّل: content
 - `Player.kt` — عدّل: buildPlayer, dispatchKeyEvent, onPlaybackStateChanged, onPlayerError
