@@ -496,15 +496,7 @@ class LibraryUi(
         listV.animate().translationY(0f).setDuration(250).start()
         ptr.animate().alpha(0f).translationY(-ui.dp(50).toFloat()).setDuration(250).start()
     }
-    private fun dropAnim() {
-        listV.post {
-            for (i in 0 until listV.childCount) {
-                val c = listV.getChildAt(i)
-                c.alpha = 0f; c.translationY = -ui.dp(28).toFloat()
-                c.animate().alpha(1f).translationY(0f).setStartDelay(i * 45L).setDuration(380).setInterpolator(DecelerateInterpolator()).start()
-            }
-        }
-    }
+    private fun dropAnim() {}   // (v2390 — طلب علي) من غير سقوط للعناصر بعد التحديث
     private fun markPlayed(v: VideoItem) {
         if (newKeys.remove(keyOf(v))) try { newFile.writeText(newKeys.joinToString("\n")) } catch (_: Exception) {}
         Cfg.put(K + "lib_last", v.uri); Cfg.put(K + "lib_last_f:" + v.folderKey, v.uri)

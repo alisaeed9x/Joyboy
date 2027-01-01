@@ -2891,10 +2891,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val sw = cardW()
             val vi = items[p]
             v.animate().cancel()
-            if (animRows && p < 6) {   // (v1991 — تصميم علي) 20ms بين الكروت · 200ms للكارت · ارتفاع 8dp · آخر بند بيخلص عند 300ms
-                v.alpha = 0f; v.translationY = ui.dp(8).toFloat()
-                v.animate().alpha(1f).translationY(0f).setStartDelay(p * 20L).setDuration(Skins.dur(200L)).setInterpolator(Motion.PAGE_EASE_PUB).start()
-            } else { v.alpha = 1f; v.translationY = 0f }
+            v.alpha = 1f; v.translationY = 0f   // (v2390) من غير ظهور تدريجي
             c.title.text = vi.title
             c.newB.visibility = if (YtNotify.isNew(vi.id)) View.VISIBLE else View.GONE   // (v1144)
             fillChips(c.meta, if (YtRss.isShort(vi.id)) "🩳 شورتس" else "", vi.channel + if (vi.chanVerified) " ✔" else "", ageTxt(vi), YtAge.views(YtAge.count(vi)))   // (v1303) ✔ التوثيق
@@ -2971,10 +2968,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val it = items[p]
             // (v354) أنيميشن سلس: لو الصف لسه بيظهر من عرض جديد (أول 9 صفوف) بيدخل fade + slide بتتابع، غير كده بيتصفّر من أي أنيميشن قديم
             v.animate().cancel()
-            if (animRows && p < 6) {   // (v1991 — تصميم علي) نفس السبيك: 20ms · 200ms · 8dp · إجمالي 300ms
-                v.alpha = 0f; v.translationY = ui.dp(8).toFloat()
-                v.animate().alpha(1f).translationY(0f).setStartDelay(p * 20L).setDuration(Skins.dur(200L)).setInterpolator(Motion.PAGE_EASE_PUB).start()
-            } else { v.alpha = 1f; v.translationY = 0f }
+            v.alpha = 1f; v.translationY = 0f   // (v2390) من غير ظهور تدريجي
             hd.title.text = it.title
             val cm = it.kind == 3 || it.kind == 4 || it.id == "act"
             hd.box.visibility = if (cm) View.GONE else View.VISIBLE

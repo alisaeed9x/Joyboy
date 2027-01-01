@@ -166,16 +166,15 @@ object Motion {
         v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         v.visibility = View.VISIBLE
         v.alpha = 0f
-        v.translationX = 0f; v.translationY = dp(v, 24f)   // (v2037) من تحت مش من الجنب
-        v.scaleX = 0.93f; v.scaleY = 0.93f
+        v.translationX = 0f; v.translationY = dp(v, 12f)   // (v2390) تلاشي وطلوع خفيف بس
+        v.scaleX = 1f; v.scaleY = 1f
     }
 
     /** الحركة نفسها — بتتنادى في نفس فريم الدوسة عشان ما تستناش أول layout ولا الداتا */
     fun pageIn(v: View, side: Int) {
         v.animate().setStartDelay(0L).alpha(1f).translationX(0f).translationY(0f).scaleX(1f).scaleY(1f)
-            .setDuration(Skins.dur(PAGE_BOUNCE_MS)).setInterpolator(BOUNCE)
+            .setDuration(Skins.dur(200L)).setInterpolator(PAGE_EASE)
             .withEndAction { try { v.setLayerType(View.LAYER_TYPE_NONE, null) } catch (_: Throwable) {} }.start()
-        v.post { try { JoyFx.cascade(v) } catch (_: Throwable) {} }
     }
 
     /**

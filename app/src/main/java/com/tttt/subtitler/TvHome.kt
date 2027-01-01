@@ -3449,6 +3449,12 @@ class TvActivity : Activity() {
         else if (r.url.isNotEmpty() || Recents.ytIdOf(r) != null) {   // (v568) كان بيفتح اللينك المحفوظ كصفحة ويب فيروح للمتصفح؛ دلوقتي: يوتيوب بالمعرّف في قسم يوتيوب، والباقي كفيديو
             val yid = Recents.ytIdOf(r)
             if (yid != null) { openYt(yid, r.title); return }   // (v570) يوتيوب على طول في المشغّل
+            // (v2390) لينك من السجل يتشغّل في المشغّل على طول بالهيدرز المحفوظة — مش عن طريق المتصفح (اللي محتاج الموبايل)
+            if (!CastCache.isCast(r.url)) {
+                val w = try { WebVideos.load(this).firstOrNull { it.url == r.url } } catch (_: Throwable) { null }
+                try { PlayerHub.finishIfLocal(this) } catch (_: Throwable) {}
+                TvDirect.playLink(this, r.url, r.title, w?.ref.orEmpty(), w?.ua.orEmpty(), w?.cookie.orEmpty(), (r.posSec * 1000).toLong(), false, w?.page.orEmpty()); return
+            }
             if (TvDirect.tryOpen(this, r.url, Links.VIDEO, r.title, "", "", "", 0L)) return
             startActivity(Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("force_phone", true)
