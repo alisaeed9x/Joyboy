@@ -172,6 +172,14 @@ object PlayerRail {
     /** (v1883 — طلب علي) نفس الجلب بس بيرجّع العناصر نفسها (بدون لامبدا) عشان الكاش الخلفي يخزّنها.
      *  second = المصادر ردّت فعلًا (حتى لو القايمة فاضية) — نفس تمييز subsRows بين «فاضي» و«فشل». */
     fun subsItemsRaw(): Pair<List<NpItem>, Boolean> {
+        // (v2390) التلفزيون: اشتراكات الموبايل اللي وصلت هي المصدر الأول
+        JoyApp.inst?.let { app ->
+            if (DeviceUi.isTv(app)) {
+                YtFeedStore.load(app); YtFeedStore.requestRefresh()
+                val fromPhone = YtFeedStore.subs
+                if (fromPhone.isNotEmpty()) return fromPhone to true
+            }
+        }
         val out = LinkedHashMap<String, NpItem>()
         var logged = false
         var anyOk = false

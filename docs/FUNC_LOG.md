@@ -1,5 +1,15 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2390
+- `JoyFx.kt` — عدّل: cascade
+- `LibraryUi.kt` — عدّل: dropAnim
+- `Motion.kt` — عدّل: pageIn, pagePrepare
+- `MtFeed.kt` — عدّل: push
+- `PlayerRail.kt` — عدّل: subsItemsRaw
+- `TvHome.kt` — عدّل: playRecent
+- `TvRelated.kt` — أضاف: fetchRelated | عدّل: hasSubs, related
+- `YtProUi.kt` — عدّل: cardView, getView
+
 ## v2389
 - `TvFiles.kt` — عدّل: getView
 - `TvHome.kt` — عدّل: renderPrayer, runSearch, showTvSettings, tile, vTile, ytListItem

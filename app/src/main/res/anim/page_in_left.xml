@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- (v2037) الصفحة الداخلة: تكبير من 0.93 + صعود خفيف + ارتداد (460ms) — من غير إزاحة أفقية -->
-<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@interpolator/joy_bounce" android:fillAfter="true">
-    <alpha android:fromAlpha="0.0" android:toAlpha="1.0" android:duration="300"/>
-    <scale android:fromXScale="0.93" android:toXScale="1.0" android:fromYScale="0.93" android:toYScale="1.0" android:pivotX="50%" android:pivotY="50%" android:duration="460"/>
-    <translate android:fromYDelta="3%p" android:toYDelta="0" android:duration="460"/>
+<!-- (v2390) دخول كل الصفحات: تلاشي + طلوع خفيف من غير ارتداد ولا تكبير -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/decelerate_cubic">
+    <alpha android:fromAlpha="0.0" android:toAlpha="1.0" android:duration="200"/>
+    <translate android:fromYDelta="2%p" android:toYDelta="0" android:duration="220"/>
 </set>

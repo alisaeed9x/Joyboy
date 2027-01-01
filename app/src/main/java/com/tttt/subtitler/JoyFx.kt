@@ -141,24 +141,7 @@ object JoyFx {
 
     /** كل القوايم في الصفحة: بنودها تدخل ورا بعض، واللي يظهر مع السكرول يتحرك هو كمان */
     fun cascade(root: View): Boolean {
-        if (off(root)) return true
-        val found = ArrayList<ViewGroup>()
-        lists(root, 0, found)
-        if (found.isEmpty()) return false
-        val tv = isTv(root)
-        var i = 0
-        for (g in found) {
-            val style = groups[g] ?: (if (tv) 0 else turn++ % 5)
-            groups[g] = style
-            for (n in 0 until g.childCount) {
-                val k = g.getChildAt(n)
-                if (!onScreen(k) || shown[k] == true) continue
-                enter(k, style, minOf(i++, 14) * 45L)
-                if (n == 0 && !tv) shine(k)
-            }
-        }
-        watch(root)
-        return true
+        return true   // (v2390 — طلب علي) حركة دخول واحدة للصفحة بس: من غير حركة عناصر ولا لمعة
     }
 
     private fun watch(root: View) {

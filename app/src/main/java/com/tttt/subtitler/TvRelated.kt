@@ -11,10 +11,21 @@ import java.net.URLEncoder
 object TvRelated {
     fun phoneOn(): Boolean = try { TvLink.remoteList().any { it.alive() } } catch (_: Throwable) { false }
 
-    fun hasSubs(): Boolean = try { phoneOn() || YtStore.read(YtStore.SUBS).isNotEmpty() || YtAccount.loggedIn() } catch (_: Throwable) { false }
+    fun hasSubs(): Boolean = try { phoneOn() || YtFeedStore.subs.isNotEmpty() || YtStore.read(YtStore.SUBS).isNotEmpty() || YtAccount.loggedIn() } catch (_: Throwable) { false }
 
     /** المقترحات ← تفاصيل الفيديو ← بحث بعنوانه (من غير حساب) */
     fun related(id: String): List<NpItem> {
+        // (v2390) مهلة ٩ ثواني: بعدها نعرض فيديوهات الموبايل بدل «بيحمّل» على طول
+        val job = java.util.concurrent.FutureTask(java.util.concurrent.Callable { fetchRelated(id) })
+        Thread(job).apply { isDaemon = true }.start()
+        try { val l = job.get(9, java.util.concurrent.TimeUnit.SECONDS); if (l.isNotEmpty()) return l } catch (_: Exception) {}
+        JoyApp.inst?.let { YtFeedStore.load(it) }
+        val fromPhone = (YtFeedStore.home + YtFeedStore.subs).filter { it.id != id }
+        if (fromPhone.isNotEmpty()) return fromPhone
+        return try { job.get(20, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) { emptyList() }
+    }
+
+    private fun fetchRelated(id: String): List<NpItem> {
         try { val l = YtNext.fetch(id).first; if (l.isNotEmpty()) return l } catch (e: Throwable) { LogStore.err("TvRelated:next", e) }
         try { val l = YtNp.details(id)?.related.orEmpty(); if (l.isNotEmpty()) return l } catch (e: Throwable) { LogStore.err("TvRelated:details", e) }
         val title = oembed(id)?.optString("title").orEmpty()

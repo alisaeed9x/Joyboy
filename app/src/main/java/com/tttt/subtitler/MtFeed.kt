@@ -35,11 +35,14 @@ object MtFeed {
 
     private fun push() {
         val now = System.currentTimeMillis()
-        val signed = MtYt.signedIn()
+        val mt = MtYt.signedIn()
+        var subs = if (mt) MtYt.subscriptions().take(40) else emptyList()
+        // (v2390) مش مسجّل في MeeTube أو رجع فاضي: اشتراكات البرنامج نفسه (حساب يوتيوب + القنوات المحفوظة)
+        if (subs.isEmpty()) subs = PlayerRail.subsItemsRaw().first.filter { it.kind == 0 }.take(40)
+        val signed = mt || subs.isNotEmpty()
         val j = JSONObject().put("signed", signed).put("at", now)
         if (signed) {
-            val subs = MtYt.subscriptions().take(40)
-            val home = MtYt.homeFeed().filter { h -> subs.none { it.id == h.id } }.take(40)
+            val home = if (mt) MtYt.homeFeed().filter { h -> subs.none { it.id == h.id } }.take(40) else emptyList()
             if (subs.isEmpty() && home.isEmpty()) { lastAt = now - 14L * 60_000L; return }   // فشل الجلب: ما نمسحش اللي على التلفزيون — جرّب تاني بعد دقيقة
             j.put("subs", arr(subs)).put("home", arr(home))
         }
