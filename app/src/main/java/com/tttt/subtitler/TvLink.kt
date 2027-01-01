@@ -163,7 +163,12 @@ object TvLink {
                         if (rm.announced && !rm.alive()) {   // (v2401) الحالة الحقيقية: نفس مهلة النبضة، من غير ١٠ دقايق كلام
                             rm.announced = false
                             phoneLost = true
-                            TvNotify.show(app, "link.down", "📱 الاتصال فصل — " + rm.name, 4000L, TvNotify.P_LINK_DOWN, 20000L)   // (v2407) إشعار واحد موحّد، مش بيتكرر مع النبضات
+                            TvNotify.show(app, "link.down", "📱 الاتصال فصل — " + rm.name, 4000L, TvNotify.P_LINK_DOWN, 20000L)
+                            // (v2409) فيديو المتصفح اللي محتاج الموبايل: نقولها بكلام واضح بدل ما الصورة تقف في صمت
+                            try {
+                                val src = PlayerHub.curUri()?.toString() ?: PlayTarget.nowSrc
+                                if (src != null && CastCache.isCast(src)) TvNotify.show(app, "video.needphone", "الفيديو يحتاج إلى اتصال الموبايل لاستكمال التشغيل. يرجى إعادة توصيل Joyboy.", 7000L, TvNotify.P_VIDEO, 60000L)
+                            } catch (_: Throwable) {}   // (v2407) إشعار واحد موحّد، مش بيتكرر مع النبضات
                         }
                     }
                 } catch (_: Throwable) {}
