@@ -508,3 +508,5 @@ com/tttt/subtitler/TvNotify.kt
 com/tttt/subtitler/ArtPick.kt
 com/tttt/subtitler/TvConn.kt
 com/tttt/subtitler/TvLinkFg.kt
+com/tttt/subtitler/LinkBanner.kt
+com/tttt/subtitler/TvKeep.kt
