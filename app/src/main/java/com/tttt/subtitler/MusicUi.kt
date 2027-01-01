@@ -1035,6 +1035,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private val tvMode = DeviceUi.isTv(act)
     // (v2377) تلفزيون: قايمة الأغاني الجانبية (طلب علي: قايمة جنب الغلاف + تركيز عليها)
     private var tvListCol: LinearLayout? = null
+    private var tvQueuePanel: FrameLayout? = null   // (v2408) لوحة الطابور: نص الشاشة، زجاج
     private var tvListSig = ""
 
     /** (v2357) شكل العرض على التلفزيون (نيو): 0 غلاف وكلمات · 1 كلمات كبيرة · 2 غلاف بس */
@@ -1063,6 +1064,20 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             TvFocus.selfRing(row, th.primary, d)
             row.id = View.generateViewId()
             col.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(4) })
+        }
+    }
+
+    /** (v2408) فتح/قفل لوحة الطابور — والتركيز بيرجع لزرار الفتح، والموسيقى ما بتتأثرش */
+    private fun tvQueueToggle(anchor: View?) {
+        val p = tvQueuePanel ?: return
+        val open = p.visibility != View.VISIBLE
+        p.visibility = if (open) View.VISIBLE else View.GONE
+        if (open) {
+            tvListSig = ""
+            tvListCol?.let { tvSongs(it) }
+            p.post { try { (tvListCol?.getChildAt(MusicEngine.idx.coerceAtLeast(0)) ?: tvListCol?.getChildAt(0) ?: p).requestFocus() } catch (_: Throwable) {} }
+        } else {
+            p.post { try { anchor?.requestFocus() } catch (_: Throwable) {} }
         }
     }
 
@@ -1157,7 +1172,9 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (tvMode) {   // (v2396) أزرار علي بس: خروج · خلفية · القوايم · … · السرعة · كلمات/غلاف
             side(toolPill("✕ خروج") { try { MusicEngine.stopAll(); MusicService.stop(act) } catch (e: Throwable) { LogStore.err("MusicUi:tvExit", e) }; hideFull() })
             side(toolPill("🎧 خلفية") { hideFull() })
-            side(toolPill("📃 القوايم") { tvListsSheet() })
+            val qb = toolPill("📃 الطابور") { }
+            qb.setOnClickListener { tvQueueToggle(qb) }   // (v2408) لوحة الطابور بنص الشاشة، والقفل بيرجّع التركيز هنا
+            side(qb)
         }
         ctl.addView(bShuffle, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
         ctl.addView(bPrev, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
@@ -1227,16 +1244,22 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         middle.addView(eq, FrameLayout.LayoutParams(-1, -1))      // (v320) الإيكولايزر أول طبقة: ورا الكلمات وورا الدايرة
         if (tvMode) {
             // (v2377) تلفزيون: الغلاف والتحكم في ناحية، وقايمة الأغاني الحالية في ناحية — الريموت بيتنقّل بينهم
-            val sideCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = I18n.pageDir }
-            val listCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
-            tvListCol = listCol
+            middle.addView(inner, FrameLayout.LayoutParams(-1, -1))
+            // (v2408) لوحة الطابور: نص الشاشة تقريبًا، خلفية زجاج، مقفولة افتراضيًا — الموسيقى ما بتتوقفش وهي بتتفتح
+            val panel = FrameLayout(act).apply {
+                visibility = View.GONE
+                background = ui.box(Glass.alpha(th.card, 0xE6), th.border, 18)
+                isClickable = true
+                clipChildren = false
+            }
+            val listCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(10)) }
             val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(listCol) }
-            sideCol.addView(ui.text("📃 الأغاني", 12f, th.muted, true).apply { setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(6)) }, LinearLayout.LayoutParams(-1, -2))
-            sideCol.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
-            val split = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; clipChildren = false }
-            split.addView(inner, LinearLayout.LayoutParams(0, -1, 1.25f))
-            split.addView(sideCol, LinearLayout.LayoutParams(0, -1, 1f))
-            middle.addView(split, FrameLayout.LayoutParams(-1, -1))
+            panel.addView(ui.text("📃 الطابور", 13f, th.text, true).apply { setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)) }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP))
+            panel.addView(sv, FrameLayout.LayoutParams(-1, -1).apply { topMargin = ui.dp(34) })
+            tvQueuePanel = panel
+            tvListCol = listCol
+            val pw = (act.resources.displayMetrics.widthPixels * 0.46f).toInt()
+            middle.addView(panel, FrameLayout.LayoutParams(pw, -1, Gravity.END).apply { topMargin = ui.dp(4); bottomMargin = ui.dp(4); marginEnd = ui.dp(8) })
             middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1))   // (v2385) «📝 كلمات» لسه فوق
             tvSongs(listCol)
         } else { middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1)); middle.addView(inner, FrameLayout.LayoutParams(-1, -1)) }
@@ -1699,7 +1722,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             }
             paint()
             if (fullOn) { if (!tvMode || lyrOn) { lyricsTick(); lyricsPoll() }; eq.bind(MusicEngine.sessionId, canEq()) }
-            if (fullOn && tvMode) tvListCol?.let { tvSongs(it) }   // (v2377) القايمة الجانبية تتحدّث مع الأغنية   // (v2378) التلفزيون: مفيش كلمات تتحدّث
+            if (fullOn && tvMode && tvQueuePanel?.visibility == View.VISIBLE) tvListCol?.let { tvSongs(it) }   // (v2377) القايمة الجانبية تتحدّث مع الأغنية   // (v2378) التلفزيون: مفيش كلمات تتحدّث
         }
         try { paintRemote() } catch (e: Throwable) { LogStore.err("MusicUi:remote", e) }
         if (fullOn) paintTools()
