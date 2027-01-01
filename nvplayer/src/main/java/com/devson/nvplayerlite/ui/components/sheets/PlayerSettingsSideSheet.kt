@@ -1550,7 +1550,7 @@ private fun LongPressStepButton(
     onStep: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val isPressed = false   // (v2393) من غير حركة دوسة
 
     Box(
         modifier = Modifier

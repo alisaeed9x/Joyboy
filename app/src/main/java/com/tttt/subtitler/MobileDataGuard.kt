@@ -362,7 +362,7 @@ object MobileDataGuard {
         info.addView(icon, LinearLayout.LayoutParams(dp(icSize), dp(icSize)))
         pulse = ObjectAnimator.ofPropertyValuesHolder(icon,
             PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.12f), PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.12f)).apply {
-            duration = 700L; repeatCount = ObjectAnimator.INFINITE; repeatMode = ObjectAnimator.REVERSE; start()
+            duration = 700L; repeatCount = ObjectAnimator.INFINITE; repeatMode = ObjectAnimator.REVERSE   // (v2393) من غير نبض
         }
         info.addView(TextView(act).apply {
             text = "إنت على داتا الموبايل"; textSize = if (land) 20f else 26f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER

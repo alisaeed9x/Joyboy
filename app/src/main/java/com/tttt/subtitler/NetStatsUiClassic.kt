@@ -200,7 +200,7 @@ class NetStatsUiClassic(private val act: Activity, private val ui: Ui, private v
             duration = 2400; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE
             interpolator = android.view.animation.AccelerateDecelerateInterpolator()
             addUpdateListener { val v = it.animatedValue as Float; mascotV.translationY = -ui.dp(3) * v }
-            start()
+            // (v2393) ثابتة: من غير حركة مستمرة
         }
         val tc = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         tc.addView(ui.text("مركز التنزيلات", 24f, gold, true))

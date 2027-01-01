@@ -853,7 +853,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             duration = 2400; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE
             interpolator = easeStd
             addUpdateListener { val f = it.animatedValue as Float; mascotV.translationY = -ui.dp(3) * f }
-            start()
+            // (v2393) ثابتة: من غير حركة مستمرة
         }
         col.addView(head, lp(-1, -2, 2))
         fun paintHead() {

@@ -346,8 +346,7 @@ object TvModeFab {
             l.btn.background = tabBg(a, 0xF0292929.toInt())
         }
         // نبضة خفيفة لما يلاقي تلفزيون جديد (بدل نص «توصّل؟» اللي مابقاش ينفع في دايرة)
-        if (prompting && !on) { if (l.btn.animation == null) l.btn.startAnimation(ScaleAnimation(1f, 1.2f, 1f, 1.2f, Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f).apply { duration = 550L; repeatCount = Animation.INFINITE; repeatMode = Animation.REVERSE }) }
-        else l.btn.clearAnimation()
+        l.btn.clearAnimation()   // (v2393) من غير نبض مستمر
     }
 
     private fun refreshAll() {
