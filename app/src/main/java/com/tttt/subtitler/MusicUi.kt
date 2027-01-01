@@ -715,6 +715,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         add(fb("⋯ المزيد") { moreSheet() })
         val hs = android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(tools) }
         lyrPanel.addView(hs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
+        if (DeviceUi.isTv(act)) hs.visibility = View.GONE   // (v2392 — طلب علي) التلفزيون: من غير صف جلب/إعادة/المصدر/المزيد
         lyrPanel.addView(lyrStatus, LinearLayout.LayoutParams(-1, -2))
         lyrScroll.apply { isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(ui.dp(46)) }
         lyrPanel.addView(lyrScroll, LinearLayout.LayoutParams(-1, 0, 1f))
