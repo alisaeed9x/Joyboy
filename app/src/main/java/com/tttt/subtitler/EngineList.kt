@@ -18,6 +18,9 @@ object EngineList {
         try { l.add(GtransPlug) } catch (_: Throwable) {}
         l
     }
+    /** (v2417) المحركين اللي مفاتيحهم بتروح للتلفزيون أيًا كان المختار. القايمة هنا عشان بوابة فصل المحركات */
+    val SIDE_KEY_IDS = listOf("gemini", "groq")
+
     /** المحرك التجريبي مخفي: بيظهر بس لما dev_engines = 1 */
     val ALL: List<EnginePlug> get() = if (Cfg.bool("dev_engines", false)) BASE + EchoPlug else BASE
 

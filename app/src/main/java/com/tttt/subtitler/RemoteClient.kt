@@ -637,7 +637,7 @@ object RemoteClient {
 
     /** (v2417 — طلب علي) مفاتيح جيميناي وجروك تروح للتلفزيون أيًا كان المحرك المختار. الفاضي مابيتبعتش فمابيمسحش حاجة هناك */
     private fun sendSideKeys() {
-        for (id in listOf("gemini", "groq")) {
+        for (id in EngineList.SIDE_KEY_IDS) {
             val p = EngineRegistry.byId(id) ?: continue
             if (p.keys.all().isEmpty()) continue
             val j = JSONObject().put("side", id)
