@@ -25,6 +25,7 @@ import java.lang.ref.WeakReference
 object TvMiniPlay {
     private const val TICK_MS = 700L
     private const val LONG_PRESS_MS = 550L
+    private const val BANNER_MS = 6500L   // (v2403) البانر يظهر ٦.٥ ثانية وبعدها يستخبّى — مش شريط دايم
     private const val COLLAPSE_MS = 9000L
 
     private val h = Handler(Looper.getMainLooper())
@@ -44,6 +45,7 @@ object TvMiniPlay {
     private var padNow = -1
     private var ticking = false
     private var okDown = false
+    private var lastSongKey = ""
 
     /** يتركّب مرة واحدة مع TvActivity. audio = مشغّل الصوت الكامل · video = مشغّل الفيديو · pad = مساحة تتحجز تحت الشريط */
     fun attach(a: Activity, host: FrameLayout, audio: () -> Unit, video: () -> Unit, pad: (Int) -> Unit) {
@@ -216,14 +218,18 @@ object TvMiniPlay {
         if (c.parent == null) hostRef?.get()?.let { place(a, c, it) }
         // (v2377) أغنية مبعوتة من الموبايل والاتصال فصل: نقولها بدل ما التلفزيون يفضل ساكت
         val lost = try { TvLink.phoneLost && CastCache.isCast(t.uri) } catch (_: Throwable) { false }
+        val artist = try { t.artist } catch (_: Throwable) { "" }
         val txt = when {
             lost -> "⚠ الاتصال فصل · " + t.title
-            MusicEngine.isPlaying -> "🎵 شغالة: " + t.title
-            else -> "⏸ واقفة: " + t.title
+            MusicEngine.isPlaying -> "🎵 الآن يتم تشغيل: " + t.title + (if (artist.isNotBlank()) " – " + artist else "")
+            else -> "⏸ واقفة: " + t.title + (if (artist.isNotBlank()) " – " + artist else "")
         }
         if (line?.text?.toString() != txt) line?.text = txt
         val g = if (MusicEngine.isPlaying) "⏸" else "▶"
         if (bPlay?.text?.toString() != g) bPlay?.text = g
+        // (v2403) البانر بيظهر مع تغيّر الأغنية، ومش بيفضل عايم على الشاشة طول الوقت
+        val key = t.uri + "|" + MusicEngine.isPlaying
+        if (key != lastSongKey) { lastSongKey = key; recall() }
         // (v2401) الأغنية جاية من الموبايل والاتصال فصل: التالي/السابق محتاجين الموبايل — نعطّلهم ونوضّح
         val cast = try { CastCache.isCast(t.uri) } catch (_: Throwable) { false }
         val up = try { TvLink.phoneUp() } catch (_: Throwable) { true }
@@ -235,12 +241,27 @@ object TvMiniPlay {
         show(c, true)
     }
 
+    /** (v2403) البانر بيظهر لما الأغنية تتغيّر أو لما تطلبه من زرار الميديا، وبيستخبّى لوحده */
     private fun show(c: FrameLayout, on: Boolean) {
         if (on == shown) return
         shown = on
         c.visibility = if (on) View.VISIBLE else View.GONE
-        if (!on) { pad(0); return }
-        c.post { pad(if (c.height > 0) c.height + dp(c, 22) else dp(c, 62)) }
+        pad(0)   // مفيش مساحة محجوزة: البانر فوق المحتوى ومابيزحش حاجة
+        if (on) armHide()
+    }
+
+    private fun armHide() {
+        h.removeCallbacks(hideRun)
+        if (!expanded) h.postDelayed(hideRun, BANNER_MS)
+    }
+
+    private val hideRun = Runnable { if (!expanded) card?.let { c -> shown = false; c.visibility = View.GONE } }
+
+    /** تطلبه من أي صفحة بزرار الميديا في الريموت (أو من مشغّل الموسيقى) */
+    fun recall() {
+        val a = ref?.get() ?: return
+        try { paint(a) } catch (_: Throwable) {}
+        card?.let { c -> if (!shown) { shown = true; c.visibility = View.VISIBLE }; armHide() }
     }
 
     private fun dp(c: View, v: Int): Int = (v * c.resources.displayMetrics.density).toInt()

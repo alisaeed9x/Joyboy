@@ -412,6 +412,10 @@ class TvActivity : Activity() {
     override fun onUserInteraction() { super.onUserInteraction(); wake() }
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
         TvLogPull.key(this, ev)
+        // (v2404) زرار الميديا في الريموت بيرجّع بانر «الآن يتم تشغيل» من أي صفحة (ومابيبلعش الزرار: التشغيل/الإيقاف بيكمّل عادي)
+        if (ev.action == KeyEvent.ACTION_DOWN && (ev.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || ev.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY || ev.keyCode == KeyEvent.KEYCODE_MEDIA_PAUSE)) {
+            try { TvMiniPlay.recall() } catch (_: Throwable) {}
+        }
         // (v500) شاشة التوقف: أول ضغطة بتصحّيها بس ومش بتتنفّذ (كانت OK بتفتح التطبيق اللي تحتها)
         val wasSaver = ::saver.isInitialized && saver.visibility == View.VISIBLE
         wake(); TvKill.watch(this, ev); muteHold(ev)
