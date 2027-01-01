@@ -1,5 +1,14 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2389
+- `TvFiles.kt` — عدّل: getView
+- `TvHome.kt` — عدّل: renderPrayer, runSearch, showTvSettings, tile, vTile, ytListItem
+- `TvMiniPlay.kt` — عدّل: build
+
+## v2388
+- `Main.kt` — عدّل: onCreate
+- `YtShortsNeo.kt` — عدّل: play, preload
+
 ## v2387
 - `Glass.kt` — عدّل: pressable
 - `JoyFx.kt` — عدّل: feed
