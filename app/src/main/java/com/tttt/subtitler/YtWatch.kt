@@ -2371,7 +2371,10 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
     fun playing(): Boolean = exo?.isPlaying == true
     fun flip() = toggle()
     fun seek(ms: Long) { exo?.seekTo(ms) }
-    fun openFull() = expand()
+    // (v2394) التكبير من المشغّل المصغّر = ملء الشاشة ويفضل فيه (مش يرجع لصفحة الفيديو)
+    private var wantFull = false
+    fun takeFull(): Boolean = wantFull.also { wantFull = false }
+    fun openFull() { if (exo == null || pick == null) return; wantFull = true; expand() }
     // (v2333) صورة الدوك بتتعرض جوه المشغّل المصغّر الموحّد
     private var cardTex: TextureView? = null
     fun lend(t: TextureView) { val p = exo ?: return; if (cardTex !== t) { cardTex = t; try { p.setVideoTextureView(t) } catch (e: Throwable) { LogStore.err("YtDock:lend", e) } } }
