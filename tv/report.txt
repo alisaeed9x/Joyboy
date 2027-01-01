@@ -1,1 +1,4 @@
 [10s] FOCUS | Don't ask me again[784, 633, 1135, 731]
+[39s] FOCUS | Later[1136, 634, 1477, 730]
+[63s] FOCUS | Yes, leave it as the default[446, 615, 780, 749]
+[107s] FOCUS | Now the original TV screen is the main one. Do you[440, 416, 1480, 587]
