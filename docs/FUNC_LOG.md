@@ -1,5 +1,22 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2416
+- `Player.kt` — عدّل: buildPlayer, onPlayerError, onPositionDiscontinuity
+
+## v2415
+- `ArtPick.kt` — أضاف: accept, norm, same, score, toks
+- `MusicService.kt` — عدّل: gainFocus, onEnded, openPlayer
+- `MusicUi.kt` — أضاف: pushTvArt, tvQueueToggle, tvSongs | عدّل: buildFull, buildLyricsPanel, ensureArt, fetchArt, tick, tvFocusGraph
+- `Poster.kt` — عدّل: deezerUrls, itunesUrls, matches
+- `RemoteClient.kt` — أضاف: verify | عدّل: loop
+- `TvConn.kt` — أضاف: pingGapMs, shouldAnnounceBack, text, why
+- `TvHome.kt` — عدّل: dispatchKeyEvent
+- `TvLink.kt` — أضاف: keepAwake, netUpNow, onAvailable, onLost, phoneUp, startNetWatch | عدّل: musicCmd, onActivityResumed, route, start, startWatcher, touch, trackActivities
+- `TvLinkFg.kt` — أضاف: build, onBind, onStartCommand, start, stop
+- `TvMiniPlay.kt` — أضاف: armHide, attachAny, collapse, expand, openMusic, recall | عدّل: add, attach, build, detach, paint, place, run, show, stopNow
+- `TvModeFab.kt` — عدّل: attach, install, onActivityResumed, railTap
+- `TvNotify.kt` — أضاف: attach, release, show, showNext, take
+
 ## v2398
 - `Lyrics.kt` — أضاف: extra, fanOut, live, ok, searchPairs, task | عدّل: add, clearAll, done1, fetch, mayWrite, save, srcLabel, start
 - `LyricsApi.kt` — أضاف: cleanLrc, genius, geniusText, kugou, netease, web
