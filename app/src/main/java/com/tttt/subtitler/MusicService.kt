@@ -216,10 +216,17 @@ object MusicEngine {
         val a = app ?: return
         try {
             val am = a.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            // (v2403 — سبب «الأغاني بتقف بعد ٣-٤») كان بيعمل AudioFocusRequest جديد مع كل أغنية والطلب القديم
+            // ما بيتسابش ولا مرة غير لما توقف الموسيقى خالص. بعد كام أغنية النظام بيبدأ يرفض الطلبات (أو بيسحب
+            // الفوكس من الأبلكيشن)، فالصوت مايبدأش والتنقّل والمعلومات لسه شغالين. دلوقتي بنعيد استخدام نفس الطلب.
+            val have = focusReq
+            if (have != null) { am.requestAudioFocus(have); return }
             val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setOnAudioFocusChangeListener(focusListener).build()
-            focusReq = r; am.requestAudioFocus(r)
+            focusReq = r
+            val got = am.requestAudioFocus(r)
+            if (got != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) LogStore.add("🎵 فوكس الصوت اترفض ($got) — بنكمل من غير فوكس")
         } catch (_: Throwable) {}
     }
     private fun dropFocus() {
