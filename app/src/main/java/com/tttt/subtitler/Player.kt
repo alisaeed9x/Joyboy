@@ -8343,6 +8343,10 @@ open class PlayerActivity : Activity(), Host {
                 // (v1719) تشخيص بوج «بيبدأ من الأول»: سجل كل قفزة مكان بسببها — القفزة الغامضة 43←0 في لوج v17.17 كانت من غير أي سطر
                 try { LogStore.add("🧭 قفزة مكان: " + fmtMs(oldPosition.positionMs) + " ← " + fmtMs(newPosition.positionMs) + " · سبب=" + reason) } catch (_: Throwable) {}
                 if (VisualMode.seekInvalidates(reason)) { visSeekSeq++; try { if (::visual.isInitialized) visual.cancelCalls() } catch (_: Throwable) {} }   // إلغاء مالك الجلسة دي بس
+                // (v2416 — طلب علي) تقديم في فيديو جاي من الموبايل وهو مفصول: نقولها بكلام واضح
+                if (reason == Player.DISCONTINUITY_REASON_SEEK && DeviceUi.tvNow() && CastCache.isCast(url) && !TvLink.phoneUp()) {
+                    TvNotify.show(this@PlayerActivity, "video.needphone", "📱 ده فيديو من الموبايل، والموبايل مش متصل. وصّله عشان تقدّم", 7000L, TvNotify.P_VIDEO, 8000L)
+                }
                 // (v1573 — بند ٣ من ليستة علي) السحب ورا/قدّام مابيمسحش المترجم خالص: اللقطات والنتايج المحفوظة بتفضل زي ما هي، والماسح بيرجع للمكان الجديد وبيتخطّى الأجزاء المفحوصة قبل كده (skipDone) — اتشال clearFrom اللي كان بيمسح من مكان السحب وقدّام
             }
             override fun onIsPlayingChanged(p: Boolean) {
