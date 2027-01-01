@@ -39,7 +39,7 @@ object TvNotify {
         h.post(pump)
     }
 
-    private val pump = object : Runnable {
+    private val pump: Runnable = object : Runnable {   // النوع صريح: الإشارة لنفسها جوه تعريفها بتلخبط استنتاج النوع
         override fun run() {
             val next = take() ?: return
             try { appCtx?.let { Notice.show(it, next.text, next.ms) } } catch (_: Throwable) {}
