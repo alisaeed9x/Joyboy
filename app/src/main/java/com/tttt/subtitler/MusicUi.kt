@@ -1624,8 +1624,11 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         }
         val i = vs.indexOfFirst { it.uri == cur.uri }
         if (i < 0) return
-        TvQueue.startAt = MusicEngine.posMs.toLong()
-        TvQueue.start(act, vs, i, Links.AUDIO)
+        fun go(keep: Boolean) { CastServer.keepNext = keep; TvQueue.startAt = MusicEngine.posMs.toLong(); TvQueue.start(act, vs, i, Links.AUDIO) }
+        GAlert(act).setTitle("تشغيل على التلفزيون").setMessage("«عرض ونقل» بينسخ الأغاني على التلفزيون وهي شغّالة")
+            .setPositiveButton("📺 عرض") { _, _ -> go(false) }
+            .setNeutralButton("📥 عرض ونقل") { _, _ -> go(true) }
+            .show()
     }
     /** وضع التلفزيون: «تشغّله فين؟» زي الفيديو */
     private fun playOrTv(title: String, vs: List<VideoItem>, i: Int, onPhone: () -> Unit) {

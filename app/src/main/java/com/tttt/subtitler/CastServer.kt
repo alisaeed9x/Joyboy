@@ -108,7 +108,16 @@ object CastServer {
         val mime = try { ctx.contentResolver.getType(u) } catch (_: Throwable) { null }?.takeIf { it.startsWith("video/") || it.startsWith("audio/") } ?: if (ext == "mp4") "video/mp4" else "audio/mpeg"
         val tok = java.security.MessageDigest.getInstance("SHA-256").digest("$secret|$u|$size".toByteArray()).take(10).joinToString("") { "%02x".format(it) }
         synchronized(items) { if (!items.containsKey(tok)) items[tok] = Item(u, "video.$ext", mime, size).also { it.subDone.countDown() } }
-        return "http://$ip:$PORT/cast/$tok/video.$ext?tvcast=1&sz=$size"
+        return "http://$ip:$PORT/cast/$tok/video.$ext?tvcast=1&sz=$size" + keepTail(ctx, u, "")
+    }
+
+    /** (v2422) «عرض ونقل»: العلامة دي بتقول للتلفزيون ينزّل نسخة */
+    @Volatile var keepNext = false
+    private fun keepTail(ctx: Context, u: Uri, title: String): String {
+        if (!keepNext) return ""
+        var name = title
+        if (name.isBlank()) name = try { ctx.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } } catch (_: Throwable) { null } ?: u.lastPathSegment ?: ""
+        return "&keep=1&n=" + Uri.encode(name.take(80))
     }
 
     fun publish(ctx: Context, uriStr: String, title: String): String? {
@@ -127,13 +136,13 @@ object CastServer {
         if (secret.isEmpty()) { secret = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }; Cfg.put("cast_secret", secret) }
         val tok = java.security.MessageDigest.getInstance("SHA-256").digest("$secret|$u|$size".toByteArray()).take(10).joinToString("") { "%02x".format(it) }
         val item = Item(u, "video.$ext", mime, size)
-        synchronized(items) { items.clear(); items[tok] = item }   // فيديو واحد في المرة
+        synchronized(items) { if (!keepNext) items.clear(); items[tok] = item }   // فيديو واحد في المرة
         val app = ctx.applicationContext
         Thread { try { item.srt = savedSrt(app, u) ?: SubSidecar.prepareSrt(app, u) } catch (e: Throwable) { LogStore.err("CastServer:sub", e) } finally { item.subDone.countDown() } }.also { it.isDaemon = true }.start()   // (v676)
         sentBytes = 0L
         locks(true)   // (v767)
         CastFg.start(app)   // (v1459) خدمة أمامية على الموبايل عشان العملية ما تتجمّدش في الخلفية
-        return "http://$ip:$PORT/cast/$tok/video.$ext?tvcast=1&sz=$size"
+        return "http://$ip:$PORT/cast/$tok/video.$ext?tvcast=1&sz=$size" + keepTail(ctx, u, title)
     }
 
     fun clear() { synchronized(items) { items.clear() }; locks(false); appCtx?.let { CastFg.stop(it) } }   // (v767) مفيش فيديو منشور ← نفك القفلين

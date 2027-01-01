@@ -102,7 +102,8 @@ object PlayTarget {
                 Glass.pressable(c)
                 row.addView(c, android.widget.LinearLayout.LayoutParams(0, ui.dp(150), 1f).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
             }
-            card("📺", "على التلفزيون", true, "PlayTarget:askTv", onTv)
+            card("📺", "عرض", true, "PlayTarget:askTv") { CastServer.keepNext = false; onTv() }
+            card("📥", "عرض ونقل", false, "PlayTarget:askKeep") { CastServer.keepNext = true; onTv() }
             card("📱", "على الموبايل", false, "PlayTarget:askPhone", onPhone)
             box.addView(row)
             dlg = JbSheet.show(act, box)
@@ -228,7 +229,8 @@ object PlayTarget {
         try {
             val msg = title.ifBlank { "الفيديو" } + (if (nowTitle != null) "\n\n📺 شغّال دلوقتي على التلفزيون: " + nowTitle else "")
             GAlert(act).setTitle("تشغّله فين؟").setMessage(msg)
-                .setPositiveButton("📺 على التلفزيون") { _, _ -> try { onTv() } catch (e: Throwable) { LogStore.err("PlayTarget:askTv", e) } }
+                .setNeutralButton("📥 عرض ونقل") { _, _ -> CastServer.keepNext = true; try { onTv() } catch (e: Throwable) { LogStore.err("PlayTarget:askKeep", e) } }
+                .setPositiveButton("📺 على التلفزيون") { _, _ -> CastServer.keepNext = false; try { onTv() } catch (e: Throwable) { LogStore.err("PlayTarget:askTv", e) } }
                 .setNegativeButton("📱 على الموبايل") { _, _ -> try { onPhone() } catch (e: Throwable) { LogStore.err("PlayTarget:askPhone", e) } }
                 .show()
         } catch (e: Throwable) { LogStore.err("PlayTarget:askWhere", e); onTv() }

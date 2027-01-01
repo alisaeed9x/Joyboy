@@ -153,6 +153,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         })
         sys.add(MoreItem("📦", "مركز الموديلات", false) { try { collapseMore(); ModelCenterUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:models", e) } }.also { it.badge = ModelDl.updCount(); ModelDl.checkUpdates(false, null) })   // (v1594) بادج تحديثات الموديلات على المدخل · (v1532) تنزيل + شريط تقدّم + سرعة + متبقي
         sys.add(MoreItem("📊", "النت والداتا", false) { try { collapseMore(); NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } })
+        if (!tvDev) sys.add(MoreItem("🗂", "المنقول للتلفزيون", false) { try { TvKeep.showUi(act) } catch (e: Throwable) { LogStore.err("Nav:kept", e) } })   // (v2422)
         if (!tvDev) sys.add(MoreItem("🔄", "مركز التحديث", false) { try { if (Design.isNew()) UpdateSheet.show(act) else GhCiUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:gh", e) } }.also { it.badge = Upd.count })   // (v861) تحديث البرنامج + تحديث التلفزيون + لوج الفشل
         sys.add(MoreItem(DEFS[7].first, "الإعدادات", 7 == active) { loggedPick(7) })
         if (!tvDev) sys.add(MoreItem("🌐", "إعدادات المتصفح", false) { try { collapseMore(); act.startActivity(android.content.Intent(act, com.jhaiian.clint.settings.SettingsActivity::class.java)) } catch (e: Throwable) { LogStore.err("Nav:browserSettings", e) } })   // (v1946) اختصار لإعدادات المتصفح (Clint) من «المزيد»

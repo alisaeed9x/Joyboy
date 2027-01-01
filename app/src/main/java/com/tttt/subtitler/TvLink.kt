@@ -314,6 +314,7 @@ object TvLink {
             "/subget" -> subGet(r)              // (v688) الموبايل بيسحب جمل الترجمة / بيسأل مين خلّص (ترجمة مزدوجة تلفزيون + موبايل)
             "/subtr" -> subTr(r)                // (v688) الموبايل بيبعت الجمل المترجمة (على قطع) لو خلّص قبل التلفزيون
             "/music" -> musicCmd(r)
+            "/kept" -> ok(TvKeep.handle(app, try { JSONObject(String(r.body, Charsets.UTF_8)) } catch (_: Throwable) { JSONObject() }))   // (v2422)
             "/open" -> open(r)
             "/ytfeed" -> { val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }; YtFeedStore.put(app, j); ok(JSONObject().put("n", YtFeedStore.subs.size + YtFeedStore.home.size)) }   // (v929) قوايم يوتيوب من MeeTube على الموبايل
             "/recent" -> recentList()           // (v678) آخر المشغّلة على التلفزيون (لقايمة الريموت)
@@ -589,6 +590,7 @@ object TvLink {
             TvAudio.pending = (0 until arr.length()).mapNotNull { n -> arr.optJSONObject(n)?.let { o -> o.optString("url").takeIf { it.startsWith("http") }?.let { u ->
                 val b = Links.trackOf(u, o.optString("title"))
                 Track(b.id, u, b.title, o.optString("artist"), o.optLong("dur", 0L), "lnk", "لينكات") } } }
+            TvAudio.pending.forEach { TvKeep.note(app, it.uri) }   // (v2422) «عرض ونقل»: كل القايمة تتنقل
             h.post { try { TvAudio.adoptAt(j.optInt("i", -1)) } catch (e: Throwable) { LogStore.err("TvLink:list", e) } }   // (v2377) مع مكان الأغنية الشغالة
             return ok(JSONObject().put("list", true))
         }
