@@ -1,5 +1,23 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2386
+- `MusicService.kt` — تعديل بره الدوال
+- `MusicUi.kt` — أضاف: backToPhone, paintRemote, remoteTv, tvToggleLyrics | عدّل: buildFull, onStopTrackingTouch, snapLyrReset, tick, toggle, toggleLyrics, userStep
+- `PhoneLib.kt` — أضاف: send
+- `RemoteClient.kt` — عدّل: loop
+- `TvHome.kt` — عدّل: builtinApps, pickTarget, showHome
+- `TvHomeStorage.kt` — عدّل: showMusicPage
+- `TvLink.kt` — أضاف: phoneOn | عدّل: musicCmd, route
+- `TvLogPull.kt` — أضاف: append, cutAt, link | عدّل: pull, share, tick, tvDump, wipe
+- `TvLookPad.kt` — عدّل: show
+- `TvMiniBar.kt` — أضاف: tvMusic, tvNow
+- `TvMiniCard.kt` — عدّل: open
+- `TvShell.kt` — تعديل بره الدوال
+
+## v2384
+- `Main.kt` — عدّل: tvMusicHome, tvMusicLeave
+- `OrbPlayer.kt` — عدّل: onDraw, onSizeChanged
+
 ## v2383
 - `MediaOps.kt` — عدّل: playCur
 - `MusicUi.kt` — أضاف: local, sendQueueToTv | عدّل: buildFull
