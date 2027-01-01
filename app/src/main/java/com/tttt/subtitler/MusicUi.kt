@@ -1183,7 +1183,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val titleRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(ui.dp(18), 0, ui.dp(14), 0) }
         titleRow.addView(titleCol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(8) })
         val rightCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        rightCol.addView(errBtn, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = ui.dp(4) })
+        if (!tvMode) rightCol.addView(errBtn, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = ui.dp(4) })   // (v2406 — طلب علي) التلفزيون: مفيش زرار «الإبلاغ عن خطأ» الأحمر
         if (!tvMode) rightCol.addView(lyrBtn, LinearLayout.LayoutParams(-2, -2))   // (v2378) التلفزيون: مفيش زرار كلمات
         titleRow.addView(rightCol, LinearLayout.LayoutParams(-2, -2))
         // (v241) اسم الأغنية + زرار الكلمات + أدوات (نوم/سرعة/التالي) في عمود، وسلايدر الصوت الطولي جنب زرار الكلمات على اليمين
