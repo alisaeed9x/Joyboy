@@ -133,11 +133,6 @@ class YtShortsNeo(
     }
 
     private fun press(v: View) {
-        v.setOnTouchListener { x, e ->
-            if (e.action == MotionEvent.ACTION_DOWN) x.animate().scaleX(0.92f).scaleY(0.92f).setDuration(150).start()
-            if (e.action == MotionEvent.ACTION_UP || e.action == MotionEvent.ACTION_CANCEL) x.animate().scaleX(1f).scaleY(1f).setDuration(150).start()
-            false
-        }
     }
 
     private fun circle(icon: View) = FrameLayout(act).apply {

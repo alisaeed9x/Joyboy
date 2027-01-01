@@ -207,11 +207,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
 
     /** ضغطة: تصغير خفيف ورجوع (٩٠/١٣٠م.ث) — مش بتلغي الضغط العادي */
     private fun pressFx(v: View) {
-        v.setOnTouchListener { vv, ev ->
-            when (ev.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> vv.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).setInterpolator(easeEnter).start()
-                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> vv.animate().scaleX(1f).scaleY(1f).setDuration(130).setInterpolator(easeStd).start()
-            }
+    }
             false
         }
     }
