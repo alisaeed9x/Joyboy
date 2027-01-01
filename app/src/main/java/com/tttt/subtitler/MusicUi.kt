@@ -1516,6 +1516,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             }
             if (b != null) try { FaceFocus.compute(b) } catch (_: Throwable) {}
             if (b != null) try { Thumbs.saveTrackArt(act, t.id, b, t.uri) } catch (_: Throwable) {}   // نفس الغلاف يظهر في صف الأغنية بالقايمة
+            if (b != null) try { pushTvArt(t) } catch (_: Throwable) {}   // (v2414 — طلب علي #5) الغلاف اللي لسه اتجاب يروح للتلفزيون فورًا
             act.runOnUiThread {
                 if (gotMeta) try { refreshNow() } catch (_: Throwable) {}
                 artLoading.remove(k)
@@ -1524,6 +1525,14 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 refreshArts()
             }
         }.apply { isDaemon = true }.start()
+    }
+    /** (v2414 — طلب علي #5) التلفزيون شغّال على الأغنية دي: نبعته الغلاف اللي اتجاب دلوقتي (مش نسيب غلاف الأغنية اللي قبلها) */
+    private fun pushTvArt(t: Track) {
+        if (RemoteClient.state != RemoteClient.St.CONNECTED) return
+        if (!CastCache.isCast(t.uri)) return
+        val p = Thumbs.trackArtPath(act, t.id) ?: return
+        val url = CastServer.publishMore(act.applicationContext, p) ?: return
+        Thread { try { RemoteClient.postJson("/music", org.json.JSONObject().put("a", "art").put("u", t.uri).put("art", url)) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start()
     }
     private val artPrefetchOn = java.util.concurrent.atomic.AtomicBoolean(false)
     /** يجيب أغلفة كل الأغاني اللي لسه مالهاش غلاف محفوظ (بنفس مسار الميني بلاير) في الخلفية: Wi‑Fi بس، طلب كل نص ثانية، ويقف لو الشاشة اتقفلت.

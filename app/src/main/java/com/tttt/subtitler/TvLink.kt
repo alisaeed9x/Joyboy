@@ -597,6 +597,14 @@ object TvLink {
             h.post { try { MusicEngine.listeners.forEach { it() } } catch (e: Throwable) { LogStore.err("TvLink:queue", e) } }
             return ok()
         }
+        if (a == "art") {   // (v2414 — طلب علي #5) غلاف اتجاب على الموبايل بعد ما القايمة اتبعتت: نحدّثه على طول بدل ما التلفزيون يفضل على القديم
+            val u = j.optString("u"); val art = j.optString("art")
+            if (u.isNotBlank()) {
+                if (art.startsWith("http")) TvAudio.arts[u] = art else TvAudio.arts.remove(u)
+                h.post { try { MusicEngine.listeners.forEach { it() } } catch (_: Throwable) {} }
+            }
+            return ok()
+        }
         if (a != "state" && a != "lyrics" && a.isNotEmpty()) {
             if (dup(j.optString("cid"))) return ok(JSONObject().put("dup", true))
             h.post {
