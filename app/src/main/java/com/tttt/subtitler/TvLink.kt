@@ -93,6 +93,7 @@ object TvLink {
         if (!srv.start()) return
         http = srv
         started = true
+        try { TvNotify.attach(app) } catch (_: Throwable) {}   // (v2407) مدير إشعارات التلفزيون
         Thread { try { CastCache.purgeStale(app) } catch (_: Throwable) {} }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }   // (v564) بقايا فيديو موبايل لو التطبيق اتقفل فجأة · (v834) خيط خلفي (deleteRecursively)
         trackActivities()
         startUdp()
@@ -162,7 +163,7 @@ object TvLink {
                         if (rm.announced && !rm.alive()) {   // (v2401) الحالة الحقيقية: نفس مهلة النبضة، من غير ١٠ دقايق كلام
                             rm.announced = false
                             phoneLost = true
-                            notice("📱 الاتصال فصل — " + rm.name)   // (v2377) كلام واضح بدل «انقطع»
+                            TvNotify.show(app, "link.down", "📱 الاتصال فصل — " + rm.name, 4000L, TvNotify.P_LINK_DOWN, 20000L)   // (v2407) إشعار واحد موحّد، مش بيتكرر مع النبضات
                         }
                     }
                 } catch (_: Throwable) {}
@@ -336,7 +337,7 @@ object TvLink {
         r.header("x-ver").toLongOrNull()?.let { rm.phoneVer = it }
         val nm = r.header("x-name")
         if (nm.isNotEmpty()) try { val d = URLDecoder.decode(nm, "UTF-8"); if (d.isNotBlank() && d != rm.name) { rm.name = d; saveRemotes() } } catch (_: Exception) {}
-        if (!rm.announced) { rm.announced = true; phoneLost = false; notice("📱 الاتصال رجع — " + rm.name) }
+        if (!rm.announced) { rm.announced = true; phoneLost = false; TvNotify.show(app, "link.up", "📱 الاتصال رجع — " + rm.name, 3000L, TvNotify.P_LINK_UP, 15000L) }   // (v2407)
     }
 
     private fun pair(r: HttpReq): HttpRes {
