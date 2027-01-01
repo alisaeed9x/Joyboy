@@ -261,7 +261,7 @@ object TvSync {
         Cfg.onPut = { k, v ->
             if (live()) {
                 if (syncable(k) && (Cfg.tvOv != null || Cfg.str("tv_sync_off", "0") != "1")) { synchronized(pend) { pend[k] = v }; h.removeCallbacks(flush); h.postDelayed(flush, 350L) }   // مجمّع 350ms عشان السلايدرز
-                else if (k in RemoteClient.KEY_FIELDS) { h.removeCallbacks(keysRun); h.postDelayed(keysRun, 1500L) }          // تغيير في المفاتيح ← يتبعت مرة واحدة بعد ما تسكت
+                else if (k in RemoteClient.KEY_FIELDS || k == "e.groq.keys" || k == "e.groq.tkeys") { h.removeCallbacks(keysRun); h.postDelayed(keysRun, 1500L) }          // تغيير في المفاتيح ← يتبعت مرة واحدة بعد ما تسكت
             }
         }
     }

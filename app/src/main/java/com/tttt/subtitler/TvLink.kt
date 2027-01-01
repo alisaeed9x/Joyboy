@@ -911,6 +911,12 @@ object TvLink {
     // ===== نقل مفاتيح المحرك من الموبايل =====
     private fun keys(r: HttpReq, rm: Remote): HttpRes {
         val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
+        val side = j.optString("side", "")   // (v2417) مفاتيح محرك بعينه: بتتضاف ومابتمسحش
+        if (side.isNotEmpty()) {
+            val sp = EngineRegistry.byId(side) ?: return err(403, "unknown_engine")
+            for ((wire, key) in sp.syncKeyFields) { val v = j.optString(wire); if (v.isNotBlank()) Cfg.put(key, v) }
+            return ok()
+        }
         var n = 0
         // (v2374 — طلب علي) حمولة من غير ولا مفتاح ماتمسحش مفاتيح التلفزيون المحفوظة
         val noKeys = listOf("keys", "backup", "extra").all { j.optString(it).isBlank() }
