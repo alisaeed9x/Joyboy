@@ -590,9 +590,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                 MtLook.animSection(this, ui, th),   // (v1277) نفس إعدادات أنيميشن اليوتيوب هنا في العام · (v1409) انحتفظ بيه رغم غيابه من الموكاب (سويتشاته ليها مستهلكين/مرشحة للحذف بقرار علي)
                 ui.section("🎨 الشكل", true,
                     ui.noHint(),
-                    ui.slider("🖼 تعتيم خلفية الشاشة الرئيسية", Cfg.int("app_wall_scrim", 55).coerceIn(0, 95), 0, 95, "%") { Cfg.put("app_wall_scrim", it.toString()) },
-                    ui.switchRow("🔍 عدسة الشريط السفلي (زجاج)", Cfg.bool("glass_lens", false)) { Cfg.put("glass_lens", if (it) "1" else "0") },
-                    ui.switchRow("〰 اهتزاز عدسة الشريط", Cfg.bool("glass_jiggle", false)) { Cfg.put("glass_jiggle", if (it) "1" else "0") }),
+                    ui.slider("🖼 تعتيم خلفية الشاشة الرئيسية", Cfg.int("app_wall_scrim", 55).coerceIn(0, 95), 0, 95, "%") { Cfg.put("app_wall_scrim", it.toString()) }),
                 if (MtGlass.on()) ui.section("🎬 مظهر المشغّل (MeeTube) — بيظهر مع الجلاس", false,   // (v1393) منقول من تبويب المشغّل لمكانه في التصميم المعتمد
                     ui.noHint(),
                     ui.chips(listOf("🫧 شفاف", "🧊 مفروست", "▫️ مينيمال"), { when (MtGlass.playerBtnLook()) { 1 -> "🧊 مفروست"; 2 -> "▫️ مينيمال"; else -> "🫧 شفاف" } }) { n ->

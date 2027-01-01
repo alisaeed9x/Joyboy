@@ -112,7 +112,6 @@ object MtLook {
     fun animSection(ctx: Context, ui: Ui, th: Theme): View = ui.section("✨ الأنيميشن والمظهر", true,
         ui.switchRow("🎞 حركة فتح/قفل المشغّل (تكبير ناعم + تلاشي)", Cfg.bool("mt_player_anim", true)) { Cfg.put("mt_player_anim", if (it) "1" else "0") },
         ui.switchRow("✨ توهّج رأس شريط التقدّم", glowOn()) { Cfg.put("progress_glow", if (it) "1" else "0") },
-        ui.switchRow("🫧 زجاج سائل (Liquid Glass)", try { com.tttt.subtitler.mtui.Glass.isLiquid(ctx) } catch (_: Throwable) { false }) { try { com.tttt.subtitler.mtui.Glass.setLiquid(ctx, it) } catch (_: Throwable) {} },
         ui.switchRow("🔍 عدسة وحركة شريط التبويبات", try { com.tttt.subtitler.mtui.NavLens.enabled(ctx) } catch (_: Throwable) { false }) { try { com.tttt.subtitler.mtui.NavLens.setEnabled(ctx, it) } catch (_: Throwable) {} },
         ui.text("بعض التغييرات بتظهر بعد قفل وفتح الصفحة أو التطبيق.", 12f, th.muted))   // (v1390) «انتقالات التبويبات» و«الاهتزاز اللمسي» مكانهم قسم «الحركة والوصول» تحت (كانوا مكررين هنا)
 }

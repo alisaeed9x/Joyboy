@@ -836,7 +836,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private var shortsCacheAt = 0L
 
     private fun showShorts(items: List<NpItem>, startId: String = ""): YtShortsNeo {
-        val v = YtShortsNeo(act, items, { openChannel(it.channelUrl, it.channel, "") }, { onDownload(it, false) }, { shortsView = null }, startId)
+        val v = YtShortsNeo(act, items, { openChannel(it.channelUrl, it.channel, "") }, { onDownload(it, false) }, { shortsView = null }, startId, { reloadShorts() })
         ytDock.dismiss()
         shortsView = v; v.open()
         return v
@@ -846,12 +846,29 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun openShortsFull() {
         if (shortsView != null) return
         if (shortsCache.isNotEmpty() && System.currentTimeMillis() - shortsCacheAt < 600000L) { showShorts(shortsCache.shuffled()); return }
-        val v = showShorts(emptyList())
+        loadShorts(showShorts(emptyList()))
+    }
+
+    private fun reloadShorts() { shortsCacheAt = 0L; shortsCache = emptyList(); shortsView?.let { loadShorts(it) } }
+
+    /** (v2395) حسب إعدادات الشورتس: المصدر واللغة */
+    private fun loadShorts(v: YtShortsNeo) {
+        val src = Cfg.str("yts_src", "all"); val lang = Cfg.str("yts_lang", "all")
         Thread {
-            val r = try { YtNp.shortsFeed(YtStore.read(YtStore.SUBS)).first.items } catch (e: Throwable) { LogStore.err("YtProUi:shorts", e); emptyList<NpItem>() }
+            val seed = if (src != "interest") "" else try {
+                Recents.parse(java.io.File(act.filesDir, "recent.json").readText()).filter { Recents.ytIdOf(it) != null && it.title.isNotBlank() }
+                    .take(8).randomOrNull()?.title?.split(" ")?.filter { it.length > 2 }?.take(3)?.joinToString(" ") ?: ""
+            } catch (_: Throwable) { "" }
+            var r = try { YtNp.shortsFeed(YtStore.read(YtStore.SUBS), src, lang, seed).first.items } catch (e: Throwable) { LogStore.err("YtProUi:shorts", e); emptyList<NpItem>() }
+            var fellBack = false
+            if (r.isEmpty() && (src != "all" || lang != "all")) {   // اختيار من غير نتيجة ما يقفلش الشورتس
+                fellBack = true
+                r = try { YtNp.shortsFeed(YtStore.read(YtStore.SUBS)).first.items } catch (e: Throwable) { LogStore.err("YtProUi:shorts", e); emptyList<NpItem>() }
+            }
             act.runOnUiThread {
                 if (r.isNotEmpty()) { shortsCache = r; shortsCacheAt = System.currentTimeMillis() }
                 if (act.isFinishing || act.isDestroyed || shortsView !== v) return@runOnUiThread
+                if (fellBack) Notice.show(act, "مفيش شورتس بالاختيار ده، دي المزيج العادي", 3500L)
                 v.fill(r)
             }
         }.apply { isDaemon = true }.start()
