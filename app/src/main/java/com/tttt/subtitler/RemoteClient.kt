@@ -635,7 +635,19 @@ object RemoteClient {
         s
     } catch (e: Throwable) { LogStore.err("RemoteClient:subs", e); "" }
 
+    /** (v2417 — طلب علي) مفاتيح جيميناي وجروك تروح للتلفزيون أيًا كان المحرك المختار. الفاضي مابيتبعتش فمابيمسحش حاجة هناك */
+    private fun sendSideKeys() {
+        for (id in listOf("gemini", "groq")) {
+            val p = EngineRegistry.byId(id) ?: continue
+            if (p.keys.all().isEmpty()) continue
+            val j = JSONObject().put("side", id)
+            for ((wire, key) in p.syncKeyFields) { val v = Cfg.str(key); if (v.isNotBlank()) j.put(wire, v) }
+            post("/keys", j)
+        }
+    }
+
     fun sendKeys(): String? {
+        sendSideKeys()
         if (!hasKeys()) {
             val s = subsForTv()
             if (s.isNotBlank()) post("/keys", JSONObject().put("ytsubs", s))
