@@ -73,7 +73,7 @@ class TvUpNext(private val act: Activity, private val host: FrameLayout, private
                 if (v.thumb.isNotBlank()) try { Glide.with(act).load(v.thumb).override(w, ih).centerCrop().into(this) } catch (e: Throwable) { LogStore.err("TvUpNext:thumb", e) }
             }, LinearLayout.LayoutParams(w, ih))
             card.addView(TextView(act).apply {
-                text = v.title; textSize = 12f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                text = v.title; textSize = 13f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
                 layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, dp(3), 0, 0)
             }, LinearLayout.LayoutParams(w, -2))
             row.addView(card, LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(3), 0, dp(3), 0) })
