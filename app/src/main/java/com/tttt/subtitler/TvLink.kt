@@ -40,7 +40,7 @@ object LinkVer {
 object TvLink {
     const val PORT = 18770
     const val UDP_PORT = 18771
-    private const val ALIVE_MS = 45000L   // (v2373) الموبايل وشاشته مقفولة الواي فاي بيهدّي، فالنبضة بتتأخر
+    private const val ALIVE_MS = 15000L   // (v2401 — طلب علي) النبضة كل ثانية، فـ15ث سكوت = فصل حقيقي مش تخمين
 
     class Remote(val id: String, var name: String, var token: String) {
         @Volatile var lastSeen = 0L
@@ -75,6 +75,9 @@ object TvLink {
     private val seenCmd = LinkedHashSet<String>()
 
     val running: Boolean get() = started
+
+    /** (v2401) الموبايل متصل دلوقتي فعلاً؟ (نبضة خلال ١٥ ثانية) — الشاشة بتسأل دي بدل ما تفترض */
+    fun phoneUp(): Boolean = try { remotes.values.any { it.alive() } } catch (_: Throwable) { false }
 
     /** (v519) أكتيفيتي تطبيقنا الظاهرة دلوقتي (null = تطبيق تاني قدّام أو الشاشة مقفولة) */
     fun topActivity(): Activity? = top?.get()
@@ -156,7 +159,7 @@ object TvLink {
                 try {
                     keepAwake(remotes.values.any { it.alive() })   // (v2377) فيه موبايل متصل = ما نسيبهاش تنام
                     for (rm in remotes.values) {
-                        if (rm.announced && System.currentTimeMillis() - rm.lastSeen > 10 * 60_000L) {   // (v2378) قفل شاشة الموبايل مش فصل: الإشعار بعد ١٠ دقايق سكوت
+                        if (rm.announced && !rm.alive()) {   // (v2401) الحالة الحقيقية: نفس مهلة النبضة، من غير ١٠ دقايق كلام
                             rm.announced = false
                             phoneLost = true
                             notice("📱 الاتصال فصل — " + rm.name)   // (v2377) كلام واضح بدل «انقطع»

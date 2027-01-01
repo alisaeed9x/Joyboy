@@ -34,6 +34,8 @@ object TvMiniPlay {
     private var line: TextView? = null
     private var row: LinearLayout? = null
     private var bPlay: TextView? = null
+    private var bPrev: TextView? = null
+    private var bNext: TextView? = null
     private var onAudio: (() -> Unit)? = null
     private var onVideo: (() -> Unit)? = null
     private var onPad: ((Int) -> Unit)? = null
@@ -125,9 +127,9 @@ object TvMiniPlay {
             return v
         }
         // الأربع أزرار + الوقف الحقيقي
-        add("⏮", "الأغنية السابقة", 16f) { MusicEngine.step(-1) }
+        val prev = add("⏮", "الأغنية السابقة", 16f) { MusicEngine.step(-1) }
         val play = add("⏸", "تشغيل / إيقاف", 18f) { MusicEngine.toggle() }
-        add("⏭", "الأغنية التالية", 16f) { MusicEngine.step(1) }
+        val next = add("⏭", "الأغنية التالية", 16f) { MusicEngine.step(1) }
         add("⏹", "وقف الأغنية نهائي", 16f) { stopNow(a) }
         add("⤢", "المشغّل الكامل", 16f) { full(a) }
         for (i in chain.indices) {
@@ -154,6 +156,8 @@ object TvMiniPlay {
         line = text
         row = btns
         bPlay = play
+        bPrev = prev
+        bNext = next
         return root
     }
 
@@ -220,6 +224,14 @@ object TvMiniPlay {
         if (line?.text?.toString() != txt) line?.text = txt
         val g = if (MusicEngine.isPlaying) "⏸" else "▶"
         if (bPlay?.text?.toString() != g) bPlay?.text = g
+        // (v2401) الأغنية جاية من الموبايل والاتصال فصل: التالي/السابق محتاجين الموبايل — نعطّلهم ونوضّح
+        val cast = try { CastCache.isCast(t.uri) } catch (_: Throwable) { false }
+        val up = try { TvLink.phoneUp() } catch (_: Throwable) { true }
+        val off = cast && !up
+        for (b in listOf(bPrev, bNext)) {
+            if (b == null) continue
+            if (b.isEnabled == off) { b.isEnabled = !off; b.alpha = if (off) 0.35f else 1f }
+        }
         show(c, true)
     }
 
