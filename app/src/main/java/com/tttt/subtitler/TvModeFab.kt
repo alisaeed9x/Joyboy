@@ -113,6 +113,7 @@ object TvModeFab {
             (a as Application).registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
                 override fun onActivityResumed(act: Activity) {
                     resumed++
+                    if (resumed == 1) RemoteClient.verify()   // (v2415) أول ما البرنامج يرجع قدامك
                     if (resumed == 1 && System.currentTimeMillis() - lastPauseAt > 60000L) sessionFresh = true
                     TvUpdate.cleanMsg?.let { m -> TvUpdate.cleanMsg = null; Notice.show(act, m, 4000L) }   // (v563) نتيجة تنضيف ملفات التحديث القديمة (على التلفزيون كمان)
                     try { if (DeviceUi.isTv(act)) OldPkg.warnIfAny(act) } catch (_: Throwable) {}   // (v1829) نسخة قديمة بحزمة تانية = سبب إن التحديث مش بيوصل
