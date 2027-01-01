@@ -48,7 +48,4 @@ object JT {
     /** مدة الحركة الفعلية بعد احترام «تقليل الحركة» */
     fun dur(ms: Int): Long = if (reduce()) 0L else ms.toLong()
 
-    /** لون زجاجي فوق خلفية سوداء: تعبئة + حدود من نفس الهوية */
-    fun glassFill(alpha: Int = A_GLASS): Int = (SURF2 and 0x00FFFFFF) or ((alpha and 0xFF) shl 24)
-    fun glassStroke(alpha: Int = A_BORDER, base: Int = TEXT): Int = (base and 0x00FFFFFF) or ((alpha and 0xFF) shl 24)
 }

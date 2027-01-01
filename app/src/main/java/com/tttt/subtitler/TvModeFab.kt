@@ -67,21 +67,9 @@ object TvModeFab {
     private fun applyState(st: org.json.JSONObject) {
         stPos = st.optLong("pos", 0L); stDur = st.optLong("dur", 0L); stPlaying = st.optBoolean("playing", true); stAt = android.os.SystemClock.elapsedRealtime()
     }
-    /** (v1049) ألسنة التلفزيون (📺 🎮) ظاهرة دلوقتي على الحافة اليمين في الشاشة دي؟ — PageGear بيبعد عنها بدل ما يستخبّى وراها */
-    fun edgeTabsShown(a: Activity): Boolean {
-        val l = layers[a] ?: return false
-        if (strips.containsKey(a)) return false
-        fun vis(v: View?) = v != null && v.parent != null && v.visibility == View.VISIBLE
-        return vis(l.btn) || vis(l.ctl) || phoneCtl[a]?.let { vis(it) } == true
-    }
     private val docks = HashMap<Activity, View>()   // (v592) المتصفح: العمود اللي زرار 📺 يقعد فوقه
     private val stripItems = HashMap<Activity, LinearLayout>()   // (v808)
     private val strips = HashMap<Activity, LinearLayout>()   // (v801) المتصفح (موبايل): الشريط الأفقي اللي ألسنة 📺 🎮 ▶ بتتحط جواه بدل ما تعوم على الحافة
-    /** (v801) ألسنة التلفزيون (📺 · 🎮 · ▶) تبقى أزرار جوه [strip] (فوق الشريط السفلي) مش عايمة على الحافة اليمين */
-    fun dockStrip(a: Activity, strip: LinearLayout, items: LinearLayout = strip) {
-        strips[a] = strip; stripItems[a] = items   // (v808) strip = اللي منه بنحسب المكان · items = اللي بنضيف فيه الألسنة
-        strip.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> try { TvMiniBar.kick() } catch (_: Throwable) {} }
-    }
     private fun inStrip(c: Context): Boolean = (c as? Activity)?.let { strips.containsKey(it) } == true
     /** (v592) الزرار العايم يتحط فوق [stack] مباشرة (بحجم أصغر) بدل مكانه العادي؛ بيتنادى من المتصفح بس */
     fun dock(a: Activity, stack: View) {
@@ -286,11 +274,6 @@ object TvModeFab {
         }.also { it.isDaemon = true }.start()
     }
     private fun glassOn(): Boolean = try { MtGlass.on() } catch (_: Throwable) { false }
-    private fun capBg(c: Context, color: Int): android.graphics.drawable.Drawable {
-        val r = dp(c, 24).toFloat()
-        if (glassOn()) return MtGlass.chip(Glass.theme(), r, color, floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r))   // (v1481) نفس زجاج شريط التبويبات من غير بلور حي
-        return GradientDrawable().apply { setColor(color); cornerRadii = floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r); setStroke(dp(c, 1), 0x55FFFFFF) }
-    }
     private fun pill(c: Context, color: Int): GradientDrawable =
         GradientDrawable().apply { setColor(color); cornerRadius = dp(c, 24).toFloat(); setStroke(dp(c, 1), 0x55FFFFFF) }
 

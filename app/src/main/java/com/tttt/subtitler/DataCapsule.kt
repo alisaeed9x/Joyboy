@@ -157,13 +157,6 @@ class CapMover(
 
     fun gravity(): Int = (if (side == 1) Gravity.RIGHT else Gravity.LEFT) or Gravity.CENTER_VERTICAL
 
-    /** ارتفاع/مكان آمن جوه الشاشة (بيتنادى بعد أي تغيير في حجم الكبسولة) */
-    fun clampIdle() {
-        val w = frame.width; val h = frame.height
-        if (w == 0 || h == 0 || v.width == 0) return
-        val minY = -v.top.toFloat(); val maxY = maxOf(minY, (h - v.bottom).toFloat())
-        v.translationX = 0f; v.translationY = v.translationY.coerceIn(minY, maxY)
-    }
 
     private fun clampDrag() {
         val w = frame.width; val h = frame.height

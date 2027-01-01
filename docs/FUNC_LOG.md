@@ -1,5 +1,44 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2391
+- `AllRail.kt` — حذف: minutesTxt
+- `AudioEnc.kt` — حذف: toM4a
+- `BigAssets.kt` — حذف: downloadMissing
+- `BrowserStore.kt` — حذف: clearPrivacy, loadPriv, loadTabs, packState, purgeByKey, recordVisit, removeHistory, removeMark, removePrivacy, restorePurged, savePriv, toggleMark, unpackState
+- `Core.kt` — حذف: readabilityAll
+- `DataCapsule.kt` — حذف: clampIdle
+- `Downloader.kt` — حذف: peekLastOut, publishFile
+- `DubSet.kt` — حذف: lastOn
+- `EngGemEngine.kt` — حذف: diaSelected
+- `FrQueue.kt` — حذف: leftMb
+- `JoyLayout.kt` — حذف: forPlayer
+- `JoyTokens.kt` — حذف: glassFill, glassStroke
+- `LinkPhone.kt` — حذف: applyFromBrowser
+- `ModelCenterUi.kt` — عدّل: paint | حذف: libCard
+- `MtEnhance.kt` — حذف: levelName
+- `MtGlassView.kt` — حذف: hoistRail, sourceFor
+- `MusicUi.kt` — حذف: artBitmap, tvLyrics
+- `PageScan.kt` — حذف: fetchThumb
+- `PageSettings.kt` — حذف: pageOfTab
+- `PermAsk.kt` — حذف: linkBubble
+- `Player.kt` — عدّل: onProgressChanged, onStartTrackingTouch, onStopTrackingTouch, paint | حذف: autoEng, copyLineText, copyWholeTranscript, doCopy, dueCardsSheet, frameStep, gTrTranscript, oldKindName, rateSheet, readerSearchSheet, saveCurrentLine, sfPickFile, sfStopLive, shareQuoteCard, speedPanel, subImport, wipeVisualReal, wordGapSheet
+- `PlayerQuiz.kt` — حذف: learnSheet
+- `PopupGuard.kt` — حذف: addUrl, setClick, setProbe
+- `Sniffer.kt` — حذف: cleanTitle, isSearchPage
+- `SrtWriter.kt` — حذف: isOurs
+- `SubHunt.kt` — حذف: looksLikeSub
+- `SubSelect.kt` — حذف: isImported, whenOf
+- `Tasks.kt` — حذف: reacquireSlot
+- `TrWizard.kt` — حذف: stepSave
+- `TvHome.kt` — حذف: addBrowserRow
+- `TvModeFab.kt` — حذف: capBg, dockStrip, edgeTabsShown, vis
+- `TvPointer.kt` — حذف: jsSeek, jsToggle
+- `Upd.kt` — حذف: centerViews, onViewAttachedToWindow, onViewDetachedFromWindow, render
+- `VideoLib.kt` — حذف: sortKeyOf
+- `WebVideos.kt` — حذف: hostOf, same, wipeByHost
+- `YtAudio.kt` — حذف: thumbUrl
+- `YtModels.kt` — حذف: dateAr
+
 ## v2390
 - `JoyFx.kt` — عدّل: cascade
 - `LibraryUi.kt` — عدّل: dropAnim

@@ -92,10 +92,6 @@ object BigAssets {
         } finally { busy.remove(a.name) }
     }
 
-    /** (v2077) كل الناقص بيعدّي على طابور FrQueue (واحد ورا واحد). الكولباكات القديمة مابقتش بتتنده (الشريط فوق بيعرض التقدّم). */
-    fun downloadMissing(c: Context, onTick: () -> Unit = {}, onDone: () -> Unit = {}) {
-        for (a in missing(c)) try { FrQueue.retry(c, "asset:" + a.name) } catch (_: Throwable) {}
-    }
 
     fun totalMb(c: Context): Int = missing(c).sumOf { it.mb }
 }

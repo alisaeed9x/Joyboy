@@ -94,8 +94,6 @@ object BrowserStore {
     // (v358) سجل الخصوصية: اللينكات اللي اتصنّفت «للكبار» (محليًا أو بالذكاء الصناعي). بيتعرض بعد القفل بس.
     private var priv: ArrayList<Entry>? = null
     fun privacy(c: Context): ArrayList<Entry> = priv ?: load(c, "br_privacy.json").also { priv = it }
-    fun removePrivacy(c: Context, e: Entry) { privacy(c).remove(e); save(c, "br_privacy.json", privacy(c)) }
-    fun clearPrivacy(c: Context) { privacy(c).clear(); save(c, "br_privacy.json", privacy(c)) }
     private fun addPrivacy(c: Context, url: String, title: String) { addTo(c, privacy(c), "br_privacy.json", url, title) }
     /** نقل زيارة اتسجّلت عادي لسجل الخصوصية (بعد ما الذكاء الصناعي صنّفها) */
     fun moveToPrivacy(c: Context, url: String) {
@@ -103,66 +101,17 @@ object BrowserStore {
         h.remove(e); save(c, "br_history.json", h)
         addPrivacy(c, e.url, e.title)
     }
-    /** كل زيارة صفحة بتعدّي من هنا: للكبار ← سجل الخصوصية، غير كده ← السجل العادي + تصنيف بالذكاء الصناعي في الخلفية */
-    fun recordVisit(c: Context, url: String, title: String) {
-        if (skip(url)) return
-        if (!PrivacyFilter.on()) { addHistory(c, url, title); return }
-        if (PrivacyFilter.localAdult(url, title)) { addPrivacy(c, url, title); return }
-        addHistory(c, url, title)
-        PrivacyFilter.aiCheck(url, title) { moveToPrivacy(c, url) }
-    }
-    fun removeHistory(c: Context, e: Entry) { history(c).remove(e); save(c, "br_history.json", history(c)) }
     /** (v412) اللي اتمسح من السجل (العادي أو الخصوصية) بسبب حجب موقع — بيتحفظ عشان زرار ↩ تراجع يرجّعه */
     class Purged(val priv: Boolean, val e: Entry)
-    /** بيمسح من السجل وسجل الخصوصية كل لينك الدومين بتاعه فيه كلمة [key] */
-    fun purgeByKey(c: Context, key: String): List<Purged> {
-        val out = ArrayList<Purged>()
-        val h = history(c); val hi = h.filter { SiteBlock.purgeMatch(key, it.url) }
-        if (hi.isNotEmpty()) { h.removeAll(hi.toSet()); hi.forEach { out.add(Purged(false, it)) }; save(c, "br_history.json", h) }
-        val p = privacy(c); val pi = p.filter { SiteBlock.purgeMatch(key, it.url) }
-        if (pi.isNotEmpty()) { p.removeAll(pi.toSet()); pi.forEach { out.add(Purged(true, it)) }; save(c, "br_privacy.json", p) }
-        return out
-    }
-    fun restorePurged(c: Context, l: List<Purged>) {
-        if (l.isEmpty()) return
-        val h = history(c); val p = privacy(c)
-        for (x in l) (if (x.priv) p else h).add(x.e)
-        h.sortByDescending { it.time }; p.sortByDescending { it.time }
-        save(c, "br_history.json", h); save(c, "br_privacy.json", p)
-    }
     /** (v2072) 🚨 الطوارئ: امسح الصفحات اللي اتفتحت من وقت since بس */
     fun clearHistorySince(c: Context, since: Long) { history(c).removeAll { it.time >= since }; save(c, "br_history.json", history(c)); try { HistBackup.force(c) } catch (_: Throwable) {} }
     fun clearHistory(c: Context) { history(c).clear(); save(c, "br_history.json", history(c)); try { HistBackup.force(c) } catch (_: Throwable) {} }
 
     fun bookmarks(c: Context): ArrayList<Entry> = marks ?: load(c, "br_bookmarks.json").also { marks = it }
     fun isMarked(c: Context, url: String) = bookmarks(c).any { it.url == url }
-    /** بيرجّع true لو اتضافت، false لو اتشالت */
-    fun toggleMark(c: Context, url: String, title: String): Boolean {
-        val b = bookmarks(c)
-        val ex = b.firstOrNull { it.url == url }
-        val added = if (ex != null) { b.remove(ex); false } else { b.add(0, Entry(url, title, System.currentTimeMillis())); true }
-        save(c, "br_bookmarks.json", b); return added
-    }
-    fun removeMark(c: Context, e: Entry) { bookmarks(c).remove(e); save(c, "br_bookmarks.json", bookmarks(c)) }
     fun saveBookmarks(c: Context) { save(c, "br_bookmarks.json", bookmarks(c)) }   // (v1800) حفظ بعد الاستيراد
 
     class SavedTab(val url: String, val title: String, val desktop: Boolean, val state: String = "")
-    /** (v820) حالة الـWebView (تاريخ الرجوع/التقدّم + مكان السكرول) كنص — عشان الرجوع جوه المتصفح يفضل شغّال حتى بعد ما المتصفح يتقفل ويتفتح تاني (كان بيتحفظ الرابط بس) */
-    fun packState(b: android.os.Bundle?): String {
-        if (b == null) return ""
-        return try {
-            val p = android.os.Parcel.obtain()
-            try { b.writeToParcel(p, 0); val by = p.marshall(); if (by.size > 400_000) "" else android.util.Base64.encodeToString(by, android.util.Base64.NO_WRAP) } finally { p.recycle() }
-        } catch (_: Throwable) { "" }
-    }
-    fun unpackState(s: String): android.os.Bundle? {
-        if (s.isBlank()) return null
-        return try {
-            val by = android.util.Base64.decode(s, android.util.Base64.NO_WRAP)
-            val p = android.os.Parcel.obtain()
-            try { p.unmarshall(by, 0, by.size); p.setDataPosition(0); android.os.Bundle.CREATOR.createFromParcel(p) } finally { p.recycle() }
-        } catch (_: Throwable) { null }
-    }
     fun saveTabs(c: Context, tabs: List<SavedTab>, cur: Int) {
         try {
             val a = JSONArray()
@@ -194,35 +143,4 @@ object BrowserStore {
     }
     fun hasPriv(c: Context): Boolean = java.io.File(c.filesDir, PRIV_FILE).let { it.exists() && it.length() > 12 }
     fun clearPriv(c: Context) { privSig = ""; try { java.io.File(c.filesDir, PRIV_FILE).delete() } catch (_: Throwable) {} }
-    fun savePriv(c: Context, tabs: List<SavedTab>, cur: Int) {
-        try {
-            if (tabs.isEmpty()) { if (privSig != "" || hasPriv(c)) clearPriv(c); return }
-            val a = JSONArray()
-            for (t in tabs) a.put(JSONObject().put("u", t.url).put("t", t.title).put("k", t.desktop).put("s", t.state))
-            val txt = JSONObject().put("cur", cur).put("tabs", a).toString()
-            if (txt == privSig) return
-            val tmp = java.io.File(c.filesDir, PRIV_FILE + ".tmp")
-            tmp.writeBytes(privEnc(txt))
-            if (!tmp.renameTo(java.io.File(c.filesDir, PRIV_FILE))) { java.io.File(c.filesDir, PRIV_FILE).delete(); tmp.renameTo(java.io.File(c.filesDir, PRIV_FILE)) }
-            privSig = txt
-        } catch (e: Throwable) { LogStore.err("BrowserStore.priv", e) }
-    }
-    fun loadPriv(c: Context): Pair<List<SavedTab>, Int> {
-        val out = ArrayList<SavedTab>(); var cur = 0
-        try {
-            val o = JSONObject(privDec(java.io.File(c.filesDir, PRIV_FILE).readBytes()))
-            cur = o.optInt("cur", 0); val a = o.getJSONArray("tabs")
-            for (i in 0 until a.length()) { val t = a.getJSONObject(i); out.add(SavedTab(t.getString("u"), t.optString("t"), t.optBoolean("k", false), t.optString("s", ""))) }
-        } catch (e: Throwable) { LogStore.err("BrowserStore.privLoad", e) }
-        return out to cur
-    }
-    fun loadTabs(c: Context): Pair<List<SavedTab>, Int> {
-        val out = ArrayList<SavedTab>(); var cur = 0
-        try {
-            val o = JSONObject(java.io.File(c.filesDir, "br_tabs.json").readText())
-            cur = o.optInt("cur", 0); val a = o.getJSONArray("tabs")
-            for (i in 0 until a.length()) { val t = a.getJSONObject(i); out.add(SavedTab(t.getString("u"), t.optString("t"), t.optBoolean("k", false), t.optString("s", ""))) }
-        } catch (_: Exception) {}
-        return out to cur
-    }
 }

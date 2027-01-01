@@ -21,8 +21,6 @@ object SrtWriter {
     fun origOf(srt: File): File = File(srt.parentFile, "." + srt.nameWithoutExtension + ".orig.srt")
     /** (v1137) النص الأصلي المحفوظ لملف الترجمة ده (لو البرنامج هو اللي كتبه وفيه نسخة أصلية) وإلا null */
     fun origFor(srt: File): File? = try { origOf(srt).takeIf { it.isFile && it.length() > 0L } } catch (_: Exception) { null }
-    /** (v1137) الملف ده كتبه البرنامج (ترجمة محفوظة) */
-    fun isOurs(ctx: Context, f: File): Boolean = try { File(ctx.filesDir, "srt_written.txt").readLines().contains(f.path) } catch (_: Exception) { false }
 
     /** بيرجّع المسار اللي اتكتب فيه أو null */
     fun save(ctx: Context, uri: String?, subs: List<Sub>, offsetMs: Long): String? {

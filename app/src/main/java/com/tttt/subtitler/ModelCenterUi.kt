@@ -618,30 +618,6 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         return bar
     }
 
-    /** (v2006) كارت مكتبة نيتف: الحالة + زرار تحميل (بيتنزّل في مركز التحميلات). ضغطة مطوّلة = spike الاختبار بالمسار */
-    private fun libCard(l: NativeLibs.Lib, inGroup: Boolean = false): View {
-        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); if (!inGroup) background = ui.box(th.card, th.border, 16) }
-        val txt = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
-        txt.addView(ui.text(l.nameAr, 13f, th.text, true))
-        val sub = ui.text("", 10.5f, th.muted)
-        txt.addView(sub, lp(-2, -2, 2))
-        row.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
-        val holder = LinearLayout(act)
-        row.addView(holder, LinearLayout.LayoutParams(-2, -2))
-        row.setOnLongClickListener { NativeLibs.spike(act); true }
-        fun paint() {
-            val c = act.applicationContext
-            holder.removeAllViews()
-            val green = 0xFF2E9E6B.toInt()
-            when (NativeLibs.status(c, l)) {
-                0 -> { sub.text = (if (NativeLibs.bundled(c, l)) "مدمجة في البرنامج · " else "متنزّلة · ") + l.ver; holder.addView(stPill("جاهزة ✓", blend(th.card, green, 0.18f), green, null)) }
-                1 -> { sub.text = "بتتنزّل في مركز التحميلات…"; holder.addView(stPill("بتتنزّل", blend(th.card, prog, 0.15f), prog, null)) }
-                else -> { sub.text = "حوالي " + l.mb + " MB · مش متنزّلة"; holder.addView(goldBtn("⬇ تنزيل") { NativeLibs.download(act, l, false, act) }) }
-            }
-        }
-        painters.add { paint() }; paint()
-        return row
-    }
 
     private fun toolsBody(col: LinearLayout, attn: Set<String>) {
         val titles = listOf("🔥 الترجمة المحروقة", "🎵 أدوات الصوت", "📝 أدوات التفريغ", "🧩 أدوات أخرى")

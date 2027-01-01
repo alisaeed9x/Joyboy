@@ -358,19 +358,6 @@ object TrWizard {
             addBack()
         }
 
-        fun stepSave() {
-            reset("💾 تحفظ الإعداد ده؟")
-            val pl = plan()
-            body.addView(ui.text(TrWizard.describe(pl), 14f, th.text, true).apply { setLineSpacing(0f, 1.2f); setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(10)) })
-            if (edit) {
-                opt("💾 أيوه، احفظ", "زرار «▶ ترجمة» هيبدأ بيه على طول", false) { done(pl, true, false); dlg.dismiss() }
-                opt("✖ لأ، سيبه زي ما كان", "", false) { dlg.dismiss() }
-            } else {
-                opt("💾 أيوه، احفظ وابدأ الترجمة", "الضغطة الجاية على «▶ ترجمة» هتبدأ بالإعداد ده على طول — وتغيّره من زرار ⚙ اللي جنبه", false) { done(pl, true, true); dlg.dismiss() }
-                opt("▶ لأ، ابدأ المرة دي بس", "", false) { done(pl, false, true); dlg.dismiss() }
-            }
-            addBack()
-        }
 
         // ===================== (v279) كروت خط الترجمة + بريستات هاي/لو كوتا =====================
         // ===== (v282) 🧪 تجربة كل كارت =====

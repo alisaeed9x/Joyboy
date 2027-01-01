@@ -175,10 +175,6 @@ class TvPointer(ctx: Context, private val host: ViewGroup, accent: Int) {
     companion object {
         private const val FIND_VIDEO = "var vs=[].slice.call(document.querySelectorAll('video'));var v=vs.filter(function(x){return !x.paused})[0]||vs.sort(function(a,b){return b.videoWidth*b.videoHeight-a.videoWidth*a.videoHeight})[0];if(!v)return;"
 
-        /** تشغيل/إيقاف أول فيديو شغّال (أو الأكبر) في الصفحة */
-        fun jsToggle(): String = "(function(){" + FIND_VIDEO + "if(v.paused){v.play()}else{v.pause()}})()"
 
-        /** تقديم/تأخير بالثواني */
-        fun jsSeek(sec: Int): String = "(function(){" + FIND_VIDEO + "v.currentTime=Math.max(0,Math.min(v.duration||1e9,v.currentTime+(" + sec + ")))})()"
     }
 }

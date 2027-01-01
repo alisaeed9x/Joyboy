@@ -47,12 +47,6 @@ object SubHunt {
     /** لينك ينزّل ملف ترجمة (بالامتداد) — بنحوّله لتحميل عن طريقنا بدل ما يفتح كصفحة نص */
     fun urlLooksSub(u: String): Boolean = EXT.containsMatchIn(u.substringBefore('?')) || Regex("(?i)\\.(srt|ass|vtt|zip)(\\?|$)").containsMatchIn(u)
 
-    /** تحميل المتصفح (url / content-disposition / mime) شكله ترجمة أو ZIP؟ */
-    fun looksLikeSub(url: String, cd: String?, mime: String?): Boolean {
-        if (urlLooksSub(url)) return true
-        if (cd != null && Regex("(?i)filename\\*?=[^;]*\\.(srt|ass|ssa|vtt|zip|gz|rar|7z)").containsMatchIn(cd)) return true
-        return mime != null && SUB_MIME.containsMatchIn(mime)
-    }
 
     private fun nameFrom(url: String, cd: String?): String {
         val m = cd?.let { Regex("filename\\*?=(?:UTF-8'')?\"?([^\";]+)\"?", RegexOption.IGNORE_CASE).find(it) }

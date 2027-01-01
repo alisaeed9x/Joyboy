@@ -11,6 +11,8 @@
 ## ابدأ كده — وفّر التوكن
 1. ابدأ بقسم «نظام فرع work» تحت.
 2. اقرا `docs/STATE.md` و`docs/OPEN.md`.
+- **وفّر قراية:** `python3 tools/peek.py اسم_الدالة` بيطبع الدالة بس · `python3 tools/peek.py -o File.kt` فهرس الملف. ماتفتحش ملف كبير كامل، وماتعملش `ls` على جذر الريبو.
+- `docs/history/` أرشيف: ماتقراهوش إلا لو السؤال عن نسخة قديمة.
 - الأول: `docs/FEATURES.md` (الميزة في أنهي ملف).
 3. دوّر: `grep -i <كلمة> docs/MAP.md docs/SYMBOLS.txt`، وتاريخ الدوال `grep <اسم> docs/FUNC_LOG.md`.
 4. اقرا السطور المطلوبة بس. ممنوع تعرض `STATUS.txt` أو `MAP.md` أو `SYMBOLS.txt` أو قايمة `CHANGES_*` كاملين.

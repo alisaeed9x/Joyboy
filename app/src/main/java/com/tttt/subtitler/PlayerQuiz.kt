@@ -83,40 +83,6 @@ internal fun PlayerActivity.reverseQuizSheet() {
     try { wordDlg?.show() } catch (_: Throwable) {}
 }
 
-/** (v1639) 🎓 قسم التعلّم: القاموس والدفتر والألعاب والإحصائيات في نافذة واحدة — القايمة الرئيسية بتفضل قصيرة */
-internal fun PlayerActivity.learnSheet() {
-    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    if (NeoPlayer.on(this)) {
-        val items = listOf<Pair<String, () -> Unit>>(
-            ("📖 معنى كلمة من السطر الحالي") to { wordPickSheet(); Unit },
-            ("📒 دفتر الكلمات (" + WordBook.size(this) + ")") to { wordBookSheet(); Unit },
-            ("📚 كلمات الفيديو (الأكثر تكرارًا)") to { videoWordsSheet(); Unit },
-            ("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) to { shadowToggle(); Unit },
-            ("🧠 بطاقات مراجعة الكلمات") to { flashcardsSheet(); Unit },
-            ("🎯 اختبار الكلمة الناقصة") to { clozeSheet(); Unit },
-            ("🔄 اختبار عكسي (معنى ← كلمة)") to { reverseQuizSheet(); Unit },
-            ("🎧 اختبار السماع") to { listeningSheet(); Unit },
-            ("📈 تقدّم تعلّمك") to { learnStatsSheet(); Unit },
-            ("🏆 كارت أسبوعي") to { weeklyCardShare(); Unit },
-            ("🧹 إدارة بيانات التعلّم") to { dataMgmtSheet(); Unit })
-        NeoPlayer.menu(this, ui, "🎓 أدوات التعلّم والكلمات", items.map { it.first }, 2,
-            listOf("الكلمات" to listOf("معنى كلمة", "دفتر", "كلمات الفيديو"), "تمارين" to listOf("الترديد", "بطاقات", "اختبار"), "تقدّمك" to listOf("تقدّم", "أسبوعي", "إدارة"))) { w -> items[w].second() }
-        return
-    }
-    col.addView(ui.fsBtn("📖 معنى كلمة من السطر الحالي") { wordDlg?.dismiss(); wordPickSheet() })
-    col.addView(ui.fsBtn("📒 دفتر الكلمات (" + WordBook.size(this) + ")") { wordDlg?.dismiss(); wordBookSheet() })
-    col.addView(ui.fsBtn("📚 كلمات الفيديو (الأكثر تكرارًا)") { wordDlg?.dismiss(); videoWordsSheet() })
-    col.addView(ui.fsBtn("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) { wordDlg?.dismiss(); shadowToggle() })
-    col.addView(ui.fsBtn("🧠 بطاقات مراجعة الكلمات") { wordDlg?.dismiss(); flashcardsSheet() })
-    col.addView(ui.fsBtn("🎯 اختبار الكلمة الناقصة") { wordDlg?.dismiss(); clozeSheet() })
-    col.addView(ui.fsBtn("🔄 اختبار عكسي (معنى ← كلمة)") { wordDlg?.dismiss(); reverseQuizSheet() })
-    col.addView(ui.fsBtn("🎧 اختبار السماع") { wordDlg?.dismiss(); listeningSheet() })
-    col.addView(ui.fsBtn("📈 تقدّم تعلّمك") { wordDlg?.dismiss(); learnStatsSheet() })
-    col.addView(ui.fsBtn("🏆 كارت أسبوعي") { wordDlg?.dismiss(); weeklyCardShare() })
-    col.addView(ui.fsBtn("🧹 إدارة بيانات التعلّم") { wordDlg?.dismiss(); dataMgmtSheet() })
-    wordDlg = ui.sheet(this, "🎓 أدوات التعلّم والكلمات", listOf<View>(col), true)
-    try { wordDlg?.show() } catch (_: Throwable) {}
-}
 
 internal fun PlayerActivity.flashcardsSheet() {
     val all = WordBook.all(this)

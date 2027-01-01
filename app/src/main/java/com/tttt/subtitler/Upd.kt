@@ -681,43 +681,4 @@ object Upd {
         paint(); hh.postDelayed(tick, 400L)
     }
 
-    /** كتلة مركز التحديث (بتتحط في الشكلين): مفتاح «تحديث تلقائي» + حالة التحديث + زرار تحديث البرنامج */
-    fun centerViews(a: Activity, ui: Ui, th: Theme): View {
-        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        if (DeviceUi.isTv(a)) return col
-        col.addView(ui.text("📜 سجل التغييرات", 12.5f, if (th.isLight) android.graphics.Color.WHITE else android.graphics.Color.BLACK, true).apply {
-            background = ui.box(th.primary, th.primary, 14); setPadding(ui.dp(12), ui.dp(5), ui.dp(12), ui.dp(5)); gravity = android.view.Gravity.CENTER
-            setOnClickListener { try { Changelog.show(a) } catch (e: Throwable) { LogStore.err("Upd:chlog", e) } }
-        }, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = ui.dp(6) })
-        col.addView(ui.switchRow("🔄 تحديث تلقائي (ينزّل لوحده ويسأل تثبّت؟)", autoOn()) { v -> Cfg.put("upd_auto", if (v) "1" else "0") })
-        val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        col.addView(box)
-        fun render() {
-            box.removeAllViews()
-            val ap = app
-            if (ap != null) {
-                val ready = readyFile(a, ap) != null
-                box.addView(ui.button((if (ready) "✅ تثبيت التحديث (منزّل): " else "⬆ تحديث Joyboy: ") + shortVer(ap.name) + (if (!ready && ap.size > 0) "  (" + mb(ap.size) + ")" else ""), true) { startApp(a) })
-                return
-            }
-            when {
-                checking || lastCheck == 0L -> box.addView(ui.text("⏳ بيفحص…", 13f, th.muted).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
-                !lastOk -> box.addView(ui.text("⚠ تعذّر فحص التحديث (مشكلة نت أو GitHub) — دوس هنا للمحاولة تاني", 13f, th.muted).apply {
-                    setPadding(0, ui.dp(4), 0, ui.dp(4))
-                    setOnClickListener { Thread { try { refreshNow(a) } catch (_: Throwable) {} }.apply { isDaemon = true; start() } }
-                })   // (v1572) فشل الفحص بيظهر صراحة بدل «مفيش تحديثات» الغلط
-                else -> box.addView(ui.text("✅ مفيش تحديثات جديدة", 13f, th.muted).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
-            }
-        }
-        loadCache(a)   // (v1572) الكارت من الكاش فورًا لو الفحص لسه
-        render()
-        val refresher: () -> Unit = { render() }
-        centerRefresh = refresher   // (v1572) الكارت يظهر/يتحدّث حي أول ما الفحص الجاري يخلص (كان بيفضل «بيفحص…» أو فاضي)
-        col.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {}
-            override fun onViewDetachedFromWindow(v: View) { if (centerRefresh === refresher) centerRefresh = null }
-        })
-        Thread { try { refreshNow(a) } catch (_: Throwable) {} }.apply { isDaemon = true; start() }   // (v1572) فحص حي عند فتح المركز (يعيد الفاشل بعد ١٥ث)
-        return col
-    }
 }

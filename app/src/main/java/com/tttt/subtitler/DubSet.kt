@@ -178,7 +178,6 @@ object DubSet {
     fun setSyncFlex(v: Int) { Cfg.put(K_SYNC, v.coerceIn(0, 100).toString()) }
 
 
-    fun lastOn(): Boolean = Cfg.str(K_ON, "0") == "1"
     fun setLastOn(on: Boolean) { Cfg.put(K_ON, if (on) "1" else "0") }
 
     // ===== (v2156 — تصحيح علي) الدبلجة على زرار الترجمة نفسه =====

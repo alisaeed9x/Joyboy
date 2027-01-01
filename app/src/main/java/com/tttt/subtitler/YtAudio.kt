@@ -23,7 +23,6 @@ object YtAudio {
     private fun <K, V> putCapped(m: LinkedHashMap<K, V>, k: K, v: V) { synchronized(m) { m[k] = v; while (m.size > MAXM) { val it = m.entries.iterator(); it.next(); it.remove() } } }
     private fun <K, V> getCapped(m: LinkedHashMap<K, V>, k: K): V? = synchronized(m) { m[k] }   // (v339) معلومات الفيديو الأصلي لكل Track يوتيوب — عشان زرار ⬇ في مشغّل الموسيقى يعرف يحمّله
 
-    fun thumbUrl(t: Track): String? = getCapped(thumbs, t.id)   // (v344) غلاف الفيديو للمشغّل المصغّر
     fun isRemote(uri: String) = uri.startsWith("http", true)
     fun headersFor(uri: String): Map<String, String> = getCapped(hdr, uri) ?: emptyMap()
 

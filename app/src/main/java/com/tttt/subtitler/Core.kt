@@ -758,7 +758,6 @@ object Subs {
         }
         return if (res.size <= 1) listOf(s) else res
     }
-    fun readabilityAll(l: List<Sub>): List<Sub> = l.flatMap { readability(it) }
 
     private val CJK = Regex("[\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF]")
     /** (v2210) نسخ محفوظة قديمة اتقطّعت فيها الجملة حتت والأصل الياباني/الصيني/الكوري متكرر على كل حتة — بتتلزق تاني */
