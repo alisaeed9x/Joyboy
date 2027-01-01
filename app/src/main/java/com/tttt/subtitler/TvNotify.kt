@@ -47,11 +47,15 @@ object TvNotify {
         }
     }
 
-    private fun take(): Item? = synchronized(q) {
-        if (showing != null) return@synchronized null
-        val n = q.removeFirstOrNull()
-        if (n != null) showing = n
-        n
+    private fun take(): Item? {
+        var n: Item? = null
+        synchronized(q) {
+            if (showing == null) {
+                n = q.removeFirstOrNull()
+                if (n != null) showing = n
+            }
+        }
+        return n
     }
 
     private fun release() { synchronized(q) { showing = null } }
