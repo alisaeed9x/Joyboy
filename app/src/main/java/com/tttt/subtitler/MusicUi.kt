@@ -1033,13 +1033,50 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     // ===== بناء المشغّل الكامل =====
     /** التلفزيون: الدواير رأسي في تلت الشاشة الشمال، والكلمات في التلتين ودايمًا ظاهرة */
     private val tvMode = DeviceUi.isTv(act)
+    // (v2377) تلفزيون: قايمة الأغاني الجانبية (طلب علي: قايمة جنب الغلاف + تركيز عليها)
+    private var tvListCol: LinearLayout? = null
+    private var tvListSig = ""
+
     /** (v2357) شكل العرض على التلفزيون (نيو): 0 غلاف وكلمات · 1 كلمات كبيرة · 2 غلاف بس */
     private var tvViewBtn: TextView? = null
     private val tvViewNames = arrayOf("▦ غلاف وكلمات", "▤ كلمات كبيرة", "◉ غلاف بس")
     private fun tvViewMode(): Int = (Cfg.str("tv_music_view", "0").toIntOrNull() ?: 0).coerceIn(0, 2)
     /** (v2377) تلفزيون: ترتيب تركيز ثابت لأزرار المشغّل — الريموت يمين/شمال بين الأزرار، و↓ ما يضيّعش التركيز */
+    /** (v2377) تلفزيون: قايمة الأغاني الحالية — تتحدّث لما القايمة أو الأغنية تتغيّر */
+    private fun tvSongs(col: LinearLayout) {
+        val q = MusicEngine.queue
+        val sig = q.joinToString("|") { it.uri } + "#" + MusicEngine.idx
+        if (sig == tvListSig) return
+        tvListSig = sig
+        try { col.removeAllViews() } catch (_: Throwable) {}
+        if (q.isEmpty()) { col.addView(ui.text("مفيش قايمة", 12f, th.muted).apply { setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)) }); return }
+        val d = act.resources.displayMetrics.density
+        q.forEachIndexed { i, t ->
+            val cur = i == MusicEngine.idx
+            val row = ui.text((if (cur) "▶ " else "") + t.title, 12.5f, if (cur) th.primary else th.text, cur).apply {
+                setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9))
+                background = ui.box(if (cur) Glass.alpha(th.primary, 0x33) else 0x14808080, if (cur) th.primary else th.border, 10)
+                isFocusable = true; isClickable = true
+                setOnClickListener { try { MusicEngine.play(act, q, i) } catch (e: Throwable) { LogStore.err("MusicUi:tvSongs", e) } }
+            }
+            TvFocus.selfRing(row, th.primary, d)
+            row.id = View.generateViewId()
+            col.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(4) })
+        }
+    }
+
     private fun tvFocusGraph() {
         if (!tvMode) return
+        // (v2377) الغلاف نفسه هدف تركيز: OK عليه = تشغيل/إيقاف، والشمال/اليمين يودّي على القايمة
+        try {
+            orb.isFocusable = true
+            if (orb.id == View.NO_ID) orb.id = View.generateViewId()
+            TvFocus.selfRing(orb, th.primary, act.resources.displayMetrics.density)
+            orb.setOnKeyListener { _, k, e ->
+                if (e.action == android.view.KeyEvent.ACTION_DOWN && (k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER)) { toggle(); true } else false
+            }
+        } catch (_: Throwable) {}
         val ctl = fullCtl ?: return
         try {
             val d = act.resources.displayMetrics.density
@@ -1189,8 +1226,19 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         // الكلمات ورا الدواير: لوحة الكلمات تحت، والدايرة (inner) فوقها
         middle.addView(eq, FrameLayout.LayoutParams(-1, -1))      // (v320) الإيكولايزر أول طبقة: ورا الكلمات وورا الدايرة
         if (tvMode) {
-            // (v2378) تلفزيون: غلاف + اسم الأغنية + شريط تقدّم + أزرار. مفيش كلمات ولا لوحة كلمات خالص
-            middle.addView(inner, FrameLayout.LayoutParams(-1, -1)); middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1))   // (v2385) «📝 كلمات»
+            // (v2377) تلفزيون: الغلاف والتحكم في ناحية، وقايمة الأغاني الحالية في ناحية — الريموت بيتنقّل بينهم
+            val sideCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = I18n.pageDir }
+            val listCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+            tvListCol = listCol
+            val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(listCol) }
+            sideCol.addView(ui.text("📃 الأغاني", 12f, th.muted, true).apply { setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(6)) }, LinearLayout.LayoutParams(-1, -2))
+            sideCol.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
+            val split = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; clipChildren = false }
+            split.addView(inner, LinearLayout.LayoutParams(0, -1, 1.25f))
+            split.addView(sideCol, LinearLayout.LayoutParams(0, -1, 1f))
+            middle.addView(split, FrameLayout.LayoutParams(-1, -1))
+            middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1))   // (v2385) «📝 كلمات» لسه فوق
+            tvSongs(listCol)
         } else { middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1)); middle.addView(inner, FrameLayout.LayoutParams(-1, -1)) }
         if (!tvMode) middle.addView(topTv, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = ui.dp(10) })   // (v333) سطر الكلمات الحيّ فوق الدايرة
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
@@ -1648,7 +1696,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 }
             }
             paint()
-            if (fullOn) { if (!tvMode || lyrOn) { lyricsTick(); lyricsPoll() }; eq.bind(MusicEngine.sessionId, canEq()) }   // (v2378) التلفزيون: مفيش كلمات تتحدّث
+            if (fullOn) { if (!tvMode || lyrOn) { lyricsTick(); lyricsPoll() }; eq.bind(MusicEngine.sessionId, canEq()) }
+            if (fullOn && tvMode) tvListCol?.let { tvSongs(it) }   // (v2377) القايمة الجانبية تتحدّث مع الأغنية   // (v2378) التلفزيون: مفيش كلمات تتحدّث
         }
         try { paintRemote() } catch (e: Throwable) { LogStore.err("MusicUi:remote", e) }
         if (fullOn) paintTools()

@@ -132,10 +132,29 @@ object TvLink {
     }
 
     /** بيراقب انقطاع الريموتات (نبضة وقفت) ويطلّع إشعار «انقطع» */
+    // (v2377) التلفزيون شاشته مقفولة والمعالج بينام: قفل صحيان طول ما فيه موبايل متصل — الاتصال يفضل ثابت
+    private var wl: android.os.PowerManager.WakeLock? = null
+    private fun keepAwake(on: Boolean) {
+        try {
+            if (on) {
+                val w = wl
+                if (w != null && w.isHeld) return
+                val pm = app.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                val n = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "joyboy:tvlink")
+                n.setReferenceCounted(false); n.acquire()
+                wl = n
+            } else {
+                wl?.let { if (it.isHeld) it.release() }
+                wl = null
+            }
+        } catch (e: Throwable) { LogStore.err("TvLink:wake", e) }
+    }
+
     private fun startWatcher() {
         Thread {
             while (started) {
                 try {
+                    keepAwake(remotes.values.any { it.alive() })   // (v2377) فيه موبايل متصل = ما نسيبهاش تنام
                     for (rm in remotes.values) {
                         if (rm.announced && System.currentTimeMillis() - rm.lastSeen > 10 * 60_000L) {   // (v2378) قفل شاشة الموبايل مش فصل: الإشعار بعد ١٠ دقايق سكوت
                             rm.announced = false
