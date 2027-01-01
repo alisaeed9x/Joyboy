@@ -53,6 +53,7 @@
 | `canOverlay` | Classic-only (يتصنّف في مرحلته) |
 | `caps` | Classic-only (يتصنّف في مرحلته) |
 | `castRecoverOnce` | 4 · PlaybackFactory |
+| `castWaitPhone` | 4 · PlaybackFactory |
 | `changed` | Classic-only (يتصنّف في مرحلته) |
 | `chaptersSheet` | 5 · ControlsKit |
 | `checkIdentityDuration` | Classic-only (يتصنّف في مرحلته) |
