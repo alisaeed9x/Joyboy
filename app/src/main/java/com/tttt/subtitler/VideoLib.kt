@@ -43,7 +43,6 @@ object VideoLib {
     const val SORT_NAME = "name"; const val SORT_NEW = "new"; const val SORT_OLD = "old"; const val SORT_SIZE = "size"
     const val SORT_DUR = "dur"   // (v1827) ترتيب حسب المدة
     val sortLabels = listOf(SORT_NAME to "🔤 الاسم", SORT_NEW to "🕒 الأحدث", SORT_OLD to "🕰 الأقدم", SORT_SIZE to "📦 الحجم", SORT_DUR to "⏱ المدة")
-    fun sortKeyOf(label: String) = sortLabels.firstOrNull { it.second == label }?.first ?: SORT_NAME
     fun sortLabelOf(key: String) = sortLabels.firstOrNull { it.first == key }?.second ?: sortLabels[0].second
 
     /** مقارنة "طبيعية": حلقة 2 قبل حلقة 10، وبتتعامل مع الأرقام العربية */

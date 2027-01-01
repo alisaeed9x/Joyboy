@@ -68,12 +68,6 @@ object Sniff {
         return (if (e < 0) u else u.substring(0, e)).takeIf { it.length > i + 3 }
     }
     private val SEARCH_HOST = Regex("^(www\\.)?google\\.[a-z.]+$|(^|\\.)(bing\\.com|duckduckgo\\.com|search\\.yahoo\\.com|yandex\\.[a-z]+|search\\.brave\\.com|ecosia\\.org|startpage\\.com|baidu\\.com)$")
-    /** (v1154) صفحة محرك بحث (جوجل وأمثاله): مفيش فيديوهات فيها — مفيش صيد ولا فحص ولا تحقق */
-    fun isSearchPage(u: String?): Boolean {
-        if (u.isNullOrBlank() || !u.startsWith("http", true)) return false
-        val host = try { Uri.parse(u).host?.lowercase() } catch (_: Throwable) { null } ?: return false
-        return SEARCH_HOST.containsMatchIn(host)
-    }
     fun isDirect(u: String) = u.startsWith("http", true) && EXT.containsMatchIn(u)
 
     /** رابط الطلب → رابط فيديو صالح أو null */
@@ -124,15 +118,6 @@ object Sniff {
     const val MIN_BYTES = 3L * 1024 * 1024
     private val SEP = Regex("\\s+[|\\-–—»·•]\\s+")
     private val LEAD = Regex("^(watch|download|stream|مشاهدة|تحميل|تنزيل|شاهد)\\s+", RegexOption.IGNORE_CASE)
-    /** عنوان صفحة الموقع → اسم نضيف (بيشيل اسم الموقع اللي بعد | أو - وكلمات زي مشاهدة/Watch) */
-    fun cleanTitle(t: String?): String {
-        var x = (t ?: "").trim()
-        if (x.isEmpty() || x.startsWith("http", true) || x.equals("about:blank", true)) return ""
-        val parts = x.split(SEP).map { it.trim() }.filter { it.isNotEmpty() }
-        if (parts.size > 1) x = parts.maxByOrNull { it.length } ?: x
-        x = x.replace(LEAD, "").trim()
-        return if (x.length > 2) x.take(120) else ""
-    }
     // (v120) جودات الفيديو في أي موقع: بنستنتج الارتفاع من اللينك (…/720/… أو _1080p) ونجمّع اللينكات اللي نفس الفيديو بجودات مختلفة
     private val HQ = Regex("(?<![0-9])(2160|1440|1080|720|576|540|480|432|406|360|288|270|240|180|144)(?![0-9])")
     fun heightOf(u: String): Int {

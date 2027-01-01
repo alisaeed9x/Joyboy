@@ -20,6 +20,4 @@ object PageSettings {
 
     fun sections(page: String): List<String> = SECTIONS[page] ?: emptyList()
     fun title(page: String): String = TITLES[page] ?: "⚙️ الإعدادات"
-    /** رقم التبويب الداخلي في MainActivity (0 فيديوهات · 1 موسيقى · 5 مهام) ← الصفحة اللي ليها زرار إعدادات */
-    fun pageOfTab(tab: Int): String? = when (tab) { 0 -> VIDEOS; 1 -> MUSIC; 5 -> TASKS; else -> null }
 }

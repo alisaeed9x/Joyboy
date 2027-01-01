@@ -83,13 +83,6 @@ object YtAge {
     /** (v1856 — بند ١٢) فيديو قديم (سنة وأكتر): التاريخ نفسه بدل «قبل سنة» */
     private val monthsAr = arrayOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
 
-    fun dateAr(ts: Long): String {
-        if (ts <= 0L) return ""
-        return try {
-            val c = java.util.Calendar.getInstance().apply { timeInMillis = ts }
-            monthsAr[c.get(java.util.Calendar.MONTH) % 12] + " " + digits(c.get(java.util.Calendar.YEAR).toString())
-        } catch (_: Throwable) { "" }
-    }
 
     /**
      * (v2016 — بطلب علي) عمر الفيديو نسبي دايمًا، مفيش تاريخ مطلق («ديسمبر ٢٠٢٤» ممنوع).

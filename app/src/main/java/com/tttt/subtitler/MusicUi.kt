@@ -1009,12 +1009,6 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     // ===== بناء المشغّل الكامل =====
     /** التلفزيون: الدواير رأسي في تلت الشاشة الشمال، والكلمات في التلتين ودايمًا ظاهرة */
     private val tvMode = DeviceUi.isTv(act)
-    private fun tvLyrics() {
-        lyrOn = true; lyrIdx = -2; lyrWordKey = ""
-        eqAnim?.cancel(); eq.alphaMul = 0f; topHide(); lyrBtn.visibility = View.GONE
-        lyrPanel.animate().cancel(); lyrPanel.alpha = 1f; lyrPanel.visibility = View.VISIBLE
-        applyTvView()
-    }
     /** (v2357) شكل العرض على التلفزيون (نيو): 0 غلاف وكلمات · 1 كلمات كبيرة · 2 غلاف بس */
     private var tvViewBtn: TextView? = null
     private val tvViewNames = arrayOf("▦ غلاف وكلمات", "▤ كلمات كبيرة", "◉ غلاف بس")
@@ -1439,8 +1433,6 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         }.apply { isDaemon = true }.start()
     }
     private fun forgetArt(t: Track) { artCache.remove(t.uri); artNone.remove(t.uri); tintDone = false }
-    /** (v344) الغلاف المحمّل للأغنية (للمشغّل المصغّر العايم) */
-    fun artBitmap(t: Track): android.graphics.Bitmap? = artCache.get(t.uri)
     var onArt: (() -> Unit)? = null
     private fun refreshArts() {
         val cur = MusicEngine.current

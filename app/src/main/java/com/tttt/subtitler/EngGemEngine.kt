@@ -1822,8 +1822,6 @@ class Engine(
         host.log(msg); try { host.notice(msg) } catch (_: Throwable) {}
     }
 
-    /** (v1412 — بطلب علي) لهجة مختارة فعلًا (مش فصحى)؟ */
-    private fun diaSelected(): Boolean = convDialect.let { it.isNotBlank() && it != "فصحى" && it != conf.lang }
 
     /** (v1371) سطر «مين شغّال»: المترجم الحقيقي بعدّاد مفاتيحه */
     private fun whoLine(): String {

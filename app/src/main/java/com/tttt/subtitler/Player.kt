@@ -1203,7 +1203,6 @@ open class PlayerActivity : Activity(), Host {
         sfHideNative = false; preferNative = true; ccOn = true; curIdx = -2   // (v762)
         sfNote("💬 بترجم ترجمة الفيديو الأصلية لحظيًا بـ " + sfEngName(eng) + " — ممكن تتأخر ثانية عن الصوت", 5000L)
     }
-    private fun sfStopLive() { sfLive = ""; preferNative = false; curIdx = -2 }
 
     /** (v1498) معرّف مترجم الملف: محرك مركّب بيعلن fileTranslate أو "google" */
     private fun sfEngId(x: String?): String = EngineRegistry.ALL.firstOrNull { it.id == x && it.caps.fileTranslate }?.id ?: "google"
@@ -1328,42 +1327,6 @@ open class PlayerActivity : Activity(), Host {
 
     // ===== (v1687 — بطلب علي) 🔤 ترجمة الهارد صب: استخراج (ذكاء المحرك من الصورة) × (تفريغ بس | تفريغ + ترجمة) =====
 
-    /** (v1680 — بطلب علي) «تفريغ بس» ← ترجمة النص المتفرّغ بجوجل المجاني (من غير مفتاح) وتتحط في خانة الترجمة. النص الأصلي بيفضل زي ما هو */
-    private fun gTrTranscript() {
-        if (alignBusy || netBusy.isNotEmpty()) { say("⏳ في شغلانة شغّالة دلوقتي"); return }
-        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش نص متفرّغ يتترجم"); return }
-        val snap = engine.subs.toList()
-        netBusy = "🌐 بترجم النص بجوجل…"; alignBusy = true
-        Thread {
-            try {
-                val src = snap.map { it.original.replace("\n", " ").trim() }
-                val out = ArrayList<String?>()
-                var i = 0
-                while (i < src.size && !(isFinishing || isDestroyed)) {
-                    val chunk = ArrayList<String>(); var chars = 0
-                    while (i < src.size && chunk.size < 40 && chars < 3200) { chunk.add(src[i]); chars += src[i].length + 1; i++ }
-                    val tr = try { GFreeTr.translate(chunk, "ar", "auto") { isFinishing || isDestroyed } } catch (_: Throwable) { chunk.map { null } }
-                    for (k in chunk.indices) out.add(tr.getOrNull(k))
-                    val d = i; sfNote("🌐 بترجم… " + d + "/" + src.size, 2500L)
-                }
-                if (out.size < snap.size) { sfNote("⏹ الترجمة اتوقفت", 3000L); return@Thread }
-                val ok = out.count { !it.isNullOrBlank() }
-                if (ok == 0) { sfNote("⚠ جوجل ما رجّعش ترجمة — اتأكد من النت وجرّب تاني", 6000L); return@Thread }
-                runOnUiThread {
-                    try {
-                        if (engine.subs.size != snap.size) { say("النص اتغيّر أثناء الترجمة — جرّب تاني"); return@runOnUiThread }
-                        engine.saveVersion("قبل ترجمة جوجل للتفريغ")
-                        val cur = engine.subs
-                        engine.importSubs(cur.mapIndexed { n, q -> val t = out.getOrNull(n); if (t.isNullOrBlank()) q else q.copy(translated = t.trim()) })
-                        dirty = true; curIdx = -2
-                        Thread { try { engine.saveNow() } catch (e: Throwable) { LogStore.err("Player:gTrSave", e) } }.start()
-                        sfNote("✅ اتترجم " + ok + " من " + snap.size + " جملة بجوجل — النسخة القديمة محفوظة في «النسخ». ما اتجرّبش على جهاز", 8000L)
-                    } catch (e: Throwable) { LogStore.err("Player:gTr", e); say("⚠ مقدرتش أطبّق الترجمة") }
-                }
-            } catch (e: Throwable) { LogStore.err("Player:gTrTx", e); sfNote("⚠ فشلت الترجمة: " + (e.message ?: "").take(60), 6000L) }
-            finally { alignBusy = false; netBusy = "" }
-        }.also { it.isDaemon = true }.start()
-    }
 
     private var offboardJustPicked = false   // المستخدم اختار مترجم دلوقتي — البدء الجاي يعدّي من غير سؤال
 
@@ -1494,11 +1457,6 @@ open class PlayerActivity : Activity(), Host {
         sfRun("soft", eng, null, -1, src == "mobile", src == "mobile", p.getOrNull(6) ?: "")   // (v688) p[6] = jid بتاع الترجمة المزدوجة (تلفزيون + موبايل)
     }
 
-    private fun sfPickFile(eng: String) {
-        sfPickEng = eng
-        try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }, 41) }
-        catch (e: Throwable) { LogStore.err("Player:sfPick", e); say("مش قادر أفتح اختيار الملف") }
-    }
 
     /** هارد سب: نفس بريست «ترجمة الهارد سب» (الوضع البصري بيقرا الترجمة المحروقة ويترجمها بالمحرك) */
     private fun sfHard() {
@@ -2831,7 +2789,6 @@ open class PlayerActivity : Activity(), Host {
         val (t, r) = SubFileTr.multiPlan(k)
         if (k >= 2) " · $t يترجموا الملف كامل + $r ينقّحوا" else ""
     } catch (_: Throwable) { "" }
-    private fun autoEng(): String = EngineRegistry.current().id   // (v1468)
     @Volatile private var softAskedFor = ""
     /** (v670) إشعار أطول من say() (2.3 ث) عشان تلحق تقراه على التلفزيون */
     private fun sfNote(m: String, ms: Long = 4500L) = runOnUiThread { try { Notice.show(this, m, ms) } catch (_: Throwable) {} }
@@ -3875,23 +3832,6 @@ open class PlayerActivity : Activity(), Host {
             updateTr()
         } catch (e: Throwable) { LogStore.err("Player:subApplied", e) }
     }
-    /** ➕ ملف ترجمة من بره (SRT / ASS / VTT): بيتنسخ لفولدر التطبيق وبيتحدد للفيديو ده */
-    private fun subImport() {
-        val u = uri ?: run { say("افتح فيديو الأول"); return }
-        if (SubSel.videoPath(this, u) == null) { say("⚠ مسار الفيديو مش معروف — مش هقدر أربط ملف الترجمة بيه"); return }
-        SubPick.pick(this) { src ->
-            if (src == null) return@pick
-            Thread {
-                val f = SubSel.importFrom(this, u, src)
-                runOnUiThread {
-                    if (f == null) { say("الملف ده مش ترجمة صالحة (SRT / ASS / VTT)"); return@runOnUiThread }
-                    SubSel.setChoice(this, u, f.absolutePath)
-                    subApplied(u, f)
-                    sfNote("➕ اتضاف «" + f.name + "» واتحدد للفيديو ده — دوس «📄 ترجمة ملف الترجمة» من «ترجم» لو عايز تترجمه", 6000L)
-                }
-            }.also { it.isDaemon = true }.start()
-        }
-    }
 
     /** (v741) قايمة «ترجم»: قبل البداية = 3 أنظمة ترجمة + نظامين تفريغ · بعد البداية = تحكم (إيقاف/إلغاء) + أدوات + الإعدادات */
     // (v1680 — بطلب علي) كل نوافذ «الترجمة جاهزة» (سوفت سب · مترجم 100% · متفرّغ 100%) بقت نافذة واحدة في نص الشاشة (مش فوق/تحت الزرار) ونسخة واحدة بس
@@ -4751,34 +4691,6 @@ open class PlayerActivity : Activity(), Host {
         }
     }
 
-    /** (v469) B3: لوحة السرعة الكاملة — منزلق 0.25×–3× + أزرار جاهزة */
-    fun speedPanel() {
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(12)) }
-        val lbl = ui.text("⏩ " + PlayerLogic.speedLabel(speed), 16f, th.primary, true).apply { gravity = Gravity.CENTER }
-        col.addView(lbl, LinearLayout.LayoutParams(-1, -2))
-        val sb = SeekBar(this).apply { layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR;
-            max = 275; progress = (speed * 100 - 25).toInt().coerceIn(0, 275)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) { if (fromUser) { setSpeedFull((p + 25) / 100f); lbl.text = "⏩ " + PlayerLogic.speedLabel(speed) } }
-                override fun onStartTrackingTouch(s: SeekBar?) {}
-                override fun onStopTrackingTouch(s: SeekBar?) {}
-            })
-        }
-        col.addView(sb, LinearLayout.LayoutParams(-1, -2))
-        val row = FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        if (NeoPlayer.on(this)) {   // (v2325) نيو: رقم كبير وشبكة كروت
-            lbl.textSize = 34f
-            val all = PlayerLogic.speeds.toList()
-            col.addView(NeoPlayer.grid(this, ui, th, 3, all.map { PlayerLogic.speedLabel(it) to (it == speed) }) { k ->
-                setSpeedFull(all[k]); sb.progress = (all[k] * 100 - 25).toInt().coerceIn(0, 275); lbl.text = "⏩ " + PlayerLogic.speedLabel(speed)
-            }, LinearLayout.LayoutParams(-1, -2))
-        } else for (p in PlayerLogic.speeds) {   // (v1882 — طلب علي) نفس القايمة: ٠٫٢٥ · ٠٫٥ · ١ · ١٫٥ · ٢ · ٣
-            row.addView(ui.fsBtn(PlayerLogic.speedLabel(p)) { _ -> setSpeedFull(p); sb.progress = (p * 100 - 25).toInt().coerceIn(0, 275); lbl.text = "⏩ " + PlayerLogic.speedLabel(speed) }.apply { minimumWidth = ui.dp(58) }, ViewGroup.MarginLayoutParams(-2, ui.dp(38)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
-        }
-        col.addView(row, LinearLayout.LayoutParams(-1, -2))
-        col.addView(ui.noHint(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
-        ui.sheet(this, "⏩ سرعة التشغيل", listOf<View>(col))?.show()
-    }
 
     /** (v469) B5: تعيين نقطتي حلقة A-B (لتعلّم اللغات: كرّر المقطع لحد ما تحفظه) */
     fun abSet(which: Int) {
@@ -4820,31 +4732,6 @@ open class PlayerActivity : Activity(), Host {
         LogStore.add("🐢 إعادة بطيئة: " + PlayerLogic.clock((sb.start * 1000).toLong()) + " بسرعة " + slowSpeed + " لمدة " + durMs + "م.ث")
     }
 
-    /** (v1661) 📋 نسخ نص الفيديو كله: الأصلي أو المترجم أو الاتنين — بمنطق استخراج النص المقروء من أدوات الترجمة */
-    fun copyWholeTranscript() {
-        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
-        val subs = engine.subs
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun doCopy(mode: Int) {   // 0 أصلي · 1 مترجم · 2 الاتنين
-            val txt = when (mode) {
-                0 -> SubTools.toText(subs.map { SubTools.Line(it.start, it.end, it.original) })
-                1 -> SubTools.toText(subs.map { SubTools.Line(it.start, it.end, it.translated) })
-                else -> subs.sortedBy { it.start }.joinToString("\n") { it.original.trim() + (if (it.translated.trim().isNotBlank()) "\n" + it.translated.trim() else "") }
-            }
-            if (txt.isBlank()) { say("النص فاضي"); return }
-            try {
-                val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("transcript", txt))
-                LogStore.add("📋 اتنسخ نص الفيديو (" + txt.length + " حرف)")
-                say("📋 اتنسخ " + txt.length + " حرف — الصقه في أي حتة")
-            } catch (e: Throwable) { LogStore.err("Player:copyall", e); say("⚠ النسخ فشل") }
-            wordDlg?.dismiss()
-        }
-        col.addView(ui.text("🇬🇧 النص الأصلي بس", 15.5f, th.primary, false).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)); gravity = Gravity.CENTER; setOnClickListener { doCopy(0) } })
-        col.addView(ui.text("🇪🇬 الترجمة بس", 15.5f, th.primary, false).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)); gravity = Gravity.CENTER; setOnClickListener { doCopy(1) } })
-        col.addView(ui.text("📑 الاتنين (سطرين لكل جملة)", 15.5f, th.primary, false).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)); gravity = Gravity.CENTER; setOnClickListener { doCopy(2) } })
-        wordDlg = ui.sheet(this, "📋 انسخ نص الفيديو كله", listOf<View>(col), true)
-    }
 
     // ===== (v1660) 🌙 وضع الاستماع: شاشة سوداء والصوت شغّال — بيوفّر البطارية ونور الشاشة في السرير =====
     private var audioOnlyV: View? = null
@@ -4874,25 +4761,6 @@ open class PlayerActivity : Activity(), Host {
         say("🌙 وضع الاستماع — المس الشاشة في أي وقت للرجوع")
     }
 
-    // ===== (v1668) 🔍 بحث في الترجمة =====
-    fun readerSearchSheet() {
-        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
-        val d = GDialog(this); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-        val bx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = ui.box(th.card, th.border, 18) }
-        bx.addView(ui.text("🔍 ابحث في ترجمة الفيديو", 15.5f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(6)) })
-        val et = EditText(this).apply { hint = "كلمة أو جزء من جملة (أصلي أو مترجم)…"; setHintTextColor(th.muted); setTextColor(th.text); textSize = 14f }
-        bx.addView(et)
-        bx.addView(ui.text("🔍 ابحث", 14f, th.primary, true).apply {
-            gravity = Gravity.CENTER; minimumHeight = ui.dp(42)
-            setOnClickListener {
-                val hits = ReaderPage.search(engine.subs, et.text.toString())
-                if (hits.isEmpty()) { say("مفيش نتايج"); return@setOnClickListener }
-                d.dismiss()
-                readerSearchResults(et.text.toString().trim(), hits)
-            }
-        })
-        d.setContentView(bx); try { d.show() } catch (_: Throwable) {}
-    }
     private fun readerSearchResults(q: String, hits: List<Int>) {
         val subs = engine.subs
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -5476,48 +5344,6 @@ open class PlayerActivity : Activity(), Host {
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
-    /** (v1615) 📤 مشاركة الجملة الظاهرة ككارت PNG: بيترسم في الخلفية، بيتحفظ في التنزيلات/Subtitler/Cards، وبعدين نافذة المشاركة */
-    fun shareQuoteCard() {
-        if (!::engine.isInitialized) { say("مفيش ترجمة شغالة على الفيديو ده"); return }
-        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
-        val sub = try { engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 1.5 } } catch (_: Throwable) { null }
-        if (sub == null || (sub.translated.isBlank() && sub.original.isBlank())) { say("مفيش جملة ظاهرة دلوقتي — وقّف على جملة وجرّب تاني"); return }
-        val title = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { uri?.lastPathSegment ?: "" }
-        val ms = (pos * 1000).toLong()
-        say("📤 بنرسم الكارت…")
-        Thread {
-            try {
-                val frame = try {   // (v1621) إطار الفيديو خلفية للكارت (قراءة من الملف مباشرة — مش لقطة شاشة)
-                    val mr = android.media.MediaMetadataRetriever()
-                    var b: android.graphics.Bitmap? = null
-                    try { val u2 = uri; if (u2 != null) { mr.setDataSource(this@PlayerActivity, u2); b = mr.getFrameAtTime(ms * 1000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC) } } finally { try { mr.release() } catch (_: Throwable) {} }
-                    b
-                } catch (_: Throwable) { null }
-                val bmp = QuoteCard.render(sub.translated, sub.original, title, ms, th.accent, frame)
-                val dir = java.io.File(cacheDir, "cards"); dir.mkdirs()
-                val f = java.io.File(dir, "quote-" + System.currentTimeMillis() + ".png")
-                f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-                try {   // نسخة دائمة في التنزيلات (تجاهل أي فشل — المشاركة هي الأساس)
-                    if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        val cv = android.content.ContentValues().apply {
-                            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, f.name); put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Subtitler/Cards")
-                        }
-                        contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)?.let { u2 -> contentResolver.openOutputStream(u2)?.use { it.write(f.readBytes()) } }
-                    }
-                } catch (_: Throwable) {}
-                h.post {
-                    try {
-                        if (isFinishing || isDestroyed) return@post
-                        val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png")
-                            .putExtra(android.content.Intent.EXTRA_STREAM, FmUtil.uriFor(this@PlayerActivity, f))
-                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        startActivity(android.content.Intent.createChooser(i, "📤 شارك الكارت"))
-                    } catch (e: Throwable) { LogStore.err("Player:quotecard", e); say("⚠ المشاركة مكملتش — الكارت اتحفظ في التنزيلات/Subtitler/Cards") }
-                }
-            } catch (e: Throwable) { LogStore.err("Player:quotecard", e); h.post { say("⚠ رسم الكارت فشل") } }
-        }.start()
-    }
 
     /** (v1629) 🎵 كلمات الأغاني: الجمل المعلّمة كأغاني في الترجمة بتتعرض كنص نضيف + مشاركة */
     fun lyricsSheet() {
@@ -5544,25 +5370,6 @@ open class PlayerActivity : Activity(), Host {
         try { player.seekTo(startMs); player.play(); say("⏩ قفزنا لأول جملة: " + PlayerLogic.clock(startMs)) } catch (_: Throwable) {}
     }
 
-    /** (v1622) 📋 نسخ/مشاركة الجملة الظاهرة كنص عادي (الترجمة + الأصل + العنوان والوقت) */
-    fun copyLineText(share: Boolean) {
-        if (!::engine.isInitialized) { say("مفيش ترجمة شغالة على الفيديو ده"); return }
-        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
-        val sub = try { engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 1.5 } } catch (_: Throwable) { null }
-        if (sub == null || (sub.translated.isBlank() && sub.original.isBlank())) { say("مفيش جملة ظاهرة دلوقتي — وقّف على جملة وجرّب تاني"); return }
-        val title = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { uri?.lastPathSegment ?: "" }
-        val txt = ClipText.build(sub.translated, sub.original, title, (pos * 1000).toLong())
-        try {
-            if (share) {
-                val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, txt)
-                startActivity(android.content.Intent.createChooser(i, "📤 شارك الجملة"))
-            } else {
-                val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("sub", txt))
-                say("📋 الجملة اتنسخت")
-            }
-        } catch (e: Throwable) { LogStore.err("Player:cliptext", e); say("⚠ العملية فشلت") }
-    }
 
     /** (v1618) 🎧 حفظ صوت الجملة الظاهرة كملف WAV في التنزيلات/Subtitler/Clips + نافذة مشاركة — بيفك الصوت في الخلفية بنفس خط المحرك */
     fun saveLineAudio() {
@@ -5612,28 +5419,6 @@ open class PlayerActivity : Activity(), Host {
         }.start()
     }
 
-    /** (v1623) ⭐ تقييم الفيديو الحالي في أي وقت من المشغّل (نفس مخزن المكتبة lib_rates — المرشّحات بتشوفه فورًا) */
-    fun rateSheet() {
-        val vid = try { videoId() } catch (_: Throwable) { "" }
-        if (vid.isBlank()) { say("الفيديو ده مش من المكتبة — مفيش تقييم"); return }
-        val cur0 = LibRate.get(this, vid)
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        val starRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        val stars = ArrayList<TextView>()
-        fun paint(n: Int) { stars.forEachIndexed { i, tv -> tv.text = if (i < n) "★" else "☆"; tv.setTextColor(if (i < n) th.primary else th.muted) } }
-        for (i in 1..5) {
-            val tv = ui.text("☆", 32f, th.muted, false).apply {
-                setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)); isFocusable = true; isClickable = true
-                setOnClickListener { LibRate.set(this@PlayerActivity, vid, i); paint(i); say("⭐ اتقيّم " + i + "/5 — هيظهر في مرشّح «المقيّمة عاليًا»") }
-            }
-            stars.add(tv); starRow.addView(tv)
-        }
-        paint(cur0)
-        col.addView(starRow)
-        if (cur0 > 0) col.addView(ui.fsBtn("🗑 إزالة التقييم") { LibRate.set(this@PlayerActivity, vid, 0); paint(0); say("🗑 التقييم اتشال") })
-        wordDlg = ui.sheet(this, "⭐ تقييم الفيديو", listOf<View>(col))
-        try { wordDlg?.show() } catch (_: Throwable) {}
-    }
 
     // ===== (v1670) 🏃 ماراثون المراجعة: خلطة من كل أنواع الاختبارات في جولة واحدة =====
     fun marathonSheet() {
@@ -5689,15 +5474,6 @@ open class PlayerActivity : Activity(), Host {
         wordDlg = ui.sheet(this, "🏃 ماراثون المراجعة", listOf<View>(col), true)
     }
 
-    // ===== (v1664) 📌 الجمل المحفوظة =====
-    fun saveCurrentLine() {
-        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
-        val u = uri ?: return
-        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
-        val sb = engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 0.5 } ?: run { say("قف على جملة الأول"); return }
-        val fresh = SavedLines.add(this, u.toString(), notifTitle(), (sb.start * 1000).toLong(), sb.original.trim(), sb.translated.trim())
-        say(if (fresh) "📌 الجملة اتحفظت — هتلاقيها في «📑 الجمل المحفوظة»" else "📌 الجملة دي محفوظة أصلاً — اتحدّثت")
-    }
     fun savedLinesSheet() {
         val items = SavedLines.all(this)
         if (items.isEmpty()) { say("مفيش جمل محفوظة — قف على جملة ودوس «📌 احفظ الجملة دي»"); return }
@@ -5725,26 +5501,6 @@ open class PlayerActivity : Activity(), Host {
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
-    // ===== (v1662) 🆕 كلمات جديدة ليك في الفيديو =====
-    fun wordGapSheet() {
-        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
-        val known = try { WordBook.all(this).map { it.word.lowercase() }.toSet() } catch (_: Throwable) { emptySet() }
-        val top = try { WordGap.topNew(engine.subs, known, 25) } catch (_: Throwable) { emptyList() }
-        val cov = try { WordGap.coverage(engine.subs, known) } catch (_: Throwable) { 0 }
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
-        col.addView(ui.text("تغطية مفردات الفيديو بكلماتك: " + cov + "%" + (if (top.isEmpty()) " — مفيش كلمة جديدة مهمة 👏" else ""), 14f, th.accent, true).apply { setPadding(0, 0, 0, ui.dp(6)) })
-        for ((w, c) in top) {
-            col.addView(ui.text(w + "   ·   " + c + "×", 15f, th.primary, false).apply {
-                setPadding(0, ui.dp(5), 0, ui.dp(5)); isFocusable = true; isClickable = true
-                setOnClickListener {
-                    val line = try { engine.subs.firstOrNull { !it.isSong && it.original.lowercase().contains(w) }?.original?.take(90) } catch (_: Throwable) { null }
-                    if (line != null) say("«" + line + "»")
-                }
-            })
-        }
-        if (top.isNotEmpty()) col.addView(ui.text("دوس على أي كلمة تشوف مثال ليها من الفيديو", 11.5f, th.muted, false).apply { setPadding(0, ui.dp(6), 0, 0) })
-        wordDlg = ui.sheet(this, "🆕 كلمات جديدة في الفيديو (" + top.size + ")", listOf<View>(col), true)
-    }
 
     // ===== (v1659) 🈯 اختبار الترجمة: جملة أصلية و3 ترجمات — اختار الصح =====
     fun transQuizSheet() {
@@ -6017,17 +5773,6 @@ open class PlayerActivity : Activity(), Host {
         wordDlg = ui.sheet(this, "✍ كوّن جملة من كلماتك", listOf<View>(col), true)
     }
 
-    /** (v1653) 🔁 مراجعة اليوم: بطاقات الكلمات المستحقة بس حسب التكرار المتباعد */
-    fun dueCardsSheet() {
-        val all = WordBook.all(this)
-        if (all.isEmpty()) { say("📒 دفتر الكلمات فاضي"); return }
-        val due = try { SrsDeck.due(this).toSet() } catch (_: Throwable) { emptySet() }
-        val list = all.filter { it.word in due }
-        if (list.isEmpty()) { say("🔁 مفيش كلمات مستحقة دلوقتي — اللي راجعته مجدول لبعدين 👌"); return }
-        fcList = FlashDeck.order(list.size, System.currentTimeMillis()).map { list[it] }
-        fcIdx = 0; fcKnown = 0
-        flashCardShow()
-    }
 
     internal fun flashCardShow() {
         val total = fcList.size
@@ -6316,16 +6061,6 @@ open class PlayerActivity : Activity(), Host {
             if (vid.isNotBlank()) ({ stars: Int -> LibRate.set(this, vid, stars); say("⭐ اتقيّم " + stars + "/5 — هيظهر في مرشّح «المقيّمة عاليًا» في المكتبة") }) else null)
     }
 
-    /** (v469) B12: لقطة الإطار الحالي — بتتحفظ في صور الجهاز وبتتعرض للمشاركة على طول */
-    /** (v1793) 🎞 خطوة إطار: إيقاف + تقديم/رجوع ~٤٢ms (إطار على ٢٤fps) — مفيد لضبط توقيت الترجمة على إطار معيّن */
-    fun frameStep(frames: Int) {
-        try { player.pause() } catch (_: Throwable) {}
-        try {
-            val dur = if (durMs > 0) durMs else Long.MAX_VALUE
-            player.seekTo((player.currentPosition + 42L * frames).coerceIn(0L, dur))
-            say("🎞 " + (if (frames > 0) "+" else "−") + kotlin.math.abs(frames) + " إطار")
-        } catch (_: Throwable) {}
-    }
 
     fun snapFrame() {
         if (!::svRef.isInitialized || svRef.width <= 0 || svRef.height <= 0) { say("📸 مفيش إطار جاهز لسه"); return }
@@ -11072,19 +10807,11 @@ open class PlayerActivity : Activity(), Host {
         if ("audio" in want && audHidden) { audHidden = false; try { if (!ccOn) ccToggleFn() } catch (_: Throwable) {} }
         return false
     }
-    /** (v1767) مسح فعلي للنوع: البصري بيتوقف ويتمسح (والعدّاد يرجع صفر)، المخزّن في المحرك بيتحفظ نسخة في 🗂 وبيتمسح. اللوج النصي بيتحفظ قبل المسح */
-    private fun wipeVisualReal() {
-        val n = try { visual.count } catch (_: Throwable) { 0 }
-        try { archiveNow() } catch (_: Throwable) {}
-        try { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()); visHidden = false } catch (e: Throwable) { LogStore.err("Player:wipeVisual", e) }
-        LogStore.add("🧹 اتمسحت نتايج البصري القديمة (" + n + " نتيجة) — العدّاد بقى " + (try { visual.count } catch (_: Throwable) { -1 }))
-    }
     /** (v1742 — 6ب) أنواع الترجمة المعروضة على الفيديو الحالي (TrPure.shownKinds) */
     private fun shownKinds(): Set<String> = try {
         val u = uri?.toString() ?: ""
         TrPure.shownKinds(::engine.isInitialized && engine.imported, sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == u), ::engine.isInitialized && engine.subs.isNotEmpty(), ::visual.isInitialized && visual.count > 0)
     } catch (_: Throwable) { emptySet() }
-    private fun oldKindName(k: Set<String>): String = k.joinToString(" و") { when (it) { "audio" -> "ترجمة صوتية"; "visual" -> "ترجمة بصرية"; "soft" -> "ترجمة سوفت صب"; "file" -> "ترجمة مستوردة من ملف"; else -> it } }
 
     /** (v1530) 👁 بصري بس: الصوت واقف، والبصري بيشتغل من مكان التشغيل — وبيتخطّى الأجزاء المفحوصة قبل كده (skipDone).
      * (v1573 — بند ٨ من ليستة علي: «الغي القديمة دي خالص») ديلوج «فيه نتايج بصرية محفوظة» اتشال نهائيًا — زي ما سؤال «في ترجمة محفوظة» الصوتي اتشال في v1566: المحفوظ بيتكمّل دايمًا من غير سؤال ولا حاجة بتختفي تحت زرار البدء، والمسح الكامل من الصفر (بيمسح المحفوظ) موجود في شيت 👁 ← «من الأول وجديد» */

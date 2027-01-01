@@ -66,9 +66,4 @@ object LinkPhone {
     }
     private fun cancel(vid: String) { LinkSession.send("link.cancel", JSONObject().put("vid", vid)) }
 
-    /** من المتصفح (وضع الإصلاح على التلفزيون): اللينك اللي اتصاد يتبعت للتلفزيون */
-    fun applyFromBrowser(a: Activity, vid: String, url: String, cookie: String, ua: String) {
-        LinkSession.send("link.apply", JSONObject().put("vid", vid).put("url", url).put("cookie", cookie).put("ua", ua))
-        Notice.show(a, "✓ اتبعت لينك الفيديو الجديد للتلفزيون", 2500L)
-    }
 }

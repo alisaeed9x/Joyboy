@@ -97,9 +97,7 @@ object SubSel {
         } catch (e: Throwable) { LogStore.err("SubSel:import", e); null }
     }
 
-    fun whenOf(f: File): String = try { SimpleDateFormat("dd/MM HH:mm", Locale.US).format(Date(f.lastModified())) } catch (_: Throwable) { "" }
 
-    fun isImported(ctx: Context, u: Uri, f: File): Boolean = try { f.parentFile == extDir(ctx, u) } catch (_: Throwable) { false }
 }
 
 /** (v1137) زرار اختيار ملف الترجمة برقم عدد الملفات المتاحة — مرسوم باليد (من غير إيموجي/أيقونات) · (v1138) الأيقونة بقت قايمة ملفات */

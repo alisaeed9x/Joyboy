@@ -3120,15 +3120,6 @@ class TvActivity : Activity() {
         }
     }
 
-    /** (v498) صف «ابحث في المتصفح»: كارت بيفتح متصفح البرنامج على نتيجة بحث بنفس الاسم (محرك البحث من إعدادات المتصفح) */
-    private fun addBrowserRow(q: String) {
-        content.addView(sectionTitle("🌐 على المتصفح"))
-        val bh = host()
-        bh.addView(hrow(listOf(card(252, 92, { c ->
-            c.addView(ui.text("ابحث عن «$q» في المتصفح", 14f, th.text, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -1))
-        }, { openBrowserSearch(q) }))))
-        content.addView(bh)
-    }
 
     private fun openBrowserSearch(q: String) {
         val base = when (getSharedPreferences("p", 0).getString("br_engine", "Google")) {

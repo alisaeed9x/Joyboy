@@ -79,12 +79,6 @@ object MtFloat {
     private val roots = WeakHashMap<Activity, FrameLayout>()
     private val pendingRail = WeakHashMap<Activity, Pair<View, FrameLayout.LayoutParams>>()
     private const val RAIL_TAG = "joy_yt_rail"
-    /** (v1364) ريل يوتيوب (الرئيسية · الاشتراكات · أنا) بيطلع بره مصدر الزجاج على جذر الصفحة، فتقدر كبسولته تبقى GlassView على نفس المصدر بتاع الشريط السفلي = نفس البلور والشفافية حرفيًا (بطلب علي). لما كان جوه المصدر البلور كان بيكرش (v1333) ففضل تنت بس. */
-    fun hoistRail(act: Activity, v: View, lp: FrameLayout.LayoutParams): Boolean {
-        if (roots[act] == null) { pendingRail[act] = v to lp; return true }
-        attachRail(act, v, lp)
-        return true
-    }
     private fun attachRail(act: Activity, v: View, lp: FrameLayout.LayoutParams) {
         val root = roots[act] ?: return
         (v.parent as? ViewGroup)?.removeView(v)
@@ -119,8 +113,6 @@ object MtFloat {
         if (v.tag == LIFT_TAG) v.translationY = -b.toFloat()
         if (v is ViewGroup) for (i in 0 until v.childCount) liftFabs(v.getChildAt(i), b)
     }
-    /** (v909) مصدر الزجاج (GlassSource) بتاع شاشة الأكتيفيتي دي — عشان الدوك العايم يبلّر الصفحة اللي تحته بـGlassDrawable بتاع MeeTube */
-    fun sourceFor(act: Activity): JoyGlassSource? = sources[act]
 
     /** بيزوّد padding سفلي لكل سكرول/قايمة عشان آخر عنصر يطلع فوق الشريط والمحتوى يعدّي تحته (clipToPadding=false) */
     private fun padScrollers(v: View, bottom: Int) {

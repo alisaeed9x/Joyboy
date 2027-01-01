@@ -110,16 +110,6 @@ object TaskCenter {
         try { runOne(app, t) } finally { releaseSlot(t) }
     }
     fun releaseSlot(t: TaskItem) { synchronized(t) { if (t.holdsSlot) { t.holdsSlot = false; dlSlots.release() } } }
-    /** (v736) بعد الإيقاف المؤقت: ارجع خانة (لو كلها مشغولة استنى دورك). false = اتلغت وانت مستني */
-    fun reacquireSlot(t: TaskItem): Boolean {
-        var shown = false
-        while (true) {
-            if (t.cancelled) return false
-            val ok = try { dlSlots.tryAcquire(300, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { return false }
-            if (ok) { synchronized(t) { t.holdsSlot = true }; if (shown) { t.msg = ""; changed() }; return true }
-            if (!shown) { shown = true; t.msg = "⏳ مستني دوره (3 تحميلات شغّالة)"; changed() }
-        }
-    }
 
     private fun aborted(t: TaskItem) {
         t.state = when { t.pauseRestart -> 6; t.stopReq -> 5; else -> 4 }

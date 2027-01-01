@@ -135,11 +135,6 @@ object FrQueue {
 
     fun isFailed(key: String): Boolean = synchronized(lock) { items.any { it.key == key && it.state == FAIL } }
 
-    /** الفاضل بالميجا لمكتبة/ملف (للرسايل) */
-    fun leftMb(key: String): Double = synchronized(lock) {
-        val s = items.firstOrNull { it.key == key && it.state != DONE } ?: return@synchronized 0.0
-        (s.totalBytes() - s.doneBytes()).coerceAtLeast(0L) / 1048576.0
-    }
 
     /** رسالة جاهزة لصفحة يوتيوب لو المكتبة لسه ما نزلتش: «مكتبة يوتيوب لسه ما نزلتش — فاضل كذا ميجا (كذا%)» */
     fun ytLibMessage(): String {

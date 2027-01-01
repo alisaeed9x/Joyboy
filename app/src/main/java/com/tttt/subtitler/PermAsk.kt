@@ -112,27 +112,6 @@ object PermAsk {
 
     private var askedLink = false
 
-    /** دايرة لقط اللينك: «فوق التطبيقات» وبعدها «إمكانية الوصول» — مرة كل فتحة للبرنامج طول ما الإذن ناقص */
-    fun linkBubble(act: Activity) {
-        if (askedLink || DeviceUi.isTv(act) || Cfg.bool("lw_clip_off", false)) return
-        askedLink = true
-        val watch = {
-            ask(
-                act, "📎 لقط اللينك من أي تطبيق",
-                "أندرويد مابتسمحش للبرنامج يعرف إنك نسخت لينك وهو في الخلفية غير بإذن «إمكانية الوصول».",
-                HOW + "\nلو ظهر «إعداد محظور»: معلومات التطبيق ← ⋮ ← السماح بالإعدادات المحظورة، وبعدين جرّب تاني.",
-                "فعّل الإذن", "لاحقًا",
-                { LinkWatch.enabled(act) }, { LinkWatch.openSettings(act) }, { }, { }
-            )
-        }
-        ask(
-            act, "📎 دايرة اللينك فوق التطبيقات",
-            "عشان أول ما تنسخ لينك فيديو تظهر لك دايرة التحميل والمشاهدة وانت في أي تطبيق.",
-            HOW, "فعّل الإذن", "لاحقًا",
-            { Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(act) },
-            { act.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg(act))) }, watch, { }
-        )
-    }
 
     /** «العرض فوق التطبيقات» — الصورة المصغّرة (PiP) وترجمتها */
     fun overlay(act: Activity, onGranted: () -> Unit, onSkip: () -> Unit) = ask(

@@ -183,9 +183,6 @@ object JoyLayout {
     fun occupant(cur: List<LPos>, col: Int, row: Int, except: String = ""): LPos? =
         cur.firstOrNull { p -> p.id != except && p.row == row && col >= p.col && col < p.col + (item(p.id)?.span ?: 1) }
 
-    /** (v2160) شبكة الأزرار اللي المشغّل بيعرضها — التطبيق هو المالك.
-     *  الاتنين دول كانوا في موديول nvplayer واتشالوا في v2137، فبقوا هنا في التطبيق. */
-    fun forPlayer(player: String): NvLayout = NvLayout(COLS, ROWS, load(player).map { NvPlaced(it.id, it.col, it.row, item(it.id)?.span ?: 1) })
 }
 
 /** (v2141) محرّر الشبكة: شاشة تمثيلية للمشغّل فيها «+» في كل خانة فاضية. editable=false للمعاينة بس */

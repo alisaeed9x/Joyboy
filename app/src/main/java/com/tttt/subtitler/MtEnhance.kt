@@ -62,7 +62,6 @@ object MtEnhance {
     private val names = listOf("إيقاف", "خفيف", "متوسط", "قوي")
 
     fun level(): Int = Cfg.int(K_LEVEL, 0).coerceIn(0, 3)   // (v988) الافتراضي إيقاف
-    fun levelName(): String = names[level()]
     fun vivid(): Boolean = Cfg.bool(K_VIVID, false)
 
     /** اختيار من الإعدادات: بيفتح الفلتر من جديد لو كان اتقفل تلقائيًا */

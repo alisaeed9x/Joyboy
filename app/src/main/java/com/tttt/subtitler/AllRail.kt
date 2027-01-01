@@ -61,12 +61,6 @@ object AllRail {
     private fun icon(src: Int) = when (src) { 0 -> "📂"; 1 -> "▶"; 2 -> "🌐"; else -> "🔒" }
 
     fun shortMin(durSec: Double): String = if (durSec <= 0.0) "" else Math.ceil(durSec / 60.0).toInt().coerceAtLeast(1).toString() + " د"
-    /** المدة بالدقايق (بتتقرّب لفوق) — فاضي لو مجهولة */
-    fun minutesTxt(durSec: Double): String {
-        if (durSec <= 0.0) return ""
-        val m = Math.ceil(durSec / 60.0).toInt().coerceAtLeast(1)
-        return "⏱ $m دقيقة"
-    }
 
     fun build(act: Activity, ui: Ui, th: Theme, hidden: List<WebVid>, gate: (() -> Unit) -> Unit,
               openRecent: (Recent) -> Unit, openHidden: (WebVid) -> Unit, onChanged: () -> Unit): View? {

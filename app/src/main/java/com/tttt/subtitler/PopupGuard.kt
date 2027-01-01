@@ -53,9 +53,6 @@ object PopupGuard {
         @Volatile var click: JSONObject? = null
         @Volatile var probe: JSONObject? = null
         var timer: Runnable? = null
-        fun addUrl(u: String) { if (u.isNotBlank() && !u.startsWith("about:") && chain.lastOrNull() != u) chain.add(u) }
-        fun setClick(r: String?) { click = unq(r) }
-        fun setProbe(r: String?) { probe = unq(r) }
         fun ageMs(): Long = SystemClock.uptimeMillis() - born
     }
 

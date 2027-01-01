@@ -113,28 +113,6 @@ return n;}catch(e){return -1}})()"""
     /** (v1064) poster اللي الفحص لقاه لكل لينك فيديو في الصفحة (مفتاح Sniff.key) — بتستخدمه قايمة الفيديوهات الملقوطة */
     val posters = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val thumbCache = object : android.util.LruCache<String, android.graphics.Bitmap>(24) {}
-    /** يجيب صورة مصغّرة (فك مصغّر ~320px) — على thread خلفي. null لو فشل. بيبعت Referer الصفحة عشان المواقع اللي بتمنع الصور من برّا */
-    fun fetchThumb(u: String, ua: String, ref: String): android.graphics.Bitmap? {
-        if (!u.startsWith("http", true)) return null
-        thumbCache.get(u)?.let { return it }
-        var c: HttpURLConnection? = null
-        return try {
-            c = URL(u).openConnection() as HttpURLConnection
-            c.connectTimeout = 7000; c.readTimeout = 9000; c.instanceFollowRedirects = true
-            c.setRequestProperty("User-Agent", ua.ifBlank { UA }); if (ref.startsWith("http", true)) c.setRequestProperty("Referer", ref)
-            c.setRequestProperty("Accept", "image/*,*/*;q=0.5")
-            if (c.responseCode !in 200..299) return null
-            val b = java.io.ByteArrayOutputStream(); val buf = ByteArray(8192); var tot = 0
-            c.inputStream.use { st -> while (true) { val n = st.read(buf); if (n <= 0) break; tot += n; if (tot > 3_000_000) return null; b.write(buf, 0, n) } }
-            val data = b.toByteArray()
-            val bo = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size, bo)
-            var ss = 1; while (bo.outWidth / (ss * 2) >= 320) ss *= 2
-            val bmp = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = ss })
-            if (bmp != null) thumbCache.put(u, bmp)
-            bmp
-        } catch (_: Throwable) { null } finally { try { c?.disconnect() } catch (_: Throwable) {} }
-    }
 
     // ===== تحويل لينكات مواقع الرفع لرابط مباشر (على thread خلفي) =====
     private class Page(val html: String?, val finalUrl: String)
