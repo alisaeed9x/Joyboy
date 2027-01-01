@@ -599,6 +599,7 @@ object TvModeFab {
                     Notice.show(a, "📺 وضع التلفزيون شغّال — اللي تختاره بيتفتح على التلفزيون", 3000L)
                     val cb = afterEnter; afterEnter = null
                     if (cb != null && System.currentTimeMillis() - afterEnterAt < 90_000L) try { cb() } catch (e: Throwable) { LogStore.err("TvModeFab:then", e) }
+                    try { PermAsk.battery(a) { } } catch (e: Throwable) { LogStore.err("TvModeFab:battery", e) }   // (v2419 — طلب علي) عشان أندرويد ما ينيّمش الاتصال
                 } else { afterEnter = null; Notice.show(a, "⚠ ما قدرتش أوصل للتلفزيون — اتأكد إنه شغّال وعلى نفس الواي فاي", 3500L) }
                 refreshAll()
             }
