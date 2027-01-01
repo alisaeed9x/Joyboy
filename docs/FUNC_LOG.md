@@ -1,5 +1,21 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2395
+- `Anim.kt` — أضاف: onAnimationEnd, onDraw, success
+- `Main.kt` — تعديل بره الدوال
+- `MainBackup.kt` — عدّل: ensureYtPip
+- `MobileDataGuard.kt` — عدّل: showClassic
+- `ModelCenterUi.kt` — عدّل: buildPage
+- `Motion.kt` — عدّل: breathe
+- `MtPlayerLook.kt` — عدّل: animSection
+- `NetStatsUiClassic.kt` — عدّل: header
+- `Notice.kt` — عدّل: show
+- `TvModeFab.kt` — عدّل: paint
+- `YtNp.kt` — أضاف: commentCount, okLang | عدّل: shortsFeed
+- `YtProUi.kt` — أضاف: loadShorts, reloadShorts | عدّل: openShortsFull, showShorts
+- `YtShortsNeo.kt` — أضاف: choose, clock, counts, onProgressChanged, onStartTrackingTouch, onStopTrackingTouch, reload, run, settings, short | عدّل: bind, onPlaybackStateChanged, play
+- `YtWatch.kt` — أضاف: takeFull | عدّل: openFull
+
 ## v2392
 - `JoyFx.kt` — عدّل: key
 - `TvLookPad.kt` — عدّل: section, show
