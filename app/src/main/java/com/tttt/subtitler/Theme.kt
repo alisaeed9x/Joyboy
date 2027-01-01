@@ -104,7 +104,7 @@ object Design {
         Triple("وردي", 0xFFAD3F73.toInt(), 0xFFE084AC.toInt()),
         Triple("كريمي", 0xFF8B6B50.toInt(), 0xFFE9D9BE.toInt()))
     /** 0 = لون التصميم الافتراضي · 1.. = من accents (كلاسيك مالوش لون مختار) */
-    fun accIdx(): Int = try { if (!isNew()) 0 else (Cfg.str("acc_" + cur(), "").toIntOrNull() ?: 0).coerceIn(0, accents.size) } catch (_: Throwable) { 0 }
+    fun accIdx(): Int = try { if (!isNew() && !isNeo()) 0 else (Cfg.str("acc_" + cur(), "").toIntOrNull() ?: 0).coerceIn(0, accents.size) } catch (_: Throwable) { 0 }
     fun hasAccent(): Boolean = accIdx() > 0
     /** (v1250) صفحة التصميم: التصاميم التلاتة + فاتح/داكن/تلقائي + لون مميّز للتصميم المختار. التغييرات بتتحفظ وبتتطبّق بزرار «تطبيق» أو بقفل الصفحة */
     fun pick(act: android.app.Activity) {

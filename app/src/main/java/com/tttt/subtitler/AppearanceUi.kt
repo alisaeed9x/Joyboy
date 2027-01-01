@@ -1,5 +1,6 @@
 package com.tttt.subtitler
 
+import android.graphics.Color
 import android.app.Activity
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -23,7 +24,7 @@ object AppearanceUi {
         val root = column().apply { setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(8)) }
         fun accent(): Int {
             val i = Design.accIdx()
-            return if (i == 0) th.primary else Design.accents[i - 1].let { if (th.isLight) it.second else it.third }
+            return if (i == 0) Themes.current().primary else Design.accents[i - 1].let { if (th.isLight) it.second else it.third }
         }
 
         // ===== المعاينة =====
@@ -84,17 +85,42 @@ object AppearanceUi {
         // ===== الأكسنت =====
         fun accentBody(body: LinearLayout, changed: () -> Unit) {
             body.removeAllViews()
-            if (!Design.isNew()) { body.addView(ui.text("الشكل الحالي مالوش لون مختار.", 12f, th.muted)); return }
             val cells = ArrayList<View>()
             fun pick(i: Int, light: Int, dark: Int) {
                 Cfg.put("acc_" + Design.cur(), i.toString()); Themes.pushAccentToBrowser(act, light, dark)
                 accentChanged = true; accentBody(body, changed); changed()
             }
-            cells.add(choice("الأصلي", Design.accIdx() == 0, null) { pick(0, 0, 0) })
+            val custom = Design.accIdx() == 0 && Themes.browserAccent(th.isLight) != 0
+            cells.add(choice("الأصلي", Design.accIdx() == 0 && !custom, null) { pick(0, 0, 0) })
             Design.accents.forEachIndexed { k, a -> cells.add(choice("● " + a.first, Design.accIdx() == k + 1, if (th.isLight) a.second else a.third) { pick(k + 1, a.second, a.third) }) }
             grid(body, cells, 2)
+            // لون حر: شريط الدرجات — بيتطبّق أول ما ترفع صباعك
+            fun lightOf(h: Int) = Color.HSVToColor(floatArrayOf(h.toFloat(), 0.72f, 0.55f))
+            fun darkOf(h: Int) = Color.HSVToColor(floatArrayOf(h.toFloat(), 0.52f, 0.90f))
+            val start = FloatArray(3).also { Color.colorToHSV(Themes.browserAccent(th.isLight).takeIf { it != 0 } ?: th.primary, it) }[0].toInt()
+            val dot = View(act).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (th.isLight) lightOf(start) else darkOf(start)) } }
+            val title = line()
+            title.addView(ui.text(if (custom) "✓ لون من اختيارك" else "أو اختار أي لون", 13f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
+            title.addView(dot, LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)))
+            body.addView(title, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(12) })
+            val bar = android.widget.SeekBar(act).apply {
+                layoutDirection = View.LAYOUT_DIRECTION_LTR; max = 359; progress = start.coerceIn(0, 359)
+                contentDescription = "درجة اللون"
+                progressDrawable = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, IntArray(7) { darkOf((it * 60) % 360) }).apply { cornerRadius = ui.dp(8).toFloat(); setSize(-1, ui.dp(12)) }
+                splitTrack = false
+                setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                    private var dragging = false
+                    override fun onProgressChanged(s: android.widget.SeekBar?, p: Int, fromUser: Boolean) {
+                        (dot.background as GradientDrawable).setColor(if (th.isLight) lightOf(p) else darkOf(p))
+                        if (fromUser && !dragging) pick(0, lightOf(p), darkOf(p))   // ريموت التلفزيون (أسهم)
+                    }
+                    override fun onStartTrackingTouch(s: android.widget.SeekBar?) { dragging = true }
+                    override fun onStopTrackingTouch(s: android.widget.SeekBar) { dragging = false; pick(0, lightOf(s.progress), darkOf(s.progress)) }
+                })
+            }
+            body.addView(bar, LinearLayout.LayoutParams(-1, ui.dp(48)))
         }
-        section({ "🎨 لون الأكسنت · " + (Design.accents.getOrNull(Design.accIdx() - 1)?.first ?: "الأصلي") }, ::accentBody)
+        section({ "🎨 لون البرنامج · " + (Design.accents.getOrNull(Design.accIdx() - 1)?.first ?: if (Themes.browserAccent(th.isLight) != 0) "من اختيارك" else "الأصلي") }, ::accentBody)
 
         // ===== اللودنج =====
         section({ "⏳ شكل اللودنج · رقم " + Cfg.int("loader_style", 4).coerceIn(1, 6) }) { body, changed -> body.addView(AdvRows.loaderPicker(ui) { changed() }) }
