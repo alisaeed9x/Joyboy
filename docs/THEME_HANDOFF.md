@@ -1,5 +1,7 @@
 # THEME_HANDOFF — ابدأ من هنا لتكملة Unified Global Theme Engine
-آخر تحديث: 1/1/2027. المتطلبات الكاملة: `docs/refs/theme/SPEC.md`. صاحب المشروع مش مبرمج: رد عليه بالمصري المختصر.
+آخر تحديث: 1/1/2027.
+
+> **آخر تحديث — اختيار اللون ظهر (`ff133f5e`)**: Build APK نجح https://github.com/alisaeed9x/Joyboy/actions/runs/53105906146 (artifact `subtitler-theme-engine-universal-debug`). **ما اتجرّبش على جهاز.** بند D1 وE1 اتحلّوا: `Design.accIdx()` بقى شغّال في نيو، و`AppearanceUi.accentBody` فيه ألوان جاهزة + شريط لون حر (عن طريق `Themes.pushAccentToBrowser`، من غير محرك جديد). لسه `act.recreate()` عند قفل الشيت عشان العناصر غير المربوطة. `theme_audit.py check` عدّى؛ اختبار `ThemeCoreTest` المحلي ما اتشغّلش (النواة ما اتغيّرتش). المتطلبات الكاملة: `docs/refs/theme/SPEC.md`. صاحب المشروع مش مبرمج: رد عليه بالمصري المختصر.
 
 ## A. الحالة
 - المرحلة: ١ (حصر) خلصت · ٢ (النواة الحية) **بدأت، مش كاملة**.
@@ -59,15 +61,9 @@
 9. أرقام `THEME_COVERAGE.md` فحص نصّي مش دليل تشغيل، ومابيغطيش ديناميكية المكونات.
 
 ## F. الخطوة الجاية بالظبط
-1. اسأل علي عن نتيجة تجربة APK. طريقة التجربة: غيّر ثيم المتصفح (اللون) وارجع لشاشة كانت مفتوحة.
-2. الملفات: `AppearanceUi.kt` (خلّي اختيار اللون يظهر في نيو: `accentBody` + `Design.accIdx/isNew` في `Theme.kt`) عشان التغيير يتعمل من جوه البرنامج والشاشة مفتوحة. ده تغيير في الإعدادات: قول لعلي قبلها.
-3. بعدها `Ui.chips/switchRow/slider` بنفس نمط `ThemeEngine.background/textColor`.
-4. الاختبار: `ThemeCoreTest` + `theme_audit.py check` + Build APK (كوميت من غير `[skip ci]` وآخره لامس `app/`).
-
-أمر اختبار النواة (kotlinc 2.2.20 من GitHub releases بتاعة JetBrains):
-```
-kotlinc app/src/main/java/com/tttt/subtitler/ThemeCore.kt dev-tests/theme/ThemeCoreTest.kt -include-runtime -d /tmp/t.jar && java -jar /tmp/t.jar
-```
+1. علي يجرّب APK `ff133f5e`: إعدادات ← المشغّل ← «🎨 شكل المشغّل» ← «🎨 لون البرنامج»؛ يختار لون، يقفل، يقفل البرنامج ويفتحه، ويتأكد إن اللون محفوظ والصفحة والمشغّل زي ما هم.
+2. `Ui.chips/switchRow/slider/sheet` بنفس نمط `ThemeEngine.background/textColor`.
+3. بعدها: فاتح/داكن/النظام ← WebView (`ThemeCss`) ← المتصفح ويوتيوب ← المشغّلات ← التلفزيون ← النوافذ ← الخط والأشكال والمسافات ← الحركة.
 
 ## G. قواعد الأمان
 - **مفيش push على `main`**، ولا دمج `theme-engine` في `work` من غير إذن علي (أي حاجة في `work` بتروح `main` مع أول `ship`، ومنه ريليز للمستخدم).
