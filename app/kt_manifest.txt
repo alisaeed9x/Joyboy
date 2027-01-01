@@ -208,6 +208,7 @@ com/tttt/subtitler/NetWait.kt
 com/tttt/subtitler/NextPanel.kt
 com/tttt/subtitler/Notes.kt
 com/tttt/subtitler/Notice.kt
+com/tttt/subtitler/Anim.kt
 com/tttt/subtitler/Onboarding.kt
 com/tttt/subtitler/OrbPlayer.kt
 com/tttt/subtitler/PageScan.kt
@@ -339,6 +340,7 @@ com/tttt/subtitler/TvInput.kt
 com/tttt/subtitler/TvKill.kt
 com/tttt/subtitler/TvLink.kt
 com/tttt/subtitler/TvLogPull.kt
+com/tttt/subtitler/PhoneLib.kt
 com/tttt/subtitler/HotspotLink.kt
 com/tttt/subtitler/TvNotif.kt
 com/tttt/subtitler/TvLookPad.kt
@@ -498,4 +500,8 @@ com/tttt/subtitler/ModelKeep.kt
 com/tttt/subtitler/TvRelated.kt
 com/tttt/subtitler/TvBrowserGate.kt
 com/tttt/subtitler/TvMiniPlay.kt
+com/tttt/subtitler/TvHomeStorage.kt
+com/tttt/subtitler/MainBackup.kt
+com/tttt/subtitler/PlayerQuiz.kt
+com/tttt/subtitler/DownloadsInside.kt
 com/tttt/subtitler/TvNotify.kt
