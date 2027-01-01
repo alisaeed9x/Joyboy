@@ -102,6 +102,8 @@ object TvLink {
         http = srv
         started = true
         try { TvNotify.attach(app) } catch (_: Throwable) {}   // (v2407) مدير إشعارات التلفزيون
+        // (v2413 — طلب علي #8) على التلفزيون: خدمة أمامية عشان الاتصال ما يموتش لما الشاشة تقف أو تطبيق تاني يبقى قدّام
+        try { if (DeviceUi.isTv(app)) TvLinkFg.start(app) } catch (_: Throwable) {}
         Thread { try { CastCache.purgeStale(app) } catch (_: Throwable) {} }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }   // (v564) بقايا فيديو موبايل لو التطبيق اتقفل فجأة · (v834) خيط خلفي (deleteRecursively)
         trackActivities()
         startUdp()

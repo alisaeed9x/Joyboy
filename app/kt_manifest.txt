@@ -507,3 +507,4 @@ com/tttt/subtitler/DownloadsInside.kt
 com/tttt/subtitler/TvNotify.kt
 com/tttt/subtitler/ArtPick.kt
 com/tttt/subtitler/TvConn.kt
+com/tttt/subtitler/TvLinkFg.kt
