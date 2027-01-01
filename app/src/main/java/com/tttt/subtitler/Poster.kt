@@ -36,11 +36,9 @@ object Poster {
         .replace(Regex("\\s+"), " ").trim()
 
     private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
-    private fun matches(found: String, want: String): Boolean {
-        val a = norm(found); val b = norm(want)
-        if (a.length < 2 || b.length < 2) return false
-        return a == b || (minOf(a.length, b.length) >= 3 && (a.contains(b) || b.contains(a)))
-    }
+    // (v2410 — طلب علي) المقارنة بقت من ArtPick: تطبيع واحد مشترك + «نفس الاسم» مش «يحتوي»
+    // (المقارنة القديمة كانت بتقبل أي اسم فيه الكلمة، وده كان بيجيب غلاف أغنية تانية)
+    private fun matches(found: String, want: String): Boolean = ArtPick.same(found, want)
 
     /** (v294) اسم الألبوم المحفوظ للأغنية: نتايج iTunes/Deezer اللي ألبومها يطابقه بتتقدّم على الباقي (غلاف أدق). */
     private val albumHints = java.util.concurrent.ConcurrentHashMap<String, String>()
