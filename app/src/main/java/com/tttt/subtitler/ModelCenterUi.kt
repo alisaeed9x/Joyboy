@@ -206,11 +206,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     private var mascotAnim: ValueAnimator? = null
 
     /** ضغطة: تصغير خفيف ورجوع (٩٠/١٣٠م.ث) — مش بتلغي الضغط العادي */
-    private fun pressFx(v: View) {
-    }
-            false
-        }
-    }
+    @Suppress("UNUSED_PARAMETER")
+    private fun pressFx(v: View) {}   // (v2387 — طلب علي) من غير حركة دوسة
 
     /** ظهور باتش: scale ٠٫٧٥→١ + شفافية (١٨٠م.ث، مرة واحدة لكل ظهور) */
     private fun popIn(v: View) {
