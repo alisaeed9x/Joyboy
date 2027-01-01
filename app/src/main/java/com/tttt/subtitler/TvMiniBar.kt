@@ -90,6 +90,16 @@ object TvMiniBar {
         }
     }
 
+    /** (v2386) أغنية شغالة على التلفزيون دلوقتي (والموبايل مش بيشغّل) ← مشغّل الموبايل يبقى تحكم فيها */
+    class TvNow(val title: String, val pos: Long, val dur: Long, val playing: Boolean)
+    fun tvNow(): TvNow? {
+        val s = st ?: return null
+        if (!connected() || s.kind != TV_MUSIC || MusicEngine.isPlaying) return null
+        val pos = s.pos + (if (s.playing) now() - s.at else 0L)
+        return TvNow(s.title, if (s.dur > 0L) pos.coerceIn(0L, s.dur) else pos, s.dur, s.playing)
+    }
+    fun tvMusic(a: String, v: Long = 0L) { shownKind = TV_MUSIC; send(a, v) }
+
     private var played: String? = null
     private fun paint(a: Activity) {
         val full = a is PlayerYtActivity && a.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE   // (v2333) ملء الشاشة: من غير مصغّر

@@ -1080,7 +1080,7 @@ class TvActivity : Activity() {
 
     /** الخطوة 2: اختار التطبيق */
     private fun pickTarget(id: String) {
-        val internals = listOf("int:youtube" to "▶️ يوتيوب (جوه Subtitler)", "int:browser" to "🌐 المتصفح", "int:music" to "🎵 الموسيقى", "int:videos" to "🎬 الفيديوهات",
+        val internals = listOf("int:youtube" to "▶️ يوتيوب (جوه Subtitler)", "int:music" to "🎵 الموسيقى", "int:videos" to "🎬 الفيديوهات",
             "int:files" to "📁 الملفات", "int:transfer" to "📤 نقل الملفات", "int:voice" to "🎤 بحث صوتي")
         val pm = packageManager
         val apps = try { allLaunchApps().sortedBy { it.loadLabel(pm).toString().lowercase() } } catch (_: Throwable) { emptyList() }
@@ -1672,7 +1672,6 @@ class TvActivity : Activity() {
         val px = ui.dp(iconDp())
         return listOf(
             dockItem(builtinIcon("▶", 0xFFE62117.toInt(), px), "يوتيوب", 0xFFE62117.toInt(), { showYtPage() }),
-            dockItem(builtinIcon("🌐", JT.CHAMP.toInt(), px), "المتصفح", JT.CHAMP.toInt(), { openBrowser() }),
             dockItem(builtinIcon("🎵", 0xFF8E44AD.toInt(), px), "الموسيقى", 0xFF8E44AD.toInt(), { showMusicPage() }))
     }
 
@@ -2929,7 +2928,6 @@ class TvActivity : Activity() {
             // (v630) نفس التطبيقات كبيانات خام عشان كل سكِن يرسمها بشكله
             val items = ArrayList<TvAppItem>()
             items.add(TvAppItem("يوتيوب", builtinIcon("▶", 0xFFE62117.toInt(), px), 0xFFE62117.toInt(), { showYtPage() }))
-            items.add(TvAppItem("المتصفح", builtinIcon("🌐", JT.CHAMP.toInt(), px), JT.CHAMP.toInt(), { openBrowser() }))
             items.add(TvAppItem("الموسيقى", builtinIcon("🎵", 0xFF8E44AD.toInt(), px), 0xFF8E44AD.toInt(), { showMusicPage() }))
             ess.forEach { ri ->
                 val pkg = ri.activityInfo.packageName

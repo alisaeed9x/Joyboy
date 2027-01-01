@@ -795,6 +795,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private val LYR_SCALE = 0.52f    // (v298) حجم الدواير وقت الكلمات = 52% من الأصل (كان 30%)
     private fun toggleLyrics() {
         if (MusicEngine.current == null) { quiet("شغّل أغنية الأول وبعدين دوس على الكلمات", 2200L); return }
+        if (tvMode) { tvToggleLyrics(); return }
         if (lyrOn) { hideLyrics(); return }
         lyrOn = true; fadeEq(0f); topHide(); lyrIdx = -2; lyrWordKey = ""   // (v333) الأعمدة اللي حوالين الدايرة بتختفي وقت إظهار الكلمات
         paintLyrBtn()
@@ -810,6 +811,16 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         orb.animate().cancel(); orb.animate().translationY(shift).scaleX(LYR_SCALE).scaleY(LYR_SCALE).setDuration(520L).setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).start()
         loadLyrics(manual = true)
     }
+    /** (v2385 — طلب علي) التلفزيون: الكلمات مكان الأسطوانة، من غير حركة */
+    private fun tvToggleLyrics() {
+        lyrOn = !lyrOn
+        if (lyrOn) {
+            lyrIdx = -2; lyrWordKey = ""
+            (lyrPanel.layoutParams as FrameLayout.LayoutParams).bottomMargin = ((orb.parent as View).height - orb.bottom).coerceAtLeast(0)
+            orb.visibility = View.INVISIBLE; lyrPanel.alpha = 1f; lyrPanel.visibility = View.VISIBLE; lyrPanel.requestLayout()
+            loadLyrics(manual = true)
+        } else { lyrPanel.visibility = View.GONE; orb.visibility = View.VISIBLE }
+    }
     private fun paintLyrBtn() { lyrBtn.text = if (lyrOn) "🙈 إخفاء الكلمات" else "📝 إظهار الكلمات" }
     private fun hideLyrics() {
         if (!lyrOn || tvMode) return
@@ -821,6 +832,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun snapLyrReset() {
         lyrOn = false; eqAnim?.cancel(); eq.alphaMul = 1f; topHide(); paintLyrBtn(); orb.passThrough = false
         lyrPanel.animate().cancel(); lyrPanel.visibility = View.GONE; lyrPanel.alpha = 1f
+        if (tvMode) orb.visibility = View.VISIBLE
         orb.animate().cancel(); orb.translationY = 0f; orb.scaleX = 1f; orb.scaleY = 1f
     }
     private fun nameHint(t: Track): Pair<String, String>? = nameOf(t).let { if (it.first.isBlank()) null else it }
@@ -1074,7 +1086,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         // الدايرة
         orb.onToggle = { toggle() }
         orb.onStep = { d -> userStep(d) }
-        orb.onSeek = { f -> if (MusicEngine.durMs > 0) MusicEngine.seekTo((MusicEngine.durMs.toLong() * f).toInt()) }
+        orb.onSeek = { f -> val r = remoteTv(); if (r != null) TvMiniBar.tvMusic("seekto", (r.dur * f).toLong()) else if (MusicEngine.durMs > 0) MusicEngine.seekTo((MusicEngine.durMs.toLong() * f).toInt()) }
         orb.seekLabel = { f -> VideoLib.fmtDur((MusicEngine.durMs.toLong() * f).toLong()) }
 
         // الأزرار
@@ -1089,6 +1101,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         fun side(v: View) = ctl.addView(v, LinearLayout.LayoutParams(0, ui.dp(40), 1.6f).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
         if (tvNeo) {
             side(bSleep)
+            if (tvMode) side(toolPill("📝 كلمات") { toggleLyrics() })
             // (v2378) التلفزيون: مفيش وضع «غلاف/كلمات» ولا أي تحكم في الكلمات — الأغنية والغلاف بس
             if (!tvMode) {
                 val vb = toolPill(tvViewNames[tvViewMode()]) { Cfg.put("tv_music_view", ((tvViewMode() + 1) % 3).toString()); applyTvView() }
@@ -1138,7 +1151,9 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             override fun onStopTrackingTouch(sb: SeekBar?) {
                 seeking = false
                 val d = MusicEngine.durMs
-                if (d > 0) MusicEngine.seekTo((d.toLong() * (sb?.progress ?: 0) / 1000L).toInt())
+                val r = remoteTv()
+                if (r != null) TvMiniBar.tvMusic("seekto", r.dur * (sb?.progress ?: 0) / 1000L)
+                else if (d > 0) MusicEngine.seekTo((d.toLong() * (sb?.progress ?: 0) / 1000L).toInt())
             }
         })
         buildLyricsPanel(); lyrPanel.visibility = View.GONE
@@ -1146,14 +1161,14 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         middle.addView(eq, FrameLayout.LayoutParams(-1, -1))      // (v320) الإيكولايزر أول طبقة: ورا الكلمات وورا الدايرة
         if (tvMode) {
             // (v2378) تلفزيون: غلاف + اسم الأغنية + شريط تقدّم + أزرار. مفيش كلمات ولا لوحة كلمات خالص
-            middle.addView(inner, FrameLayout.LayoutParams(-1, -1))
+            middle.addView(inner, FrameLayout.LayoutParams(-1, -1)); middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1))   // (v2385) «📝 كلمات»
         } else { middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1)); middle.addView(inner, FrameLayout.LayoutParams(-1, -1)) }
         if (!tvMode) middle.addView(topTv, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = ui.dp(10) })   // (v333) سطر الكلمات الحيّ فوق الدايرة
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         fullCol = col
         col.addView(top, LinearLayout.LayoutParams(-1, ui.dp(if (tvMode) 44 else 56)))
         // (v2383) زرار «تشغيل على التلفزيون»: الأغنية الشغالة والقايمة كلها
-        if (!tvMode) col.addView(ui.button("📺 تشغيل على التلفزيون") { sendQueueToTv() }, LinearLayout.LayoutParams(-2, ui.dp(44)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        if (!tvMode) col.addView(ui.button("📺 تشغيل على التلفزيون") { if (TvMiniBar.tvNow() != null) backToPhone() else sendQueueToTv() }.also { tvSwitch = it }, LinearLayout.LayoutParams(-2, ui.dp(44)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         col.addView(middle, LinearLayout.LayoutParams(-1, 0, 1f))
         // (v2310) التلفزيون: شريط التقدّم بعرض الشاشة تحت اسم الأغنية والمغني — كان بيغطّيهم
         if (tvMode) col.addView(seekRow, LinearLayout.LayoutParams(-1, ui.dp(34)).apply { marginStart = ui.dp(32); marginEnd = ui.dp(32); topMargin = ui.dp(6) })
@@ -1450,6 +1465,35 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (i < 0) { errNote("الأغنية دي مش موجودة في الفحص — دوس 🔄"); return }
         playOrTv(v.title, q, i) { MusicEngine.play(act, tracks, i); showFull() }
     }
+    // (v2386 — طلب علي) الأغنية على التلفزيون ← نفس المشغّل بيتحكم فيها، وزرار يرجّعها للموبايل
+    private var tvSwitch: TextView? = null
+    private var wasRemote = false
+    private fun remoteTv(): TvMiniBar.TvNow? = if (tvMode) null else TvMiniBar.tvNow()
+    private fun backToPhone() {
+        val r = TvMiniBar.tvNow() ?: return
+        if (r.playing) TvMiniBar.tvMusic("toggle")
+        val q = MusicEngine.queue
+        val i = q.indexOfFirst { it.title == r.title }.let { if (it >= 0) it else q.indexOfFirst { t -> t.uri == MusicEngine.current?.uri } }
+        if (i >= 0) MusicEngine.play(act, q, i, startMs = r.pos.toInt())
+    }
+    private fun paintRemote() {
+        val r = remoteTv()
+        if (r == null) {
+            if (wasRemote) { wasRemote = false; tvSwitch?.text = "📺 تشغيل على التلفزيون"; curUri = null; refreshNow(); paint() }
+            return
+        }
+        wasRemote = true
+        tvSwitch?.text = "📱 شغّل على الموبايل"
+        if (fTitle.text.toString() != r.title) { fTitle.text = r.title; nowTitle.text = r.title; fArtist.text = "📺 على التلفزيون" }
+        val g = if (r.playing) "pause" else "play"
+        bPlay.set(g); miniPlay.set(g); orb.playing = r.playing; eq.playing = false
+        if (r.dur > 0L) {
+            val f = r.pos.toFloat() / r.dur
+            orb.progress = f; orb.timeText = VideoLib.fmtDur(r.pos)
+            if (!seeking) { seekBar.progress = (f * 1000f).toInt().coerceIn(0, 1000); tCur.text = VideoLib.fmtDur(r.pos) }
+            tTot.text = VideoLib.fmtDur(r.dur)
+        }
+    }
     private fun sendQueueToTv() {
         val cur = MusicEngine.current ?: return
         if (RemoteClient.state != RemoteClient.St.CONNECTED) { errNote("وصّل التلفزيون الأول"); return }
@@ -1477,12 +1521,13 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun step(d: Int) { MusicEngine.step(d) }
     /** تالي/سابق من الدايرة (سحب أو زرار): بيرجّع true لو الأغنية اتغيّرت فعلًا (السابق بعد 3 ثواني بيرجّع لأول الأغنية بس) */
     private fun userStep(d: Int): Boolean {
+        if (remoteTv() != null) { TvMiniBar.tvMusic(if (d > 0) "next" else "prev"); return false }
         val before = MusicEngine.current?.uri
         step(d)
         val a = MusicEngine.current?.uri
         return a != null && a != before
     }
-    private fun toggle() { MusicEngine.toggle() }
+    private fun toggle() { if (remoteTv() != null) TvMiniBar.tvMusic("toggle") else MusicEngine.toggle() }
     private fun paint() {
         val pl = MusicEngine.isPlaying
         val g = if (pl) "pause" else "play"
@@ -1565,8 +1610,9 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 }
             }
             paint()
-            if (fullOn) { if (!tvMode) { lyricsTick(); lyricsPoll() }; eq.bind(MusicEngine.sessionId, canEq()) }   // (v2378) التلفزيون: مفيش كلمات تتحدّث
+            if (fullOn) { if (!tvMode || lyrOn) { lyricsTick(); lyricsPoll() }; eq.bind(MusicEngine.sessionId, canEq()) }   // (v2378) التلفزيون: مفيش كلمات تتحدّث
         }
+        try { paintRemote() } catch (e: Throwable) { LogStore.err("MusicUi:remote", e) }
         if (fullOn) paintTools()
         if (!fullOn) liftMini()   // (v1868) شبكة أمان: الكروم العايم بيتغيّر من غير layout (كبسولة ⚙️ بتظهر/تختفي)
         h.postDelayed({ tick() }, if (fullOn) 120L else 300L)
