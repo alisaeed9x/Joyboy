@@ -298,6 +298,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val left = MusicEngine.sleepLeftMs(); val sec = (left + 999L) / 1000L
         val eot = MusicEngine.sleepEndOfTrack; val sp = MusicEngine.speed
         val rest = (MusicEngine.queue.size - MusicEngine.idx - 1).coerceAtLeast(0)
+        tvCount?.let { val t = "أغنية ${MusicEngine.idx + 1} من ${MusicEngine.queue.size}"; if (MusicEngine.idx >= 0 && it.text.toString() != t) it.text = t }
         MusicEngine.syncSys()   // (v270) زراري الفوليوم ↔ السلايدر
         val vp = MusicEngine.volPct
         val sig = "$sec|$eot|$sp|$rest|$vp"
@@ -476,7 +477,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             true
         }
     }
-    private fun canEq() = act.checkSelfPermission("android.permission.RECORD_AUDIO") == PackageManager.PERMISSION_GRANTED
+    private fun canEq() = !tvMode && act.checkSelfPermission("android.permission.RECORD_AUDIO") == PackageManager.PERMISSION_GRANTED
     private fun askEq() {
         try { act.requestPermissions(arrayOf("android.permission.RECORD_AUDIO"), 14) } catch (_: Throwable) {}
     }
@@ -814,12 +815,35 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     /** (v2385 — طلب علي) التلفزيون: الكلمات مكان الأسطوانة، من غير حركة */
     private fun tvToggleLyrics() {
         lyrOn = !lyrOn
+        tvLyrLayout(lyrOn)
         if (lyrOn) {
             lyrIdx = -2; lyrWordKey = ""
-            (lyrPanel.layoutParams as FrameLayout.LayoutParams).bottomMargin = ((orb.parent as View).height - orb.bottom).coerceAtLeast(0)
-            orb.visibility = View.INVISIBLE; lyrPanel.alpha = 1f; lyrPanel.visibility = View.VISIBLE; lyrPanel.requestLayout()
+            lyrBox.animate().cancel(); lyrBox.alpha = 1f   // (v2396) من أول ضغطة: مايفضلش شفاف من تغيير الأغنية
             loadLyrics(manual = true)
-        } else { lyrPanel.visibility = View.GONE; orb.visibility = View.VISIBLE }
+        }
+    }
+    private var tvLyrBtn: TextView? = null
+    private var tvCount: TextView? = null
+    /** (v2396) الكلمات: الدواير فوق بعض على الشمال والكلمات في الباقي · الغلاف: الدواير بالعرض */
+    private fun tvLyrLayout(on: Boolean) {
+        val w = middle.width
+        (orb.layoutParams as? LinearLayout.LayoutParams)?.let { it.width = if (on && w > 0) w / 3 else -1; it.gravity = Gravity.LEFT; orb.layoutParams = it }
+        orb.stacked = on
+        (lyrPanel.layoutParams as? FrameLayout.LayoutParams)?.let {
+            it.leftMargin = if (on) w / 3 else 0
+            it.bottomMargin = if (on) ((orb.parent as View).height - orb.bottom).coerceAtLeast(0) else 0
+            lyrPanel.layoutParams = it
+        }
+        lyrPanel.alpha = 1f; lyrPanel.visibility = if (on) View.VISIBLE else View.GONE
+        orb.visibility = View.VISIBLE
+        tvLyrBtn?.text = if (on) "◉ غلاف" else "📝 كلمات"
+    }
+    private fun tvListsSheet() {
+        var dlg: android.app.Dialog? = null
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) }
+        col.addView(optRow("🎵 الأغاني الشغّالة", false) { dlg?.dismiss(); queueDialog() }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
+        col.addView(optRow("📃 قوايم التشغيل", false) { dlg?.dismiss(); playlistsDialog() }, LinearLayout.LayoutParams(-1, -2))
+        dlg = ui.sheet(act, "القوايم", listOf<View>(col)); dlg.show()
     }
     private fun paintLyrBtn() { lyrBtn.text = if (lyrOn) "🙈 إخفاء الكلمات" else "📝 إظهار الكلمات" }
     private fun hideLyrics() {
@@ -832,7 +856,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun snapLyrReset() {
         lyrOn = false; eqAnim?.cancel(); eq.alphaMul = 1f; topHide(); paintLyrBtn(); orb.passThrough = false
         lyrPanel.animate().cancel(); lyrPanel.visibility = View.GONE; lyrPanel.alpha = 1f
-        if (tvMode) orb.visibility = View.VISIBLE
+        if (tvMode) tvLyrLayout(false)
         orb.animate().cancel(); orb.translationY = 0f; orb.scaleX = 1f; orb.scaleY = 1f
     }
     private fun nameHint(t: Track): Pair<String, String>? = nameOf(t).let { if (it.first.isBlank()) null else it }
@@ -1093,21 +1117,25 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         bPlay.setOnClickListener { toggle() }
         val tvNeo = tvMode   // (v2357) التلفزيون نيو: النوم والشكل والقايمة في نفس صف التشغيل
         fun side(v: View) = ctl.addView(v, LinearLayout.LayoutParams(0, ui.dp(40), 1.6f).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
-        if (tvNeo) {
-            side(bSleep)
-            if (tvMode) side(toolPill("📝 كلمات") { toggleLyrics() })
-            // (v2378) التلفزيون: مفيش وضع «غلاف/كلمات» ولا أي تحكم في الكلمات — الأغنية والغلاف بس
-            if (!tvMode) {
-                val vb = toolPill(tvViewNames[tvViewMode()]) { Cfg.put("tv_music_view", ((tvViewMode() + 1) % 3).toString()); applyTvView() }
-                tvViewBtn = vb; side(vb)
-            }
+        if (tvMode) {   // (v2396) أزرار علي بس: خروج · خلفية · القوايم · … · السرعة · كلمات/غلاف
+            side(toolPill("✕ خروج") { try { MusicEngine.stopAll(); MusicService.stop(act) } catch (e: Throwable) { LogStore.err("MusicUi:tvExit", e) }; hideFull() })
+            side(toolPill("🎧 خلفية") { hideFull() })
+            side(toolPill("📃 القوايم") { tvListsSheet() })
         }
         ctl.addView(bShuffle, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
         ctl.addView(bPrev, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
         ctl.addView(bPlay, LinearLayout.LayoutParams(0, ui.dp(58), 1.3f))
         ctl.addView(bNext, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
         ctl.addView(bRepeat, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
-        if (tvNeo) side(bQueue)
+        if (tvMode) {
+            bSpeed.setOnClickListener {
+                val v = MusicEngine.speed; val nx = if (v < 2f) 2f else if (v < 3f) 3f else if (v < 4f) 4f else 1f
+                MusicEngine.setSpeed(nx); lastToolSig = ""; paintTools()
+            }
+            side(bSpeed)
+            val lb = toolPill("📝 كلمات") { toggleLyrics() }
+            tvLyrBtn = lb; side(lb)
+        }
 
         inner.clipChildren = false; middle.clipChildren = false
         // الترتيب: [الكلمات] [الدايرة] [اسم الأغنية] — والوسط (inner) بيتغطى بصفحة الكلمات الكاملة لما تتفتح
@@ -1125,7 +1153,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val infoCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
         infoCol.addView(titleRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(2); bottomMargin = ui.dp(2) })
         val toolsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), 0, ui.dp(12), 0) }
-        for (p in (if (tvNeo) listOf<View>(bSpeed) else listOf<View>(bSleep, bSpeed, bQueue))) toolsRow.addView(p, LinearLayout.LayoutParams(0, ui.dp(30), 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
+        for (p in (if (tvNeo) emptyList<View>() else listOf<View>(bSleep, bSpeed, bQueue))) toolsRow.addView(p, LinearLayout.LayoutParams(0, ui.dp(30), 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
         infoCol.addView(toolsRow, LinearLayout.LayoutParams(-1, ui.dp(34)).apply { topMargin = ui.dp(2) })
         // (v302) سلايدر الصوت اتشال: الصوت بزراري الفوليوم (0–200%)
         val infoRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
@@ -1151,6 +1179,13 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             }
         })
         buildLyricsPanel(); lyrPanel.visibility = View.GONE
+        if (tvMode) {   // (v2396) الريموت على الأزرار بس، ومفيش أعمدة (بتهنّج) ولا شريط علوي غير العدّاد
+            (lyrPanel as? android.view.ViewGroup)?.descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            lyrPanel.isFocusable = false; eq.visibility = View.GONE
+            for (i in 0 until top.childCount) if (top.getChildAt(i) !== ytDlBtn) top.getChildAt(i).visibility = View.GONE
+            val c = ui.text("", 13f, 0xCCFFFFFF.toInt()); tvCount = c
+            top.addView(c, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        }
         // الكلمات ورا الدواير: لوحة الكلمات تحت، والدايرة (inner) فوقها
         middle.addView(eq, FrameLayout.LayoutParams(-1, -1))      // (v320) الإيكولايزر أول طبقة: ورا الكلمات وورا الدايرة
         if (tvMode) {
@@ -1277,7 +1312,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (MusicEngine.current == null) return
         fullOn = true; full.visibility = View.VISIBLE; onNavTint(navCol(bgColor)); onFullToggle?.invoke(true)   // (v1309)
         full.post { liftFullCtl() }   // (v1327) الأزرار بتترفع فوق الشريط كل مرة يتفتح فيها المشغّل
-        if (!canEq() && Cfg.str("eq_asked", "") != "1") {
+        if (!tvMode && !canEq() && Cfg.str("eq_asked", "") != "1") {
             Cfg.put("eq_asked", "1"); quiet("📊 المؤثر الموسيقي محتاج إذن «تسجيل الصوت» (للتحليل بس، مفيش تسجيل)", 3200L); askEq()
         }
         if (tvMode) tvFocusGraph()   // (v2377) تركيز الريموت — التلفزيون مفيش فيه كلمات (v2378)
@@ -1443,6 +1478,12 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val cb = cur?.let { artCache.get(it.uri) }
         if (tvMode && TvAudio.remote()) orb.setArts(tvqArt(TvAudio.prev), cb, tvqArt(TvAudio.next), TvAudio.prev.isNotBlank(), TvAudio.next.isNotBlank())
         else orb.setArts(pv?.let { artCache.get(it.uri) }, cb, nx?.let { artCache.get(it.uri) }, pv != null, nx != null)
+        if (tvMode) {
+            val far = !TvAudio.remote() && !MusicEngine.shuffle && MusicEngine.queue.size >= 5
+            val p2 = if (far) MusicEngine.neighbor(-2) else null; val n2 = if (far) MusicEngine.neighbor(2) else null
+            if (fullOn) { ensureArt(p2); ensureArt(n2) }
+            orb.setFar(p2?.let { artCache.get(it.uri) }, n2?.let { artCache.get(it.uri) }, p2 != null, n2 != null)
+        }
         if (cb == null) try { miniArt.setImageBitmap(TrackMeta.letterBitmap(cur?.title ?: "♪", ui.dp(48).coerceAtLeast(24), 0xFF1A1A1A.toInt(), 0xFFE6D8C5.toInt())) } catch (_: Throwable) {} else miniArt.setImageBitmap(cb)
         tint(cb)
         onArt?.invoke()

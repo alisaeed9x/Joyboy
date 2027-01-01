@@ -103,14 +103,31 @@ class OrbView(ctx: Context) : View(ctx) {
     var passThrough = false
     /** التلفزيون (v2384): دايرة كبيرة في النص والسابقة واللي بعدها جنبها من غير ما تغطّيها */
     var vertical = false
+    /** (v2396 — شكل علي المعتمد) وقت الكلمات: ٣ دواير فوق بعض على الجنب */
+    var stacked = false
+        set(v) { if (field != v) { field = v; geom(width, height); invalidate() } }
+    private var artPrev2: Bitmap? = null
+    private var artNext2: Bitmap? = null
+    private var hasPrev2 = false
+    private var hasNext2 = false
+    private var rn2 = 0f
+    private var dOut2 = 0f
+    /** التلفزيون: دايرتين كمان أصغر على كل ناحية */
+    fun setFar(prev2: Bitmap?, next2: Bitmap?, hasP: Boolean, hasN: Boolean) {
+        artPrev2 = prev2; artNext2 = next2; hasPrev2 = hasP; hasNext2 = hasN; invalidate()
+    }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
+        geom(w, h)
+    }
+    private fun geom(w: Int, h: Int) {
         cx = w / 2f; cy = h / 2f
-        ro = if (vertical) minOf(w / 4.6f, h * 0.49f) else minOf(w * 0.40f, h * 0.49f)
+        ro = if (stacked) minOf(w * 0.36f, h * 0.22f) else if (vertical) minOf(w / 6.8f, h * 0.49f) else minOf(w * 0.40f, h * 0.49f)
         ra = ro * 0.73f; rt = ro * 0.845f; rn = ro * 0.47f   // (v303) دايرة الألبوم اللي جوه اتكبّرت (كانت 0.62 من نص قطر الحلقة)
         dOut = ro * 1.06f; dIn = ra * 2f + 10 * d
-        if (vertical) { rn = ro * 0.6f; dOut = ro + rn + 24 * d }
+        if (stacked) { rn = ro * 0.6f; dOut = ro + rn + 8 * d }
+        else if (vertical) { rn = ro * 0.62f; rn2 = ro * 0.44f; dOut = ro + rn + 14 * d; dOut2 = dOut + rn + rn2 + 14 * d }
         glassClip.reset(); glassClip.addCircle(cx, cy, ro, Path.Direction.CW)
         holeClip.reset(); holeClip.addCircle(cx, cy, ra, Path.Direction.CW)
         computeGap()
@@ -168,7 +185,11 @@ class OrbView(ctx: Context) : View(ctx) {
 
         // 1) الأغلفة اللي على الجنبين (تحت الزجاج)
         val a1 = (255 * 0.92f * nbAlpha).toInt()
-        val vx = 1f; val vy = 0f   // محور الكاروسيل
+        val vx = if (stacked) 0f else 1f; val vy = 1f - vx   // محور الكاروسيل
+        if (vertical && !stacked) {
+            drawArt(c, artPrev2, cx - dOut2, cy, rn2, 0f, (a1 * 0.75f).toInt(), hasPrev2)
+            drawArt(c, artNext2, cx + dOut2, cy, rn2, 0f, (a1 * 0.75f).toInt(), hasNext2)
+        }
         drawArt(c, artPrev, cx + (sOut - dOut) * vx, cy + (sOut - dOut) * vy, rn, 0f, a1, hasPrev)
         drawArt(c, artNext, cx + (sOut + dOut) * vx, cy + (sOut + dOut) * vy, rn, 0f, a1, hasNext)
         // الغلاف الحالي وهو طالع/نازل للجنب (نسخته اللي بره الفتحة)
