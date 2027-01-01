@@ -12,7 +12,7 @@ object GroqPlug : EnginePlug {
     override val modeWav = "q_wav"
     override val modeAac = "q_aac"
     override val modeTxOnly = "q_only"
-    override val caps = EngineCaps(dialect = true, tone = true, translates = true, transcribeOnly = true, json = true, cloudAsr = true)
+    override val caps = EngineCaps(dialect = true, tone = true, translates = true, transcribeOnly = true, json = true, cloudAsr = true, fileTranslate = true)
     override val speedPresets = emptyList<SpeedPreset>()
     val cfg: EngineCfg = EngineCfg("groq")
     val kit = KitKeys(cfg)
