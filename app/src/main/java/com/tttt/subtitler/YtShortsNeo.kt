@@ -195,7 +195,7 @@ class YtShortsNeo(
             for (id in ids) {
                 if (mine != preGen) return@execute
                 try {
-                    val p = picks[id] ?: MtYt.pick(id, 720)?.also { picks[id] = it } ?: continue
+                    val p = picks[id] ?: MtYt.pick(id, Cfg.int("yts_maxh", 720))?.also { picks[id] = it } ?: continue
                     cacheHead(app, p.url, p.ua, 1_500_000L, mine)
                     p.audio?.takeIf { it.isNotBlank() }?.let { cacheHead(app, it, p.ua, 256_000L, mine) }
                 } catch (e: Throwable) { if (mine == preGen) LogStore.err("Shorts:preload", e) }
@@ -218,7 +218,7 @@ class YtShortsNeo(
         loading(true)
         val page = pages[1]
         Thread {
-            val pick = picks[x.id] ?: try { MtYt.pick(x.id, 720)?.also { picks[x.id] = it } } catch (_: Throwable) { null }
+            val pick = picks[x.id] ?: try { MtYt.pick(x.id, Cfg.int("yts_maxh", 720))?.also { picks[x.id] = it } } catch (_: Throwable) { null }
             act.runOnUiThread {
                 if (closed || my != gen) return@runOnUiThread
                 if (pick == null) { loading(false); Notice.show(act, "الفيديو ده ما اشتغلش، اسحب للي بعده", 2200L); return@runOnUiThread }

@@ -315,6 +315,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                     val i = ytQ.indexOf(pick)
                     if (i >= 0) { Cfg.put("yt_maxh", ytQv[i].toString()); TvQ.askPin(this, ytQv[i]) }   // (v1163)
                 },
+                ui.text("جودة الشورتس", 13f, th.text, true),   // (v2388)
+                ui.chips(listOf("360p", "480p", "720p", "1080p"), { Cfg.int("yts_maxh", 720).toString() + "p" }) { n -> Cfg.put("yts_maxh", n.removeSuffix("p")) },
                 ui.text("🔊 لغة صوت الفيديو", 13f, th.text, true),
                 ui.chips(ytLangN, { ytLangN[ytLangV.indexOf(YtLang.pref()).coerceAtLeast(0)] }) { n -> Cfg.put("yt_alang", ytLangV[ytLangN.indexOf(n).coerceAtLeast(0)]); try { YtExtract.clearPicks(); YtFast.clearCache() } catch (_: Throwable) {} },
                 ui.text("🧠 ذكي: قناة عربي ← صوت عربي، وأي قناة تانية ← صوت بلغة العنوان. لو اللغة مش موجودة بيفتح بالصوت الأصلي.", 12f, th.muted)),
