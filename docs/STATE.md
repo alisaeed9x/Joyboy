@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2416** — Joyboy v2416 — رسايل الفيديو على التلفزيون (فوق v2415)
+  - ملفات: Player.kt
 - **v2415** — Joyboy v2415 — زرار التلفزيون بعد الفصل (فوق v2414)
   - ملفات: ArtPick.kt, MusicService.kt, MusicUi.kt, Poster.kt, RemoteClient.kt, TvConn.kt, TvHome.kt, TvLink.kt, TvLinkFg.kt, TvMiniPlay.kt, TvModeFab.kt, TvNotify.kt, ArtPickTest.kt, TvConnTest.kt
 - **v2414** — v2414 — الغلاف اللي لسه اتجاب يروح للتلفزيون فورًا (طلب علي #5)
@@ -11,7 +13,6 @@
 - **v2409** — Joyboy v2409 — فيديو المتصفح لما الموبايل يفصل (فوق v2408)
 - **v2408** — Joyboy v2408 — لوحة الطابور بنص الشاشة على التلفزيون (فوق v2407)
 - **v2407** — Joyboy v2407 — إشعارات التلفزيون من مكان واحد (فوق v2406)
-- **v2406** — Joyboy v2406 — تنضيف آخر زرار كلمات/مصادر في مشغّل التلفزيون (فوق v2405)
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

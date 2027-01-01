@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2416
+- `Player.kt` — عدّل: buildPlayer, onPlayerError, onPositionDiscontinuity
+
 ## v2415
 - `ArtPick.kt` — أضاف: accept, norm, same, score, toks
 - `MusicService.kt` — عدّل: gainFocus, onEnded, openPlayer
