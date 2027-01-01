@@ -2,3 +2,7 @@
 [39s] FOCUS | Later[1136, 634, 1477, 730]
 [63s] FOCUS | Yes, leave it as the default[446, 615, 780, 749]
 [107s] FOCUS | Now the original TV screen is the main one. Do you[440, 416, 1480, 587]
+[180s] FOCUS | يوتيوب[76, 433, 308, 705]
+[185s] FOCUS | يوتيوب[76, 749, 308, 1021]
+[193s] FOCUS | Movies، 3 فيديو[80, 444, 608, 824]
+[197s] FOCUS | 🔄 Update[394, 432, 610, 499]
