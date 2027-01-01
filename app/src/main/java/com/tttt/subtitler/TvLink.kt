@@ -62,6 +62,7 @@ object TvLink {
     @Volatile var phoneLost = false
         private set
     private var http: MiniHttp? = null
+    fun phoneOn(): Boolean = remotes.values.any { it.alive() }   // (v2386)
     @Volatile private var pairCode = ""
     @Volatile private var pairCodeUntil = 0L
     @Volatile private var badTries = 0
@@ -233,7 +234,7 @@ object TvLink {
         if (rm.kicked) { if (r.header("x-manual") == "1") rm.kicked = false else return err(409, "kicked") }
         touch(rm, r)
         return when (r.path) {
-            "/ping" -> ok(JSONObject().put("openbrowser", TvBrowserGate.take().also { if (it) notice(TvBrowserGate.CAUGHT, 6000L) }).put("crash", TvCrash.has(app)).put("ytlogin", YtFeedStore.loginRequested()).put("ytrefresh", YtFeedStore.refreshRequested()).put("ver", LinkVer.code(app)).put("vname", LinkVer.name(app)).put("name", tvName()).put("tv", tvId())
+            "/ping" -> ok(JSONObject().put("wantlib", TvAudio.wantLib.also { TvAudio.wantLib = false }).put("openbrowser", TvBrowserGate.take().also { if (it) notice(TvBrowserGate.CAUGHT, 6000L) }).put("crash", TvCrash.has(app)).put("ytlogin", YtFeedStore.loginRequested()).put("ytrefresh", YtFeedStore.refreshRequested()).put("ver", LinkVer.code(app)).put("vname", LinkVer.name(app)).put("name", tvName()).put("tv", tvId())
                 .put("mfr", try { android.os.Build.MANUFACTURER ?: "" } catch (_: Throwable) { "" }).put("model", try { android.os.Build.MODEL ?: "" } catch (_: Throwable) { "" })   // (v809) لريموت IR
                 .put("ctx", TvInput.context()).put("acc", TvAccess.connected).put("vol", sysVolPct())
                 .put("bri", try { TvBright.get(app) } catch (_: Throwable) { -1 }).put("brim", TvBright.mode).put("brisoft", TvBright.softOn()))   // (v817) سطوع التلفزيون
@@ -507,6 +508,14 @@ object TvLink {
     private fun musicCmd(r: HttpReq): HttpRes {
         val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
         val a = j.optString("a")
+        if (a == "lib") {   // (v2386) أغاني الموبايل: تتعرض بس، من غير تشغيل
+            val arr = j.optJSONArray("items") ?: return err(403, "bad")
+            TvAudio.lib = (0 until arr.length()).mapNotNull { n -> arr.optJSONObject(n)?.let { o -> o.optString("url").takeIf { it.startsWith("http") }?.let { u ->
+                val b = Links.trackOf(u, o.optString("title"))
+                Track(b.id, u, b.title, o.optString("artist"), o.optLong("dur", 0L), "lnk", "لينكات") } } }
+            h.post { try { TvAudio.onLib?.invoke(); TvAudio.onLib = null } catch (e: Throwable) { LogStore.err("TvLink:lib", e) } }
+            return ok()
+        }
         if (a == "list") {   // (v2351) القايمة كلها: التلفزيون يقلّب لوحده
             val arr = j.optJSONArray("items") ?: return err(403, "bad")
             TvAudio.arts.clear()

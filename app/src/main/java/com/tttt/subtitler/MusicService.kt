@@ -33,6 +33,10 @@ object TvAudio {
     @Volatile var want = 0
     /** (v2351) قايمة الأغاني اللي الموبايل نشرها (v2355: بالمغني والمدة عشان الكلمات) */
     @Volatile var pending: List<Track> = emptyList()
+    /** (v2386) أغاني الموبايل المعروضة في صفحة موسيقى التلفزيون */
+    @Volatile var lib: List<Track> = emptyList()
+    @Volatile var wantLib = false
+    @Volatile var onLib: (() -> Unit)? = null
     /** لو الأغنية الشغّالة من القايمة: القايمة كلها بقت هنا والتالي/السابق من غير الموبايل */
     fun adopt() {
         val l = pending

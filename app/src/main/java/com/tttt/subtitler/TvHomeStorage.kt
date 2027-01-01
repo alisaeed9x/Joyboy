@@ -259,6 +259,16 @@ internal fun TvActivity.showMusicPage(folder: String? = null) {
                 cards.add(musicCard("📁", g.first().folderName + " (" + g.size + ")") { showMusicPage(g.first().folderKey) })
             }
         }
+        // (v2386) أغاني الموبايل المتصل
+        if (name == null && TvLink.phoneOn()) {
+            val lib = TvAudio.lib
+            cards.add(musicCard("📱", if (lib.isEmpty()) "أغاني الموبايل" else "تحديث أغاني الموبايل") {
+                TvAudio.onLib = { if (!isDestroyed && !isFinishing) showMusicPage() }
+                TvAudio.wantLib = true
+                Notice.show(this, "⏳ بجيب أغاني الموبايل…", 2500L)
+            })
+            lib.forEachIndexed { i, t -> cards.add(musicCard("🎵", "📱 " + t.title) { playTvMusic(lib, i) }) }
+        }
         if (cards.isEmpty()) body.addView(ui.text("مفيش أغاني على التلفزيون ولا على الفلاشة", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(6)) })
         else {
             cards.first().tag = "skin:first"
