@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2387** — Joyboy v2387 — من غير حركة على الزراير، وإصلاح ⏮ ⏭ (فوق v2386)
+  - ملفات: Glass.kt, JoyFx.kt, MediaOps.kt, ModelCenterUi.kt, MtGlass.kt, Player.kt, PlayerPad.kt, TvMiniBar.kt, YtProUi.kt, YtShortsNeo.kt
 - **v2386** — Joyboy v2386 — الميني بلاير وأغاني الموبايل على التلفزيون (فوق v2385)
   - ملفات: MusicService.kt, MusicUi.kt, PhoneLib.kt, RemoteClient.kt, TvHome.kt, TvHomeStorage.kt, TvLink.kt, TvLogPull.kt, TvLookPad.kt, TvMiniBar.kt, TvMiniCard.kt, TvShell.kt
 - **v2385** — Joyboy v2385 — كلمات على التلفزيون، من غير متصفح، ولوج يتحفظ (فوق v2384)
@@ -15,8 +17,6 @@
 - **v2379** — Joyboy v2379 — التحميلات بقت صفحة داخلية (فوق v2378)
 - **v2378** — Joyboy v2378 — اشتراكات التلفزيون و«شاهد أيضاً» (فوق v2377)
   - ملفات: PlayTarget.kt, Player.kt, RemoteClient.kt, TvLink.kt
-- **v2377** — Joyboy v2377 — ميني بلاير التلفزيون وخروجه من الموسيقى (فوق v2376)
-  - ملفات: Main.kt, MainBackup.kt, MediaOps.kt, MusicService.kt, MusicUi.kt, Player.kt, PlayerQuiz.kt, TvHome.kt, TvHomeStorage.kt, TvLink.kt, TvMiniPlay.kt, VideoScan.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
