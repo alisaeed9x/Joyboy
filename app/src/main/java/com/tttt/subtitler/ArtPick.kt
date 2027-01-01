@@ -13,6 +13,8 @@ object ArtPick {
     private val BRACKETS = Regex("[\\(\\[\\{][^\\)\\]\\}]*[\\)\\]\\}]")
     private val NOISE = Regex("(?i)\\b(official|audio|video|lyrics?|lyric|hd|hq|remaster(ed)?|feat\\.?|ft\\.?|prod\\.?|karaoke|instrumental|clean|explicit|mv|m\\/v)\\b")
     private val SITE = Regex("(?i)(https?://\\S+|www\\.\\S+|\\b[a-z0-9-]+\\.(com|net|org|info|me|tv|co|io|fm|ws|cc|ru|xyz|app|site|online|top|vip|club|link|stream|download|mp3)\\b)")
+    /** (v2412) «feat. X» / «ft X» / «مع X»: المغني الضيف مش جزء من اسم الأغنية — بنقطعه من الآخر */
+    private val FEAT = Regex("(?i)\\b(feat\\.?|ft\\.?|featuring)\\b.*$")
     private val SEP = Regex("[\\s\\-_/|·•]+")
     private val AR_DIAC = Regex("[\\u064B-\\u0652\\u0640]")
 
@@ -21,6 +23,7 @@ object ArtPick {
         var s = raw.trim()
         s = SITE.replace(s, " ")
         s = BRACKETS.replace(s, " ")
+        s = FEAT.replace(s, " ")
         s = NOISE.replace(s, " ")
         s = AR_DIAC.replace(s, "")
         s = s.replace(Regex("[إأآ]"), "ا").replace("ى", "ي").replace("ؤ", "و").replace("ئ", "ي").replace("ة", "ه")
