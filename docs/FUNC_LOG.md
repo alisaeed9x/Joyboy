@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2397
+- `MusicService.kt` — عدّل: loadPrefs, setSpeed
+- `MusicUi.kt` — أضاف: tvListsSheet, tvLyrLayout | عدّل: buildFull, canEq, paintRemote, paintTools, refreshArts, showFull, snapLyrReset, tvToggleLyrics
+- `OrbPlayer.kt` — أضاف: geom, setFar | عدّل: onDraw, onSizeChanged
+- `TvMiniCard.kt` — عدّل: open
+
 ## v2395
 - `Anim.kt` — أضاف: onAnimationEnd, onDraw, success
 - `Main.kt` — تعديل بره الدوال

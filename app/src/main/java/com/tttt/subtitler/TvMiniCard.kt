@@ -32,7 +32,7 @@ class TvMiniCard(private val act: Activity) {
     private fun open() {
         try {
             when (kind) {
-                TvMiniBar.MUSIC, TvMiniBar.TV_MUSIC -> if (kind == TvMiniBar.TV_MUSIC && MusicEngine.current == null) ControllerPad.show(act) else act.startActivity(android.content.Intent(act, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("fullmusic", true))
+                TvMiniBar.MUSIC, TvMiniBar.TV_MUSIC -> act.startActivity(android.content.Intent(act, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("fullmusic", true))
                 TvMiniBar.YT -> YtDock.current()?.openFull()
                 TvMiniBar.LOCAL -> LocalDock.expand(act)
                 else -> ControllerPad.show(act)

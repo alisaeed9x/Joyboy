@@ -113,7 +113,7 @@ object MusicEngine {
         changed(); main.post(fade)
     }
     fun setSpeed(sp: Float) {
-        speed = sp.coerceIn(0.5f, 2f)
+        speed = sp.coerceIn(0.5f, 4f)
         try { Cfg.put("music_speed", speed.toString()) } catch (_: Throwable) {}
         if (isPlaying) applySpeed()
         changed()
@@ -157,7 +157,7 @@ object MusicEngine {
             mode = if (raw >= 3) 0 else raw.coerceIn(0, 2)                    // (v193 القديم: 3 = عشوائي)
             shuffle = raw == 3 || Cfg.str("music_shuffle", "0") == "1"
             volPct = (Cfg.str("music_vol", "100").toIntOrNull() ?: 100).coerceIn(0, 200)
-            speed = (Cfg.str("music_speed", "1").toFloatOrNull() ?: 1f).coerceIn(0.5f, 2f)
+            speed = (Cfg.str("music_speed", "1").toFloatOrNull() ?: 1f).coerceIn(0.5f, 4f)
         } catch (_: Throwable) {}
     }
     /** (v302) محدش بيستخدمها من الواجهة (السلايدر اتشال) — لو اتنادت بتحرّك صوت النظام على نفس المقياس (0..200 ← 0..100) */
