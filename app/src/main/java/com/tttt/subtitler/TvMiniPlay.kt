@@ -93,7 +93,7 @@ object TvMiniPlay {
             setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
         }
-        val sub = ui.text("", 11f, th.muted).apply {
+        val sub = ui.text("", 13f, th.muted).apply {
             setSingleLine(); layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
         head.addView(title, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(8) })
