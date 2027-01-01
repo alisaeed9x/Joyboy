@@ -101,7 +101,7 @@ object TvLookPad {
             fun section(t: String, sub: String = "") {
                 body.addView(TextView(act).apply { text = t; textSize = 16f; setTextColor(TITLE); typeface = Typeface.DEFAULT_BOLD },
                     LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18); bottomMargin = dp(2) })
-                if (sub.isNotEmpty()) body.addView(TextView(act).apply { text = sub; textSize = 12f; setTextColor(SUB) }, LinearLayout.LayoutParams(-1, -2))
+                if (sub.isNotEmpty()) body.addView(TextView(act).apply { text = sub; textSize = 13f; setTextColor(SUB) }, LinearLayout.LayoutParams(-1, -2))
             }
 
             // ----- إرسال للتلفزيون -----

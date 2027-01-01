@@ -228,7 +228,7 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
             setOnClickListener { hide(); r.onPick() }
         }
         card.addView(img, LinearLayout.LayoutParams(w, ih))
-        card.addView(TextView(act).apply { text = r.title; textSize = 12f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(w, -2))
+        card.addView(TextView(act).apply { text = r.title; textSize = 13f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(w, -2))
         cardRow.addView(card, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(3), 0, ui.dp(3), 0) })
         fun showImg(src: Any) { try { com.bumptech.glide.Glide.with(act).load(src).override(w, ih).centerCrop().into(img) } catch (_: Throwable) {} }
         if (r.thumb.isNotBlank()) showImg(r.thumb)

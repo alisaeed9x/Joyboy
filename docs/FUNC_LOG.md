@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2392
+- `JoyFx.kt` — عدّل: key
+- `TvLookPad.kt` — عدّل: section, show
+- `TvPlayerBar.kt` — عدّل: addCard
+- `TvUpNext.kt` — عدّل: show
+
 ## v2391
 - `AllRail.kt` — حذف: minutesTxt
 - `AudioEnc.kt` — حذف: toM4a

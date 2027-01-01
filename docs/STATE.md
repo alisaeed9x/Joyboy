@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2392** — Joyboy v2392 — دوسة OK على التلفزيون من غير هزّة
+  - ملفات: JoyFx.kt, TvLookPad.kt, TvPlayerBar.kt, TvUpNext.kt
 - **v2391** — v2391
   - ملفات: AllRail.kt, AudioEnc.kt, BigAssets.kt, BrowserStore.kt, Core.kt, DataCapsule.kt, Downloader.kt, DubSet.kt, EngGemEngine.kt, FrQueue.kt, JoyLayout.kt, JoyTokens.kt, LinkPhone.kt, ModelCenterUi.kt, MtEnhance.kt, MtGlassView.kt, MusicUi.kt, PageScan.kt, PageSettings.kt, PermAsk.kt, Player.kt, PlayerQuiz.kt, PopupGuard.kt, Sniffer.kt, SrtWriter.kt, SubHunt.kt, SubSelect.kt, Tasks.kt, TrWizard.kt, TvHome.kt, TvModeFab.kt, TvPointer.kt, Upd.kt, VideoLib.kt, WebVideos.kt, YtAudio.kt, YtModels.kt
 - **v2390** — v2390
@@ -18,8 +20,6 @@
   - ملفات: Main.kt, OrbPlayer.kt
 - **v2383** — Joyboy v2383 — زرار «تشغيل على التلفزيون» في مشغّل الموسيقى (فوق v2382)
   - ملفات: MediaOps.kt, MusicUi.kt
-- **v2382** — Joyboy v2382 — تصليح بيلد التحميلات الداخلية (فوق v2381)
-  - ملفات: BottomNav.kt, DownloadsInside.kt, Main.kt, ModelCenterUi.kt, TvUpdate.kt, Upd.kt, DownloadDestinationGate.kt, DownloadManualDialog.kt, DownloadsActivity.kt, DownloadsPage.kt, DownloadsPageHost.kt, DownloadsRedownloadHelper.kt, ManualDownloadDialogHelper.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
