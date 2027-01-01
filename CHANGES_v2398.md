@@ -18,3 +18,15 @@
 <details><summary>التفاصيل التقنية</summary>
 Lyrics (fanOut, searchPairs, gens, onSynced)، LyricsApi (netease/kugou/genius)، MusicUi (fetchArt يقرا trackart، applyNow، artold_).
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2398.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Lyrics.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LyricsApi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicUi.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2397-run802` (للرجوع: Actions ← Rollback)
