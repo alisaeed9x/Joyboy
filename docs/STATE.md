@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2398** — Joyboy v2398 — كلمات أسرع من مصادر أكتر، وغلاف مايختفيش (فوق v2397)
+  - ملفات: Lyrics.kt, LyricsApi.kt, MusicUi.kt
 - **v2397** — Joyboy v2397 — الميني بلاير يفتح مشغّل الموسيقى (فوق v2396)
   - ملفات: MusicService.kt, MusicUi.kt, OrbPlayer.kt, TvMiniCard.kt
 - **v2396** — Joyboy v2396 — مشغّل موسيقى التلفزيون بالشكل المعتمد (فوق v2395)
@@ -16,8 +18,6 @@
   - ملفات: JoyFx.kt, LibraryUi.kt, Motion.kt, MtFeed.kt, PlayerRail.kt, TvHome.kt, TvRelated.kt, YtProUi.kt
 - **v2389** — Joyboy v2389 — كلام التلفزيون أوضح (فوق v2388)
   - ملفات: TvFiles.kt, TvHome.kt, TvMiniPlay.kt
-- **v2388** — Joyboy v2388 — جودة الشورتس (فوق v2387)
-  - ملفات: Main.kt, YtShortsNeo.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

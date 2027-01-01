@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2398
+- `Lyrics.kt` — أضاف: extra, fanOut, live, ok, searchPairs, task | عدّل: add, clearAll, done1, fetch, mayWrite, save, srcLabel, start
+- `LyricsApi.kt` — أضاف: cleanLrc, genius, geniusText, kugou, netease, web
+- `MusicUi.kt` — أضاف: nameBefore, sameName | عدّل: applyNow, autoIdentify, fetchArt, loadLyrics
+
 ## v2397
 - `MusicService.kt` — عدّل: loadPrefs, setSpeed
 - `MusicUi.kt` — أضاف: tvListsSheet, tvLyrLayout | عدّل: buildFull, canEq, paintRemote, paintTools, refreshArts, showFull, snapLyrReset, tvToggleLyrics

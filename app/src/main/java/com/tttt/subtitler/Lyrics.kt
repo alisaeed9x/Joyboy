@@ -43,23 +43,21 @@ object LyricsEngine {
     /** مفيش أوضاع تانية دلوقتي — بنسيبها دالة عشان باقي الكود مايتغيّرش */
     fun mode(): String = M_FULL
 
-    /**
-     * (v342) بوابة المحرك: أي استخدام لالمحرك في الكلمات (اقتراح أسماء · كتابة الكلمات · ضبط التوقيت) بيسأل الأول —
-     * الواجهة بتعرض إشعار «أيوه/لا» وبتعتبر عدم الرد خلال 5 ثواني = لا. بتتنادى من خيط خلفي وبترجّع true لو اتوافق عليها.
-     * زرار «🤖 المحرك» الصريح بيعدّي من غير سؤال (المحرك = true).
-     */
-    @Volatile var aiGate: ((String) -> Boolean)? = null
-
     private fun dir(ctx: Context) = File(ctx.filesDir, "lyrics").apply { mkdirs() }
     private fun key(t: Track, m: String) = "t${t.id}_${t.durMs}" + (if (m == M_FULL) "_full" else "") + ".json"
     private fun candFile(ctx: Context, t: Track) = File(dir(ctx), "t${t.id}_${t.durMs}_cands.json")
     private fun trFile(ctx: Context, t: Track) = File(dir(ctx), "t${t.id}_${t.durMs}_tr.json")
     private val running = ConcurrentHashMap<String, Boolean>()
     private val trRun = ConcurrentHashMap<String, Boolean>()
+    /** (v2397) جيل البحث لكل أغنية: لما الاسم يتغيّر، البحث القديم ما يحفظش ولا يعرض نتيجته */
+    private val gens = ConcurrentHashMap<String, Int>()
+    private val myGen = ThreadLocal<Int>()
+    /** (v2397) التوقيت خلص بعد ما الكلمات ظهرت — الشاشة تعيد العرض */
+    @Volatile var onSynced: ((Long) -> Unit)? = null
     @Volatile var version = 0; private set      // بيزيد مع كل حفظ — الشاشة بتقارنه عشان تعرف تحدّث
 
     /** (بند 27) أقصى مدة لطلب الكلمات كله قبل ما نقفل برسالة فشل */
-    private const val LYRICS_DEADLINE_MS = 12000L
+    private const val LYRICS_DEADLINE_MS = 45000L
     /** (بند 27) بعد كده بنقول للمستخدم إننا بنجرّب مصادر تانية — عشان السبينر مايبقاش شكله واقف */
     private const val LYRICS_SLOW_MS = 5000L
 
@@ -75,6 +73,7 @@ object LyricsEngine {
     fun clear(ctx: Context, t: Track, m: String) { try { File(dir(ctx), key(t, m)).delete() } catch (_: Throwable) {}; version++ }
     /** مسح كل حاجة للأغنية (كلمات + النسخ المرشّحة + الترجمة) — لما الاسم نفسه بيتغيّر أو ريفريش كامل */
     fun clearAll(ctx: Context, t: Track) {
+        val gk = key(t, M_FULL); gens[gk] = (gens[gk] ?: 0) + 1; running.remove(gk)
         clear(ctx, t, M_FULL)
         try { candFile(ctx, t).delete(); trFile(ctx, t).delete() } catch (_: Throwable) {}
         lastId.remove(key(t, M_FULL))
@@ -89,6 +88,8 @@ object LyricsEngine {
         return LyricsResult(o.optString("title"), o.optString("artist"), l, o.optBoolean("complete", true), o.optInt("done", 0), o.optInt("total", 0), ok, o.optString("note"), raw, o.optBoolean("synced", true), o.optString("source"))
     }
     private fun save(ctx: Context, t: Track, m: String, r: LyricsResult) {
+        val g = myGen.get()
+        if (g != null && g != (gens[key(t, m)] ?: 0)) return
         val a = JSONArray(); for (x in r.lines) a.put(JSONObject().put("s", x.start).put("e", x.end).put("t", x.text))
         val oa = JSONArray(); for (i in r.ok.sorted()) oa.put(i)
         val ra = JSONArray(); for (x in r.raw) ra.put(x)
@@ -101,7 +102,7 @@ object LyricsEngine {
 
     // ===================== النسخ المرشّحة (محفوظة محليًا) =====================
     fun srcLabel(src: String): String = if (src.endsWith("+ai")) srcLabel(src.removeSuffix("+ai")) + " + توقيت ذكاء اصطناعي" else if (src.endsWith("+local")) srcLabel(src.removeSuffix("+local")) + " + توقيت محلي" else when (src) {
-        "lrclib" -> "LRCLIB"; "musixmatch" -> "Musixmatch"; "youtube" -> "YouTube Music"; "lyrics.ovh" -> "Lyrics.ovh"; else -> if (src == EngineRegistry.current().id) EngineRegistry.nm else if (src == EngineRegistry.current().id + "-audio") EngineRegistry.nm + " (من الصوت)" else src
+        "lrclib" -> "LRCLIB"; "musixmatch" -> "Musixmatch"; "youtube" -> "YouTube Music"; "netease" -> "NetEase"; "kugou" -> "Kugou"; "genius" -> "Genius"; "lyrics.ovh" -> "Lyrics.ovh"; else -> if (src == EngineRegistry.current().id) EngineRegistry.nm else if (src == EngineRegistry.current().id + "-audio") EngineRegistry.nm + " (من الصوت)" else src
     }
 
     fun candidates(ctx: Context, t: Track): List<LyrCand> = try {
@@ -198,8 +199,83 @@ object LyricsEngine {
         val found = ArrayList<LyrCand>()
         var answered = false
         var lastErr = ""
+        @Volatile var closed = false
         fun add(c: LyrCand?) { if (c != null && found.none { it.key() == c.key() }) found.add(c) }
         fun addWant(s: String) { if (s.isNotBlank() && wantT.none { it == s }) wantT.add(s) }
+    }
+
+    /** (v2397) صيغ البحث: بالمغني، من غيره، ولو اسم الملف «مغني - أغنية» بالترتيبين */
+    private fun searchPairs(name: String, by: String, vars: List<Pair<String, String>>): List<Pair<String, String>> {
+        val out = LinkedHashMap<String, Pair<String, String>>()
+        fun add(t: String, a: String) {
+            val tt = t.trim(); val aa = if (SongId.looksLikeSite(a) || a.contains("unknown", true)) "" else a.trim()
+            if (tt.length >= 2) out.putIfAbsent(ArNorm.fold("$tt|$aa"), tt to aa)
+        }
+        vars.take(2).forEach { add(it.first, it.second) }
+        val clean = SongId.cleanHint(name)
+        val parts = clean.split(Regex("\\s+[-–—|]\\s+")).filter { it.isNotBlank() }
+        if (parts.size >= 2) { add(parts[1], parts[0]); add(parts[0], parts[1]) }
+        add(clean, "")
+        vars.take(1).forEach { add(it.first, "") }
+        return out.values.take(4)
+    }
+
+    /** (v2397) كل المصادر بالتوازي. بيقف بدري أول ما تيجي نسخة متزامنة (أو أي نسخة بعد ٣ث) */
+    private fun fanOut(x: Ctx, pairs: List<Pair<String, String>>, found: () -> Boolean) {
+        pairs.forEach { x.addWant(it.first) }
+        val names = ArrayList(x.wantT)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(10)
+        val lock = Any()
+        var left = 0
+        fun task(block: (Ctx) -> Unit) {
+            synchronized(lock) { left++ }
+            pool.execute {
+                val y = Ctx(x.t, x.wantA, x.maxDiff, names)
+                try { block(y) } catch (e: Throwable) { y.lastErr = e.message ?: e.javaClass.simpleName }
+                synchronized(lock) {
+                    if (!x.closed) y.found.forEach { x.add(it) }
+                    if (y.answered) x.answered = true
+                    if (y.lastErr.isNotBlank()) x.lastErr = y.lastErr
+                    left--
+                }
+            }
+        }
+        fun extra(y: Ctx, list: List<LyricsApi.Extra>) {
+            y.answered = true
+            for (h in list) rate(h.title, h.artist, h.dur, h.synced.isNotBlank(), y.t, y.wantT, y.wantA, y.maxDiff)?.let {
+                y.add(LyrCand(h.src, h.id, h.title, h.artist, h.synced, h.plain, h.dur, it))
+            }
+        }
+        fun ok(y: Ctx): (String, String, Double) -> Boolean = { ti, ar, d -> rate(ti, ar, d, true, y.t, y.wantT, y.wantA, y.maxDiff) != null }
+        for ((tt, aa) in pairs) {
+            task { lrclibRound(it, tt, aa) }
+            task { y -> val s = httpGet(API + "search?q=" + enc("$tt $aa".trim())); y.answered = true
+                if (s != null) { val a = JSONArray(s); for (i in 0 until minOf(a.length(), 20)) y.add(lrcCand(a.getJSONObject(i), y)) } }
+            task { y -> extra(y, LyricsApi.netease(tt, aa, ok(y))) }
+        }
+        for ((tt, aa) in pairs.take(2)) {
+            task { mxmRound(it, tt, aa) }
+            task { y -> extra(y, LyricsApi.kugou(tt, aa, y.t.durMs, ok(y))) }
+            task { y -> extra(y, LyricsApi.genius(tt, aa, ok(y))) }
+            task { ytRound(it, tt, aa) }
+            if (aa.isNotBlank()) task { ovhRound(it, tt, aa) }
+        }
+        pool.shutdown()
+        val t0 = System.currentTimeMillis()
+        var firstAt = 0L
+        while (true) {
+            val now = System.currentTimeMillis()
+            val done = synchronized(lock) {
+                val any = found()
+                if (any && firstAt == 0L) firstAt = now
+                val syn = x.found.any { it.synced.isNotBlank() }
+                left == 0 || (syn && now - firstAt >= 800L) || (any && now - firstAt >= 3000L) || (any && now - t0 >= 12000L) || now - t0 >= 20000L
+            }
+            if (done) break
+            try { Thread.sleep(100L) } catch (_: InterruptedException) { break }
+        }
+        // المتأخرين بيكمّلوا لوحدهم؛ نقفل القايمة على اللي وصل عشان محدّش يعدّل فيها بعد كده
+        synchronized(lock) { x.closed = true }
     }
 
     private fun lrclibRound(x: Ctx, tt: String, aa: String) {
@@ -444,15 +520,18 @@ object LyricsEngine {
         // (بند 27) سقف زمني للطلب كله: لو المصادر اتأخرت، بنقفل بالرد مرة واحدة بدل سبينر مفتوح للأبد.
         val once = java.util.concurrent.atomic.AtomicBoolean(false)
         val ui = android.os.Handler(android.os.Looper.getMainLooper())
-        fun done1(r: LyricsResult?, m: String) { if (once.compareAndSet(false, true)) { try { onDone(r, m) } catch (e: Throwable) { LogStore.err("lyrics-done", e) } } }
-        val wd = Runnable { if (once.compareAndSet(false, true)) { running.remove(k); try { onDone(null, "⏱ المصادر اتأخرت — جرّب تاني") } catch (e: Throwable) { LogStore.err("lyrics-wd", e) } } }
+        val gen = gens[k] ?: 0
+        fun live() = (gens[k] ?: 0) == gen
+        fun done1(r: LyricsResult?, m: String) { if (live() && once.compareAndSet(false, true)) { try { onDone(r, m) } catch (e: Throwable) { LogStore.err("lyrics-done", e) } } }
+        val wd = Runnable { if (live() && once.compareAndSet(false, true)) { running.remove(k); try { onDone(null, "⏱ المصادر اتأخرت — جرّب تاني") } catch (e: Throwable) { LogStore.err("lyrics-wd", e) } } }
         ui.postDelayed(wd, LYRICS_DEADLINE_MS)
-        val slow = Runnable { if (!once.get()) { try { onStage("بيدوّر في مصادر تانية…") } catch (e: Throwable) { LogStore.err("lyrics-slow", e) } } }
+        val slow = Runnable { if (!once.get()) { try { onStage("لسه بدوّر… الكلمات هتظهر أول ما توصل") } catch (e: Throwable) { LogStore.err("lyrics-slow", e) } } }
         ui.postDelayed(slow, LYRICS_SLOW_MS)
         Thread {
+            myGen.set(gen)
             try { fetch(app, t, hint, retry, fresh, onStage, { r, m -> done1(r, m) }, allowAi, ai) }
             catch (e: Throwable) { LogStore.err("lyrics-fetch", e); done1(null, "فشل: " + (e.message ?: e.javaClass.simpleName).replace('\n', ' ').take(110)) }
-            finally { running.remove(k); try { ui.removeCallbacks(wd); ui.removeCallbacks(slow) } catch (_: Throwable) {} }
+            finally { if (live()) running.remove(k); try { ui.removeCallbacks(wd); ui.removeCallbacks(slow) } catch (_: Throwable) {} }
         }.apply { isDaemon = true }.start()
     }
 
@@ -515,15 +594,8 @@ object LyricsEngine {
     private fun fetch(app: Context, t: Track, hint: Pair<String, String>?, retry: Boolean, fresh: Boolean, onStage: (String) -> Unit, onDone: (LyricsResult?, String) -> Unit, allowAi: Boolean = true, gem: Boolean = false) {
         val k = key(t, M_FULL)
         val hasKeys = EngineRegistry.llm()?.keys()?.isNotEmpty() == true
-        // (v342) المحرك بالطلب بس: السؤال بيتسأل مرة لكل خطوة، والرفض/عدم الرد = نكمّل من غير المحرك
-        var askedWrite: Boolean? = null
-        fun mayWrite(): Boolean {
-            if (!hasKeys) return false
-            if (gem) return true
-            askedWrite?.let { return it }
-            val a = try { aiGate?.invoke("🤖 مالقيتش الكلمات في المصادر — ${EngineRegistry.nm} يكتبها ويوقّتها؟ (بيسحب كوتا)") ?: false } catch (_: Throwable) { false }
-            askedWrite = a; return a
-        }
+        // (v2396) مفيش أي سؤال: المحرك بيشتغل في الكلمات بس لو اتطلب صراحةً من زرار المحرك
+        fun mayWrite(): Boolean = gem && hasKeys
         if (!fresh && !retry) {
             val c = cached(app, t, M_FULL)
             if (c != null && c.lines.isNotEmpty() && c.complete) { onDone(c, ""); return }   // (v331) نتيجة جزئية قديمة (التطبيق اتقفل في النص) بتتكمّل من الأول
@@ -598,6 +670,11 @@ object LyricsEngine {
             }
 
         }
+        // (v2397) الأول: كل المصادر مع بعض، بالمغني ومن غيره — مفيش مصدر بيستنى التاني
+        if (!retry) {
+            onStage("🔎 بدوّر في كل المصادر مع بعض…")
+            fanOut(x, searchPairs(name, by, vars)) { best() != null }
+        }
         for ((lbl, gv) in groups) { if (best() != null) break; runChain(gv, lbl) }
 
         // (v2355) مفيش نتيجة: نصحّح الاسم من فهارس الأغاني وندوّر بيه تاني
@@ -641,58 +718,30 @@ object LyricsEngine {
         var aiMsg = ""
 
         var b = best()
-        // (v304) النسخة اللي اتلقت من غير توقيت: ندوّر في LRCLIB وMusixmatch بالاسم/المغني اللي المصدر نفسه رجّعهم، لو فيه نسخة متزامنة
-        if (b != null && b.synced.isBlank() && !retry) {
-            val tried = HashSet<String>(vars.map { ArNorm.fold(it.first + " " + it.second) })
-            val pairs = ArrayList<Pair<String, String>>()
-            pairs.add(b.title to b.artist)
-            for (p in ArNorm.variants(b.title, b.artist)) pairs.add(p)
-            var n6 = 0
-            for ((tt, aa) in pairs) {
-                if (tt.isBlank() || !tried.add(ArNorm.fold(tt + " " + aa))) continue
-                if (++n6 > 3) break
-                x.addWant(tt)
-                onStage("🔎 بدوّر على نسخة متزامنة بالاسم «$tt»…")
-                lrclibRound(x, tt, aa)
-                mxmRound(x, tt, aa)
-                val sync = x.found.filter { it.key() != skip && it.synced.isNotBlank() }.maxByOrNull { it.score }
-                if (sync != null) { b = sync; break }
-            }
-        }
         if (b == null) {
             if (!x.answered) { onDone(null, "مفيش اتصال بالمصدر (" + x.lastErr.take(60) + ") — جرّب تاني"); return }
             // فيه مصدر ما ردّش (نت قطع/مهلة): ما نحفظش «ما لقيتش»
-            if (x.lastErr.isNotBlank()) { onDone(null, "في مصدر ما ردّش — جرّب تاني لما النت يثبت"); return }
+            if (x.lastErr.isNotBlank()) { onDone(null, "ما لقيتش الكلمات — وفي مصدر ما ردّش، ممكن تجرّب تاني"); return }
             save(app, t, M_FULL, LyricsResult(name, by, emptyList(), true, 1, 1, emptySet(), "", emptyList(), true, "lrclib"))
             val tail = if (aiMsg.isNotBlank()) " · ${EngineRegistry.nm}: $aiMsg" else ""
-            onDone(null, (if (retry) "ما لقيتش نتيجة تانية — جرّب 🎼 نسخ بديلة أو ✍ كلمات يدوي" else "ما لقيتش الأغنية دي (LRCLIB + Musixmatch + YouTube Music + مصدر احتياطي) — جرّب 🎼 نسخ بديلة أو ✍ كلمات يدوي") + tail)
+            onDone(null, (if (retry) "ما لقيتش نتيجة تانية — جرّب 🎼 نسخ بديلة أو ✍ كلمات يدوي" else "ما لقيتش الأغنية دي (٧ مصادر) — جرّب 🎼 نسخ بديلة أو ✍ كلمات يدوي") + tail)
             return
         }
         val bf: LyrCand = b
         var res = build(t, name, by, bf)
         if (res == null) { onDone(null, "النتيجة فاضية"); return }
-        // (v294) النسخة اللي اتلقت من غير توقيت: المحرك يسمع الأغنية ويوقّت كل سطر (لو التطابق مع الصوت كويس؛ غير كده بنسيب النص زي ما هو)
-        if (!res.synced && res.raw.size >= 4 && !retry) {
-            // (v357) كلمات YouTube Music من غير توقيت: توقيت بالذكاء الاصطناعي من النص بس (من غير ما الصوت يتبعت لالمحرك)، ولو فشل بنكمّل بالطريقة المحلية
-            if (bf.src == "youtube") {
-                onStage("🤖 بوقّت الكلمات بالذكاء الاصطناعي (من غير رفع الصوت)…")
-                val ai = try { aiTextSync(name, by, res.raw, bf.src, t.durMs / 1000.0) } catch (e: Throwable) { LogStore.err("lyrics-aisync", e); null }
-                if (ai != null) { res = ai; save(app, t, M_FULL, ai) }
-            }
-            // (v342) توقيت محلي مجاني الأول (من طاقة الصوت على الجهاز — من غير المحرك ولا مقاطع صوت)، وتظهر الكلمات بيه فورًا
-            if (!res.synced) {
-                onStage("⏱ بضبط التوقيت من الصوت على الجهاز…")
-                val loc = try { localSync(app, t, name, by, res.raw, bf.src) } catch (e: Throwable) { LogStore.err("lyrics-localsync", e); null }
-                if (loc != null) { res = loc; save(app, t, M_FULL, loc) }
-                else save(app, t, M_FULL, LyricsResult(name, by, res.lines, true, 1, 1, emptySet(), "من غير توقيت", res.raw, false, bf.src))
-            }
-        }
+        if (myGen.get() != (gens[k] ?: 0)) return
         lastId[k] = bf.key()
         val merged = ArrayList<LyrCand>(x.found)
         for (c in candidates(app, t)) if (merged.none { it.key() == c.key() }) merged.add(c)   // النسخ اللي اتلقت قبل كده (نسخ بديلة) ما بتضيعش
         saveCands(app, t, merged, bf.key())
         if (bf.album.isNotBlank() && SongId.albumOf(t.id).isBlank()) SongId.saveAlbum(t.id, bf.album)   // (v1337) الألبوم بيتملّى من LRCLIB مع الكلمات — البوستر والبحث بالألبوم بيستخدموه
         save(app, t, M_FULL, res); onDone(res, "")
+        // (v2397) الكلمات ظهرت خلاص؛ لو من غير توقيت نظبطه على الجهاز بعدها
+        if (!res.synced && res.raw.size >= 4 && !retry) {
+            val loc = try { localSync(app, t, name, by, res.raw, bf.src) } catch (e: Throwable) { LogStore.err("lyrics-localsync", e); null }
+            if (loc != null && myGen.get() == (gens[k] ?: 0)) { save(app, t, M_FULL, loc); onSynced?.invoke(t.id) }
+        }
     }
 
     /**
