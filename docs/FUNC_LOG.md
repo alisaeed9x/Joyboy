@@ -1,5 +1,17 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2387
+- `Glass.kt` — عدّل: pressable
+- `JoyFx.kt` — عدّل: feed
+- `MediaOps.kt` — عدّل: remoteStep
+- `ModelCenterUi.kt` — عدّل: pressFx
+- `MtGlass.kt` — عدّل: press
+- `Player.kt` — عدّل: stepOrSeek
+- `PlayerPad.kt` — عدّل: btn, show
+- `TvMiniBar.kt` — أضاف: activity
+- `YtProUi.kt` — تعديل بره الدوال
+- `YtShortsNeo.kt` — عدّل: press
+
 ## v2386
 - `MusicService.kt` — تعديل بره الدوال
 - `MusicUi.kt` — أضاف: backToPhone, paintRemote, remoteTv, tvToggleLyrics | عدّل: buildFull, onStopTrackingTouch, snapLyrReset, tick, toggle, toggleLyrics, userStep

@@ -169,13 +169,6 @@ object PlayerPad {
                     Haptic.tap(v)
                     try { tap(this) } catch (e: Throwable) { LogStore.err("PlayerPad:btn", e) }
                 }
-                setOnTouchListener { v, e ->
-                    when (e.actionMasked) {
-                        MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(60L).start()
-                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.animate().scaleX(1f).scaleY(1f).setDuration(120L).start()
-                    }
-                    false
-                }
             }
             fun lp(w: Int, h: Int, wt: Float = 0f) = LinearLayout.LayoutParams(w, h, wt)
             // (v1044) قايمة اختيار جاية من التلفزيون ← بتتعرض هنا على الموبايل، والاختيار بيرجع للتلفزيون بالرقم (pick)

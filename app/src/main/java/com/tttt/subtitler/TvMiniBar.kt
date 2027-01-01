@@ -76,6 +76,7 @@ object TvMiniBar {
     fun resume(a: Activity) { cur = java.lang.ref.WeakReference(a); active = true; main.removeCallbacks(tick); main.post(tick) }
     fun pause(a: Activity) { if (cur?.get() === a) { active = false; main.removeCallbacks(tick); main.postDelayed({ if (!active) LocalDock.pause() }, 1500L) } }
     fun drop(a: Activity) { pause(a); cards.remove(a) }
+    fun activity(): Activity? = cur?.get()?.takeIf { !it.isDestroyed && !it.isFinishing }   // (v2387)
     fun kick() { if (active) { main.removeCallbacks(tick); main.post(tick) } }
     /** المساحة اللي الليستات لازم تسيبها تحت عشان المشغّل ما يغطّيش آخر صف */
     fun floatPad(a: Activity): Int { val c = cards[a] ?: return 0; return if (c.shown && c.view.visibility == android.view.View.VISIBLE && c.view.height > 0) c.view.height + c.dp(8) else 0 }

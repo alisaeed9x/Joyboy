@@ -206,15 +206,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     private var mascotAnim: ValueAnimator? = null
 
     /** ضغطة: تصغير خفيف ورجوع (٩٠/١٣٠م.ث) — مش بتلغي الضغط العادي */
-    private fun pressFx(v: View) {
-        v.setOnTouchListener { vv, ev ->
-            when (ev.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> vv.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).setInterpolator(easeEnter).start()
-                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> vv.animate().scaleX(1f).scaleY(1f).setDuration(130).setInterpolator(easeStd).start()
-            }
-            false
-        }
-    }
+    @Suppress("UNUSED_PARAMETER")
+    private fun pressFx(v: View) {}   // (v2387 — طلب علي) من غير حركة دوسة
 
     /** ظهور باتش: scale ٠٫٧٥→١ + شفافية (١٨٠م.ث، مرة واحدة لكل ظهور) */
     private fun popIn(v: View) {

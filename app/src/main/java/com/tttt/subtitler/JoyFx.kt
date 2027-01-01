@@ -77,8 +77,7 @@ object JoyFx {
             val slop = ViewConfiguration.get(root.context).scaledTouchSlop
             if (Math.abs(e.x - x) > slop || Math.abs(e.y - y) > slop) return
             tapX = e.rawX.toInt(); tapY = e.rawY.toInt()
-            if (e.eventTime - e.downTime > 450L) { hit(root, e.x.toInt(), e.y.toInt())?.let { lift(it) }; return }
-            hit(root, e.x.toInt(), e.y.toInt())?.let { target -> iconIn(target)?.let { wiggle(it) } }
+            // (v2387 — طلب علي) مفيش أي حركة على الزرار نفسه (كانت بتلف وتكبّر ⏮ ⏭ وتسيبهم مايلين)
             root.postDelayed({ scanWindows() }, 60L)
         }
     }

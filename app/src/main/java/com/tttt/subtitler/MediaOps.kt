@@ -405,7 +405,8 @@ object TvQueue {
     /** التالي/السابق من المصغّر أو الريموت أو من التلفزيون نفسه: القايمة على الموبايل هي صاحبة الترتيب */
     fun remoteStep(d: Int): Boolean {
         if (!active) return false
-        val a = host?.get() ?: return false
+        // (v2387) الشاشة اللي بعتت القايمة ممكن تكون اتقفلت: ناخد الشاشة المفتوحة بدل ما الأمر يروح للتلفزيون ويقدّم ١٠ث
+        val a = host?.get()?.takeIf { !it.isDestroyed } ?: TvMiniBar.activity() ?: return false
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastRemote < 1500L) return true
         lastRemote = now
