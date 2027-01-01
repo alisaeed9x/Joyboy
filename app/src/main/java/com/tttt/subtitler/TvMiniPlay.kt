@@ -84,6 +84,35 @@ object TvMiniPlay {
         onPad = null
     }
 
+    /** (v2405) البانر على أي شاشة تلفزيون (مشغّل، متصفح، إعدادات…): بيتركّب فوق ديكور الشاشة نفسها */
+    fun attachAny(a: Activity) {
+        if (ref?.get() === a && card != null) return
+        val deco = try { a.window?.decorView as? FrameLayout } catch (_: Throwable) { null } ?: return
+        detach(ref?.get())
+        ref = WeakReference(a)
+        hostRef = WeakReference(deco)
+        onAudio = { openMusic(a) }
+        onVideo = null
+        onPad = null
+        card = build(a)
+        shown = false
+        expanded = false
+        padNow = -1
+        lastSongKey = ""
+        if (!ticking) { ticking = true; h.post(tick) }
+    }
+
+    /** (v2405) مشغّل الموسيقى الكامل من أي شاشة — نفس مسار اللانشر */
+    private fun openMusic(a: Activity) {
+        try {
+            a.startActivity(android.content.Intent(a, MainActivity::class.java).apply {
+                addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra("force_phone", true); putExtra("from_tv", true)
+                putExtra("tab", "music"); putExtra("fullmusic", true); putExtra("tv_music", true)
+            })
+        } catch (e: Throwable) { LogStore.err("TvMiniPlay:openMusic", e) }
+    }
+
     /** الأغنية وقفت/خلصت أو الشاشة اتغيّرت: الشريط يستخبّى فورًا من غير ما يستنى التكة الجاية */
     fun refresh() { try { ref?.get()?.let { paint(it) } } catch (_: Throwable) {} }
 

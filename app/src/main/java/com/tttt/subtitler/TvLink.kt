@@ -102,7 +102,7 @@ object TvLink {
     private fun trackActivities() {
         try {
             (app as? Application)?.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-                override fun onActivityResumed(a: Activity) { top = WeakReference(a); if (a !is LaunchRemoteActivity && a !is SendToTvActivity) offerIfAny(a); TvUpdate.resumePending(a) }
+                override fun onActivityResumed(a: Activity) { top = WeakReference(a); if (a !is LaunchRemoteActivity && a !is SendToTvActivity) offerIfAny(a); TvUpdate.resumePending(a); try { if (DeviceUi.isTv(a)) TvMiniPlay.attachAny(a) } catch (_: Throwable) {} }   // (v2405) بانر «الآن يتم تشغيل» على كل شاشة تلفزيون
                 override fun onActivityPaused(a: Activity) { if (top?.get() === a) top = null }
                 override fun onActivityCreated(a: Activity, b: Bundle?) {}
                 override fun onActivityStarted(a: Activity) {}
