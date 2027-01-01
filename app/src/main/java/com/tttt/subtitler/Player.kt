@@ -8942,8 +8942,14 @@ open class PlayerActivity : Activity(), Host {
         return true
     }
     private fun castRecoverOnce(): Boolean {
-        if (!isCastSrc() || isFinishing || isDestroyed || castRecover >= 12) return false
+        if (!isCastSrc() || isFinishing || isDestroyed) return false
         val xp = player.exo() ?: return false
+        if (castRecover >= 12) {   // (v2420 — طلب علي) المحاولات خلصت والموبايل لسه مفصول: نستنى رجوعه ونكمّل من نفس المكان
+            if (TvLink.phoneUp()) return false
+            TvNotify.show(this, "video.needphone", "📱 مستني الموبايل يرجع عشان أكمّل الفيديو", 7000L, TvNotify.P_VIDEO, 8000L)
+            castWaitPhone(url, try { xp.currentPosition } catch (_: Throwable) { 0L }, 200)
+            return true
+        }
         castRecover++
         val n = castRecover
         val pos = try { xp.currentPosition } catch (_: Throwable) { 0L }
@@ -8954,6 +8960,18 @@ open class PlayerActivity : Activity(), Host {
             try { xp.prepare(); if (pos > 0L) xp.seekTo(pos) } catch (ex: Throwable) { LogStore.err("Player:castRecover", ex) }
         }, minOf(n * 1500L, 8000L))
         return true
+    }
+    /** (v2420) كل 3 ثواني لحد 10 دقايق: أول ما الموبايل يرجع نكمّل. بيقف لو الفيديو اتغيّر أو اشتغل */
+    private fun castWaitPhone(src: String?, pos: Long, left: Int) {
+        h.postDelayed({
+            if (isFinishing || isDestroyed || url != src) return@postDelayed
+            val xp = player.exo() ?: return@postDelayed
+            if (xp.playbackState != Player.STATE_IDLE) return@postDelayed
+            if (TvLink.phoneUp()) {
+                castRecover = 0
+                try { xp.prepare(); if (pos > 0L) xp.seekTo(pos) } catch (ex: Throwable) { LogStore.err("Player:castWait", ex) }
+            } else if (left > 0) castWaitPhone(src, pos, left - 1)
+        }, 3000L)
     }
     /** (v468) خطأ تشغيل يوتيوب أثناء المشاهدة: بنجيب ستريم فريش بصمت (fresh=true) وبنكمّل من نفس المكان؛ true = اتعاملنا ولسه بنحاول، false = مش يوتيوب/اتجربت خلاص فيقع للمسار اليدوي */
     private fun ytSilentRetryOnce(): Boolean {
