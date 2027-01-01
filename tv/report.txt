@@ -31,3 +31,8 @@
 [405s] FOCUS | 🖼 خلفية اللانشر (المصدر / المدة)[440, 321, 1480, 419]
 [411s] FOCUS | ✔ 🔄 تلقائي — Bing + صور منوّعة 📰 Bing بس 🌐 صور منو[440, 205, 1480, 853]
 [660s] SCREEN | s01 الرئيسية :: Yes, leave it as the default · Don't ask me again · Later
+[698s] LEFT | الرئيسية > «Later» [1139, 635, 1474, 729] -> com.google.android.tvlauncher
+[713s] LOST | Yes, leave it as the default
+[722s] LOST | Don't ask me again
+[722s] DONE | screens=1 taps=3 left=0
+[722s] MEM | TOTAL PSS: 114069 TOTAL RSS: 211444 TOTAL SWAP PSS: 532 Views: 184 ViewRootImpl: 1 AppContexts: 7 Activities: 1 Death Recipients: 0 WebViews: 0
