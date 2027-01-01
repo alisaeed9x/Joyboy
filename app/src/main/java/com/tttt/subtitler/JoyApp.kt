@@ -140,6 +140,7 @@ class JoyApp : Application() {
         followMeeTubeTheme()
         try { IosKit.install(this) } catch (_: Throwable) {}   // (v2253) شكل iOS
         trackSession()
+        try { LinkBanner.install(this) } catch (e: Throwable) { LogStore.err("JoyApp:linkBanner", e) }   // (v2421)
         try { com.jhaiian.clint.util.ClintWork.ensure(this) } catch (e: Throwable) { LogStore.err("JoyApp:work", e) }   // (v2189) كراش التنزيلات
     }
 
