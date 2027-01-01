@@ -187,29 +187,7 @@ object MtGlass {
     }
 
     // ===== ضغطة «press_3d»: بتغوص وهي مضغوطة وبترجع بنطّة فوق مكانها =====
-    fun press(v: View) {
-        // (v909) press_3d.xml بتاع MeeTube نفسه (stateListAnimator)؛ لو المورد مش لاقيه نرجع للنسخة اليدوية
-        try {
-            val app = v.context.applicationContext
-            val id = app.resources.getIdentifier("press_3d", "animator", app.packageName)
-            if (id != 0) { v.stateListAnimator = android.animation.AnimatorInflater.loadStateListAnimator(v.context, id); return }
-        } catch (_: Throwable) {}
-        v.setOnTouchListener { view, ev ->
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    val small = view.width in 1..(dp(view, 72f).toInt()) && view.height in 1..(dp(view, 72f).toInt())
-                    val s = if (small) 0.84f else 0.965f
-                    view.animate().setStartDelay(0L).scaleX(s).scaleY(s).translationY(dp(view, if (small) 2f else 1f)).alpha(0.85f)
-                        .setDuration(Skins.dur(90L)).setInterpolator(DecelerateInterpolator(1.2f)).start()
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    view.animate().setStartDelay(0L).scaleX(1f).scaleY(1f).translationY(0f).alpha(1f)
-                        .setDuration(Skins.dur(360L)).setInterpolator(EXPO_OUT).start()
-                }
-            }
-            false   // مابيعترضش الـclick
-        }
-    }
+    fun press(v: View) { v.stateListAnimator = null }   // (v2387 — طلب علي) من غير حركة دوسة
 
     // ===== (v894) المرحلة 2: شاشات بتبني ألوانها بإيديها (المشغّل · الريموت · المكتبة) =====
     /** (v898) شكل أزرار المشغّل — نفس اختيارات MeeTube «Player buttons»: 0 شفاف مصبوغ (الافتراضي) · 1 مفروست · 2 مينيمال (أيقونات من غير دوائر). محفوظ في Cfg «player_btn_look». */
