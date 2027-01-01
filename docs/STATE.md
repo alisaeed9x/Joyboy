@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2388** — Joyboy v2388 — جودة الشورتس (فوق v2387)
+  - ملفات: Main.kt, YtShortsNeo.kt
 - **v2387** — Joyboy v2387 — من غير حركة على الزراير، وإصلاح ⏮ ⏭ (فوق v2386)
   - ملفات: Glass.kt, JoyFx.kt, MediaOps.kt, ModelCenterUi.kt, MtGlass.kt, Player.kt, PlayerPad.kt, TvMiniBar.kt, YtProUi.kt, YtShortsNeo.kt
 - **v2386** — Joyboy v2386 — الميني بلاير وأغاني الموبايل على التلفزيون (فوق v2385)
@@ -15,8 +17,6 @@
 - **v2381** — Joyboy v2381 — تصليح بيلد v2379 (فوق v2380)
 - **v2380** — Joyboy v2380 — سؤال التثبيت على التلفزيون (فوق v2379)
 - **v2379** — Joyboy v2379 — التحميلات بقت صفحة داخلية (فوق v2378)
-- **v2378** — Joyboy v2378 — اشتراكات التلفزيون و«شاهد أيضاً» (فوق v2377)
-  - ملفات: PlayTarget.kt, Player.kt, RemoteClient.kt, TvLink.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

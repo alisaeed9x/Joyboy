@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2388
+- `Main.kt` — عدّل: onCreate
+- `YtShortsNeo.kt` — عدّل: play, preload
+
 ## v2387
 - `Glass.kt` — عدّل: pressable
 - `JoyFx.kt` — عدّل: feed
