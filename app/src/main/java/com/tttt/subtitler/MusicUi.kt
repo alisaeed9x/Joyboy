@@ -1112,8 +1112,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         fullCtl = ctl
         bShuffle.setOnClickListener { val on = MusicEngine.toggleShuffle(); paintMode(); quiet(if (on) "🔀 العشوائي شغّال" else "➡️ العشوائي اتقفل", 1300L) }
         bRepeat.setOnClickListener { cycleMode() }
-        bPrev.setOnClickListener { if (MusicEngine.current != null) orb.commit(-1) }
-        bNext.setOnClickListener { if (MusicEngine.current != null) orb.commit(1) }
+        bPrev.setOnClickListener { if (MusicEngine.current != null || remoteTv() != null) orb.commit(-1) }
+        bNext.setOnClickListener { if (MusicEngine.current != null || remoteTv() != null) orb.commit(1) }
         bPlay.setOnClickListener { toggle() }
         val tvNeo = tvMode   // (v2357) التلفزيون نيو: النوم والشكل والقايمة في نفس صف التشغيل
         fun side(v: View) = ctl.addView(v, LinearLayout.LayoutParams(0, ui.dp(40), 1.6f).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
@@ -1309,7 +1309,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     fun showFull() {
-        if (MusicEngine.current == null) return
+        if (MusicEngine.current == null && remoteTv() == null) return   // (v2397) الأغنية على التلفزيون: المشغّل بيفتح كتحكم فيها
         fullOn = true; full.visibility = View.VISIBLE; onNavTint(navCol(bgColor)); onFullToggle?.invoke(true)   // (v1309)
         full.post { liftFullCtl() }   // (v1327) الأزرار بتترفع فوق الشريط كل مرة يتفتح فيها المشغّل
         if (!tvMode && !canEq() && Cfg.str("eq_asked", "") != "1") {
@@ -1318,6 +1318,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (tvMode) tvFocusGraph()   // (v2377) تركيز الريموت — التلفزيون مفيش فيه كلمات (v2378)
         if (tvMode) { full.post { try { bPlay.requestFocus() } catch (_: Throwable) {} } }
         paint(); refreshNow(); lastToolSig = ""; paintTools()
+        if (MusicEngine.current == null) { refreshArts(); paintRemote() }
         if (MusicEngine.current?.let { autoBusy.contains(it.id) } == true) { bigMsg("🔎 بتعرّف على الأغنية الأول… وبعدها الغلاف والكلمات"); setStatus("🔎 المفاتيح بتسمع أجزاء مختلفة من الأغنية") } else if (!tvMode) loadLyrics(manual = false)   // (v2378) التلفزيون: مفيش كلمات ولا طلب مفاتيح لليوتيوب
         MusicEngine.current?.let { cur -> if (!tvMode && pendingNoKeys == cur.id) { pendingNoKeys = -1L; noKeysDialog(cur) } }   // (v294) كنا مستنيين تفتح المشغّل عشان نسألك عن المفتاح/الاسم
     }
@@ -1475,7 +1476,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         ensureArt(cur)
         // (v316) أغلفة الأغاني المجاورة (للكاروسيل) بتتجاب بعد ما غلاف الأغنية الحالية يخلص (اتجاب أو اتأكد إنه مفيش) — عشان ما تزاحمش الغلاف والكلمات على النت
         if (fullOn && cur != null && (artCache.get(cur.uri) != null || cur.uri in artNone)) { ensureArt(pv); ensureArt(nx) }
-        val cb = cur?.let { artCache.get(it.uri) }
+        val cb = if (cur != null) artCache.get(cur.uri) else remoteTv()?.let { tvqArt(it.title) }
         if (tvMode && TvAudio.remote()) orb.setArts(tvqArt(TvAudio.prev), cb, tvqArt(TvAudio.next), TvAudio.prev.isNotBlank(), TvAudio.next.isNotBlank())
         else orb.setArts(pv?.let { artCache.get(it.uri) }, cb, nx?.let { artCache.get(it.uri) }, pv != null, nx != null)
         if (tvMode) {
@@ -1517,7 +1518,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         }
         wasRemote = true
         tvSwitch?.text = "📱 شغّل على الموبايل"
-        if (fTitle.text.toString() != r.title) { fTitle.text = r.title; nowTitle.text = r.title; fArtist.text = "📺 على التلفزيون" }
+        if (fTitle.text.toString() != r.title) { fTitle.text = r.title; nowTitle.text = r.title; fArtist.text = "📺 على التلفزيون"; if (MusicEngine.current == null) refreshArts() }
         val g = if (r.playing) "pause" else "play"
         bPlay.set(g); miniPlay.set(g); orb.playing = r.playing; eq.playing = false
         if (r.dur > 0L) {
