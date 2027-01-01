@@ -715,6 +715,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         add(fb("⋯ المزيد") { moreSheet() })
         val hs = android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(tools) }
         lyrPanel.addView(hs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
+        if (DeviceUi.isTv(act)) hs.visibility = View.GONE   // (v2392 — طلب علي) التلفزيون: من غير صف جلب/إعادة/المصدر/المزيد
         lyrPanel.addView(lyrStatus, LinearLayout.LayoutParams(-1, -2))
         lyrScroll.apply { isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(ui.dp(46)) }
         lyrPanel.addView(lyrScroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -1032,13 +1033,65 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     // ===== بناء المشغّل الكامل =====
     /** التلفزيون: الدواير رأسي في تلت الشاشة الشمال، والكلمات في التلتين ودايمًا ظاهرة */
     private val tvMode = DeviceUi.isTv(act)
+    // (v2377) تلفزيون: قايمة الأغاني الجانبية (طلب علي: قايمة جنب الغلاف + تركيز عليها)
+    private var tvListCol: LinearLayout? = null
+    private var tvQueuePanel: FrameLayout? = null   // (v2408) لوحة الطابور: نص الشاشة، زجاج
+    private var tvListSig = ""
+
     /** (v2357) شكل العرض على التلفزيون (نيو): 0 غلاف وكلمات · 1 كلمات كبيرة · 2 غلاف بس */
     private var tvViewBtn: TextView? = null
     private val tvViewNames = arrayOf("▦ غلاف وكلمات", "▤ كلمات كبيرة", "◉ غلاف بس")
     private fun tvViewMode(): Int = (Cfg.str("tv_music_view", "0").toIntOrNull() ?: 0).coerceIn(0, 2)
     /** (v2377) تلفزيون: ترتيب تركيز ثابت لأزرار المشغّل — الريموت يمين/شمال بين الأزرار، و↓ ما يضيّعش التركيز */
+    /** (v2377) تلفزيون: قايمة الأغاني الحالية — تتحدّث لما القايمة أو الأغنية تتغيّر */
+    private fun tvSongs(col: LinearLayout) {
+        val q = MusicEngine.queue
+        val sig = q.joinToString("|") { it.uri } + "#" + MusicEngine.idx
+        if (sig == tvListSig) return
+        tvListSig = sig
+        try { col.removeAllViews() } catch (_: Throwable) {}
+        if (q.isEmpty()) { col.addView(ui.text("مفيش قايمة", 12f, th.muted).apply { setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)) }); return }
+        val d = act.resources.displayMetrics.density
+        q.forEachIndexed { i, t ->
+            val cur = i == MusicEngine.idx
+            val row = ui.text((if (cur) "▶ " else "") + t.title, 12.5f, if (cur) th.primary else th.text, cur).apply {
+                setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9))
+                background = ui.box(if (cur) Glass.alpha(th.primary, 0x33) else 0x14808080, if (cur) th.primary else th.border, 10)
+                isFocusable = true; isClickable = true
+                setOnClickListener { try { MusicEngine.play(act, q, i) } catch (e: Throwable) { LogStore.err("MusicUi:tvSongs", e) } }
+            }
+            TvFocus.selfRing(row, th.primary, d)
+            row.id = View.generateViewId()
+            col.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(4) })
+        }
+    }
+
+    /** (v2408) فتح/قفل لوحة الطابور — والتركيز بيرجع لزرار الفتح، والموسيقى ما بتتأثرش */
+    private fun tvQueueToggle(anchor: View?) {
+        val p = tvQueuePanel ?: return
+        val open = p.visibility != View.VISIBLE
+        p.visibility = if (open) View.VISIBLE else View.GONE
+        if (open) {
+            tvListSig = ""
+            tvListCol?.let { tvSongs(it) }
+            p.post { try { (tvListCol?.getChildAt(MusicEngine.idx.coerceAtLeast(0)) ?: tvListCol?.getChildAt(0) ?: p).requestFocus() } catch (_: Throwable) {} }
+        } else {
+            p.post { try { anchor?.requestFocus() } catch (_: Throwable) {} }
+        }
+    }
+
     private fun tvFocusGraph() {
         if (!tvMode) return
+        // (v2377) الغلاف نفسه هدف تركيز: OK عليه = تشغيل/إيقاف، والشمال/اليمين يودّي على القايمة
+        try {
+            orb.isFocusable = true
+            if (orb.id == View.NO_ID) orb.id = View.generateViewId()
+            TvFocus.selfRing(orb, th.primary, act.resources.displayMetrics.density)
+            orb.setOnKeyListener { _, k, e ->
+                if (e.action == android.view.KeyEvent.ACTION_DOWN && (k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER)) { toggle(); true } else false
+            }
+        } catch (_: Throwable) {}
         val ctl = fullCtl ?: return
         try {
             val d = act.resources.displayMetrics.density
@@ -1119,7 +1172,9 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (tvMode) {   // (v2396) أزرار علي بس: خروج · خلفية · القوايم · … · السرعة · كلمات/غلاف
             side(toolPill("✕ خروج") { try { MusicEngine.stopAll(); MusicService.stop(act) } catch (e: Throwable) { LogStore.err("MusicUi:tvExit", e) }; hideFull() })
             side(toolPill("🎧 خلفية") { hideFull() })
-            side(toolPill("📃 القوايم") { tvListsSheet() })
+            val qb = toolPill("📃 الطابور") { }
+            qb.setOnClickListener { tvQueueToggle(qb) }   // (v2408) لوحة الطابور بنص الشاشة، والقفل بيرجّع التركيز هنا
+            side(qb)
         }
         ctl.addView(bShuffle, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
         ctl.addView(bPrev, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
@@ -1145,7 +1200,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val titleRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(ui.dp(18), 0, ui.dp(14), 0) }
         titleRow.addView(titleCol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(8) })
         val rightCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        rightCol.addView(errBtn, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = ui.dp(4) })
+        if (!tvMode) rightCol.addView(errBtn, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = ui.dp(4) })   // (v2406 — طلب علي) التلفزيون: مفيش زرار «الإبلاغ عن خطأ» الأحمر
         if (!tvMode) rightCol.addView(lyrBtn, LinearLayout.LayoutParams(-2, -2))   // (v2378) التلفزيون: مفيش زرار كلمات
         titleRow.addView(rightCol, LinearLayout.LayoutParams(-2, -2))
         // (v241) اسم الأغنية + زرار الكلمات + أدوات (نوم/سرعة/التالي) في عمود، وسلايدر الصوت الطولي جنب زرار الكلمات على اليمين
@@ -1188,8 +1243,25 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         // الكلمات ورا الدواير: لوحة الكلمات تحت، والدايرة (inner) فوقها
         middle.addView(eq, FrameLayout.LayoutParams(-1, -1))      // (v320) الإيكولايزر أول طبقة: ورا الكلمات وورا الدايرة
         if (tvMode) {
-            // (v2378) تلفزيون: غلاف + اسم الأغنية + شريط تقدّم + أزرار. مفيش كلمات ولا لوحة كلمات خالص
-            middle.addView(inner, FrameLayout.LayoutParams(-1, -1)); middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1))   // (v2385) «📝 كلمات»
+            // (v2377) تلفزيون: الغلاف والتحكم في ناحية، وقايمة الأغاني الحالية في ناحية — الريموت بيتنقّل بينهم
+            middle.addView(inner, FrameLayout.LayoutParams(-1, -1))
+            // (v2408) لوحة الطابور: نص الشاشة تقريبًا، خلفية زجاج، مقفولة افتراضيًا — الموسيقى ما بتتوقفش وهي بتتفتح
+            val panel = FrameLayout(act).apply {
+                visibility = View.GONE
+                background = ui.box(Glass.alpha(th.card, 0xE6), th.border, 18)
+                isClickable = true
+                clipChildren = false
+            }
+            val listCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(10)) }
+            val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(listCol) }
+            panel.addView(ui.text("📃 الطابور", 13f, th.text, true).apply { setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)) }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP))
+            panel.addView(sv, FrameLayout.LayoutParams(-1, -1).apply { topMargin = ui.dp(34) })
+            tvQueuePanel = panel
+            tvListCol = listCol
+            val pw = (act.resources.displayMetrics.widthPixels * 0.46f).toInt()
+            middle.addView(panel, FrameLayout.LayoutParams(pw, -1, Gravity.END).apply { topMargin = ui.dp(4); bottomMargin = ui.dp(4); marginEnd = ui.dp(8) })
+            middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1))   // (v2385) «📝 كلمات» لسه فوق
+            tvSongs(listCol)
         } else { middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1)); middle.addView(inner, FrameLayout.LayoutParams(-1, -1)) }
         if (!tvMode) middle.addView(topTv, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = ui.dp(10) })   // (v333) سطر الكلمات الحيّ فوق الدايرة
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
@@ -1411,15 +1483,17 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 try { c.inputStream.use { BitmapFactory.decodeStream(it) } } finally { c.disconnect() }
             } catch (_: Throwable) { null }?.let { return it }
         }
+        // (v2402) نسجّل مصدر الغلاف مرة واحدة لكل أغنية: مشغّل/محفوظ/محلي/أونلاين — عشان الغلاف الغلط يبان سببه من اللوج
         val flag = Cfg.str("noemb_${t.id}", "")
         // (v2397) الغلاف اللي اتجاب قبل كده محفوظ بمعرّف الأغنية: بنستعمله من غير نت، إلا لو الاسم اتغيّر
         val saved = Thumbs.trackArtPath(act, t.id)?.let { try { BitmapFactory.decodeFile(it) } catch (_: Throwable) { null } }
-        if (saved != null && Cfg.str("artold_${t.id}", "") != "1") return saved
+        if (saved != null && Cfg.str("artold_${t.id}", "") != "1") { LogStore.add("🎵 غلاف «" + t.title.take(40) + "»: محفوظ"); return saved }
         var bmp: Bitmap? = if (flag == "2") null else localArt(t, false)
         if (bmp == null && online) { val n = nameOf(t); Poster.albumHint(n.first, n.second, SongId.albumOf(t.id)); bmp = Poster.fetchSync(act, n.first, n.second, SongId.alt(t.id)) }   // (v293) أونلاين بعد ما الاسم يتحدد
         if (bmp == null && online && flag == "2") bmp = localArt(t, true)
         if (bmp == null && online && YtAudio.isRemote(t.uri)) bmp = YtAudio.thumb(t)   // (v337) احتياطي: صورة فيديو يوتيوب
         if (bmp != null && online) Cfg.put("artold_${t.id}", "")
+        try { LogStore.add("🎵 غلاف «" + t.title.take(40) + "»: " + (if (bmp != null) "أونلاين/ملف" else if (saved != null) "قديم" else "مفيش")) } catch (_: Throwable) {}
         return bmp ?: saved   // مفيش جديد؟ نسيب القديم بدل ما يختفي
     }
     private fun ensureArt(t: Track?) {
@@ -1442,6 +1516,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             }
             if (b != null) try { FaceFocus.compute(b) } catch (_: Throwable) {}
             if (b != null) try { Thumbs.saveTrackArt(act, t.id, b, t.uri) } catch (_: Throwable) {}   // نفس الغلاف يظهر في صف الأغنية بالقايمة
+            if (b != null) try { pushTvArt(t) } catch (_: Throwable) {}   // (v2414 — طلب علي #5) الغلاف اللي لسه اتجاب يروح للتلفزيون فورًا
             act.runOnUiThread {
                 if (gotMeta) try { refreshNow() } catch (_: Throwable) {}
                 artLoading.remove(k)
@@ -1450,6 +1525,14 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 refreshArts()
             }
         }.apply { isDaemon = true }.start()
+    }
+    /** (v2414 — طلب علي #5) التلفزيون شغّال على الأغنية دي: نبعته الغلاف اللي اتجاب دلوقتي (مش نسيب غلاف الأغنية اللي قبلها) */
+    private fun pushTvArt(t: Track) {
+        if (RemoteClient.state != RemoteClient.St.CONNECTED) return
+        if (!CastCache.isCast(t.uri)) return
+        val p = Thumbs.trackArtPath(act, t.id) ?: return
+        val url = CastServer.publishMore(act.applicationContext, p) ?: return
+        Thread { try { RemoteClient.postJson("/music", org.json.JSONObject().put("a", "art").put("u", t.uri).put("art", url)) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start()
     }
     private val artPrefetchOn = java.util.concurrent.atomic.AtomicBoolean(false)
     /** يجيب أغلفة كل الأغاني اللي لسه مالهاش غلاف محفوظ (بنفس مسار الميني بلاير) في الخلفية: Wi‑Fi بس، طلب كل نص ثانية، ويقف لو الشاشة اتقفلت.
@@ -1647,7 +1730,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 }
             }
             paint()
-            if (fullOn) { if (!tvMode || lyrOn) { lyricsTick(); lyricsPoll() }; eq.bind(MusicEngine.sessionId, canEq()) }   // (v2378) التلفزيون: مفيش كلمات تتحدّث
+            if (fullOn) { if (!tvMode || lyrOn) { lyricsTick(); lyricsPoll() }; eq.bind(MusicEngine.sessionId, canEq()) }
+            if (fullOn && tvMode && tvQueuePanel?.visibility == View.VISIBLE) tvListCol?.let { tvSongs(it) }   // (v2377) القايمة الجانبية تتحدّث مع الأغنية   // (v2378) التلفزيون: مفيش كلمات تتحدّث
         }
         try { paintRemote() } catch (e: Throwable) { LogStore.err("MusicUi:remote", e) }
         if (fullOn) paintTools()

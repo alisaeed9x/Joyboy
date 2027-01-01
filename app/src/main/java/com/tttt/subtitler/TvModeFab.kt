@@ -113,6 +113,7 @@ object TvModeFab {
             (a as Application).registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
                 override fun onActivityResumed(act: Activity) {
                     resumed++
+                    if (resumed == 1) RemoteClient.verify()   // (v2415) أول ما البرنامج يرجع قدامك
                     if (resumed == 1 && System.currentTimeMillis() - lastPauseAt > 60000L) sessionFresh = true
                     TvUpdate.cleanMsg?.let { m -> TvUpdate.cleanMsg = null; Notice.show(act, m, 4000L) }   // (v563) نتيجة تنضيف ملفات التحديث القديمة (على التلفزيون كمان)
                     try { if (DeviceUi.isTv(act)) OldPkg.warnIfAny(act) } catch (_: Throwable) {}   // (v1829) نسخة قديمة بحزمة تانية = سبب إن التحديث مش بيوصل
@@ -187,7 +188,7 @@ object TvModeFab {
                 }
                 l = Layer(btn, banner); layers[a] = l
                 // (v614) متصل: دوسة على لسان التلفزيون = سؤال خروج (الكنترولر بقى لسان لوحده ظاهر دايمًا)؛ مش متصل: بحث/اتصال
-                btn.setOnClickListener { if (PlayTarget.enabled()) openRemote(a) else onTap(a) }   // (v1485) متصل: يفتح الريموت · الفصل بالضغطة الطويلة + تأكيد
+                btn.setOnClickListener { railTap(a) }   // (v1485) متصل: يفتح الريموت · الفصل بالضغطة الطويلة + تأكيد
                 l.ctl = TextView(a).apply {
                     setTextColor(Color.WHITE); textSize = 20f; includeFontPadding = false
                     gravity = Gravity.CENTER; text = if (glassOn()) "" else "🎮"; contentDescription = "ريموت التلفزيون"
@@ -250,7 +251,29 @@ object TvModeFab {
     fun tvName(): String = if (!tvConnected()) "" else (RemoteClient.current?.name ?: (try { RemoteClient.lastTv()?.name } catch (_: Throwable) { null }) ?: "")
     /** (v1485) 📺 وهو متصل: بيفتح الريموت (مش سؤال «تقفل؟»). الفصل = ضغطة طويلة + تأكيد صريح بس */
     private fun openRemote(a: Activity) { try { ControllerPad.show(a) } catch (e: Throwable) { LogStore.err("TvModeFab:openRemote", e) } }
-    fun railTap(a: Activity) { if (tvConnected() || PlayTarget.enabled()) openRemote(a) else onTap(a) }
+    fun railTap(a: Activity) {
+        if (tvConnected()) { RemoteClient.verify(); openRemote(a); return }
+        if (!PlayTarget.enabled()) { onTap(a); return }
+        // (v2415) وضع التلفزيون شغّال بس مفصول: نحاول نوصل الأول بدل ما نفتح ريموت على الفاضي
+        if (busy) return
+        busy = true
+        Notice.show(a, "📺 التلفزيون مش متصل، بحاول أوصل…", 2500L)
+        Thread {
+            val ok = try { RemoteClient.init(a); RemoteClient.ensureConnected(a, 6000L, false) } catch (e: Throwable) { LogStore.err("TvModeFab:retry", e); false }
+            a.runOnUiThread {
+                busy = false
+                refreshAll()
+                if (a.isFinishing || a.isDestroyed) return@runOnUiThread
+                if (ok) openRemote(a) else try {
+                    GAlert(a).setTitle("📺 التلفزيون مش متصل")
+                        .setMessage("اتأكد إن برنامج التلفزيون مفتوح وإن الاتنين على نفس الشبكة.")
+                        .setPositiveButton("🔍 دوّر تاني") { _, _ -> searchOther(a) }
+                        .setNegativeButton("خروج من وضع التلفزيون") { _, _ -> exit(a) }
+                        .show()
+                } catch (e: Throwable) { LogStore.err("TvModeFab:lost", e) }
+            }
+        }.also { it.isDaemon = true }.start()
+    }
     /** (v2269) دوسة مطولة: فصل أو دوّر على تلفزيون تاني */
     fun railLong(a: Activity) {
         if (!tvConnected()) { searchOther(a); return }

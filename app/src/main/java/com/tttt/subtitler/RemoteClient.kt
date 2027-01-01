@@ -262,6 +262,19 @@ object RemoteClient {
         return f.id == tv.id
     }
 
+    /** (v2415) فحص فوري: «متصل» ممكن تكون حالة قديمة، فنتأكد إن التلفزيون بيرد فعلًا */
+    fun verify() {
+        val tv = current ?: return
+        if (state != St.CONNECTED) return
+        Thread {
+            try {
+                if (!probe(tv) && !probe(tv) && state == St.CONNECTED && current?.id == tv.id) {
+                    state = St.LOST; lastError = "التلفزيون مابيردش"; fire()
+                }
+            } catch (e: Throwable) { LogStore.err("RemoteClient:verify", e) }
+        }.also { it.isDaemon = true }.start()
+    }
+
     // ===== الاقتران =====
     /** @return التلفزيون المقترن، أو null مع سبب: need_code / locked / رسالة */
     fun pair(f: Found, code: String): Pair<Tv?, String> {
@@ -388,7 +401,9 @@ object RemoteClient {
             if (state == St.CONNECTED) try { MtFeed.maybePush() } catch (_: Throwable) {}   // (v929) تحديث دوري
             try { if (state == St.CONNECTED) TvLogPull.link(app(), true, "") else if (state == St.LOST) TvLogPull.link(app(), false, "التلفزيون مابيردش") } catch (_: Throwable) {}
             if (state == St.CONNECTED) try { TvLogPull.tick(app()) } catch (_: Throwable) {}   // (v2375) لوج التلفزيون
-            var left = if (state == St.CONNECTED) 4 else 3
+            // (v2411 — طلب علي #7/#8) إعادة اتصال تدريجية: أول ما يفصل بنخبط بسرعة، ولو الفصل طال
+            // بنبطّأ عشان الموبايل ما يفضلش يصحّي الواي فاي كل ثانية على الفاضي (بطارية)
+            var left = if (state == St.CONNECTED) 4 else (TvConn.pingGapMs(false, fails) / 1000L).toInt().coerceIn(1, 6)
             while (left-- > 0 && gen == loopGen && Lan.hasLocal()) try { Thread.sleep(1000L) } catch (_: InterruptedException) {}
         }
     }
