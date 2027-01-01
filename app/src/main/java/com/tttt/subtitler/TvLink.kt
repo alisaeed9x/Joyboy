@@ -5,6 +5,8 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -61,6 +63,12 @@ object TvLink {
     /** (v2377) الموبايل المتصل فصل — التلفزيون يقوله بدل ما يفضل ساكت */
     @Volatile var phoneLost = false
         private set
+    // (v2411 — طلب علي #7/#8) سبب الانقطاع: وداع صريح من الموبايل / شبكة التلفزيون واقعة / سكوت
+    @Volatile private var byeSeen = false
+    @Volatile private var netUp = true
+    /** آخر سبب انقطاع اتحسب (TvConn.BYE / NET / SILENT / NONE) — الشاشة واللوج بيقروا ده */
+    @Volatile var lostWhy = TvConn.NONE
+        private set
     private var http: MiniHttp? = null
     fun phoneOn(): Boolean = remotes.values.any { it.alive() }   // (v2386)
     @Volatile private var pairCode = ""
@@ -97,6 +105,7 @@ object TvLink {
         Thread { try { CastCache.purgeStale(app) } catch (_: Throwable) {} }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }   // (v564) بقايا فيديو موبايل لو التطبيق اتقفل فجأة · (v834) خيط خلفي (deleteRecursively)
         trackActivities()
         startUdp()
+        startNetWatch()
         startWatcher()
     }
 
@@ -135,6 +144,29 @@ object TvLink {
         }.also { it.isDaemon = true }.start()
     }
 
+    // (v2411 — طلب علي #7/#8) التلفزيون يعرف حالة شبكته بنفسه: شبكة واقعة ≠ الموبايل ساكت.
+    // من غير ده كنا بنقول «الموبايل فصل» والتلفزيون نفسه اللي مش على الشبكة.
+    private fun startNetWatch() {
+        try {
+            val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            netUp = try { cm.activeNetwork != null } catch (_: Throwable) { true }
+            cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    netUp = true
+                    // الشبكة رجعت: الموبايل هيلاقي التلفزيون لوحده في أول نبضة، من غير انتظار
+                    LogStore.add("🌐 شبكة التلفزيون رجعت")
+                }
+                override fun onLost(network: Network) {
+                    netUp = false
+                    LogStore.add("🌐 شبكة التلفزيون وقعت")
+                }
+            })
+        } catch (e: Throwable) { LogStore.err("TvLink:netwatch", e) }
+    }
+
+    /** (v2411) التلفزيون على شبكة دلوقتي؟ (الشبكة المحلية مش الإنترنت) */
+    fun netUpNow(): Boolean = netUp
+
     /** بيراقب انقطاع الريموتات (نبضة وقفت) ويطلّع إشعار «انقطع» */
     // (v2377) التلفزيون شاشته مقفولة والمعالج بينام: قفل صحيان طول ما فيه موبايل متصل — الاتصال يفضل ثابت
     private var wl: android.os.PowerManager.WakeLock? = null
@@ -163,7 +195,11 @@ object TvLink {
                         if (rm.announced && !rm.alive()) {   // (v2401) الحالة الحقيقية: نفس مهلة النبضة، من غير ١٠ دقايق كلام
                             rm.announced = false
                             phoneLost = true
-                            TvNotify.show(app, "link.down", "📱 الاتصال فصل — " + rm.name, 4000L, TvNotify.P_LINK_DOWN, 20000L)
+                            // (v2411) نفس الانقطاع بأسباب مختلفة: وداع صريح / شبكة واقعة / سكوت
+                            lostWhy = TvConn.why(byeSeen, netUp, ALIVE_MS, ALIVE_MS)
+                            byeSeen = false
+                            val whyTxt = TvConn.text(lostWhy, rm.name)
+                            TvNotify.show(app, "link.down", whyTxt.ifBlank { "📱 الاتصال فصل — " + rm.name }, 4000L, TvNotify.P_LINK_DOWN, 20000L)
                             // (v2409) فيديو المتصفح اللي محتاج الموبايل: نقولها بكلام واضح بدل ما الصورة تقف في صمت
                             try {
                                 val src = PlayerHub.curUri()?.toString() ?: PlayTarget.nowSrc
@@ -312,7 +348,7 @@ object TvLink {
             "/look" -> look(r)                // (v720) تحكم في مظهر التلفزيون من الموبايل
             "/cfg" -> BrainRpc.cfg(r)
             "/abridge" -> AudioBridge.rpc(app, r)     // (v811) جسر الصوت: تلفزيون ↔ موبايل
-            "/bye" -> { rm.announced = false; rm.lastSeen = 0L; notice("📱 الريموت «" + rm.name + "» فصل"); ok() }
+            "/bye" -> { byeSeen = true; rm.announced = false; rm.lastSeen = 0L; lostWhy = TvConn.BYE; notice("📱 الريموت «" + rm.name + "» فصل"); ok() }
             else -> err(404, "nf")
         }
     }
@@ -342,7 +378,7 @@ object TvLink {
         r.header("x-ver").toLongOrNull()?.let { rm.phoneVer = it }
         val nm = r.header("x-name")
         if (nm.isNotEmpty()) try { val d = URLDecoder.decode(nm, "UTF-8"); if (d.isNotBlank() && d != rm.name) { rm.name = d; saveRemotes() } } catch (_: Exception) {}
-        if (!rm.announced) { rm.announced = true; phoneLost = false; TvNotify.show(app, "link.up", "📱 الاتصال رجع — " + rm.name, 3000L, TvNotify.P_LINK_UP, 15000L) }   // (v2407)
+        if (TvConn.shouldAnnounceBack(true, !rm.announced)) { rm.announced = true; phoneLost = false; lostWhy = TvConn.NONE; byeSeen = false; TvNotify.show(app, "link.up", "📱 الاتصال رجع — " + rm.name, 3000L, TvNotify.P_LINK_UP, 15000L) }   // (v2407/v2411)
     }
 
     private fun pair(r: HttpReq): HttpRes {

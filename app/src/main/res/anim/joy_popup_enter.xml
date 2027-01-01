@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- (v2037) دخول النافذة المنبثقة: تكبير من 0.82 + ارتداد (340ms) -->
-<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@interpolator/joy_bounce">
-    <alpha android:fromAlpha="0" android:toAlpha="1" android:duration="200"/>
-    <scale android:fromXScale="0.82" android:toXScale="1" android:fromYScale="0.82" android:toYScale="1" android:pivotX="50%" android:pivotY="50%" android:duration="340"/>
-</set>

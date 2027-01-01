@@ -383,7 +383,6 @@ class MediaOps(private val act: Activity, private val ui: Ui, private val th: Th
  */
 object TvQueue {
     @Volatile var items: List<VideoItem> = emptyList()
-    @Volatile var startAt = 0L   // (v2383) مكان البداية لأول أغنية بس
     @Volatile var idx = 0
     @Volatile private var how = ""
     private var host: java.lang.ref.WeakReference<Activity>? = null
@@ -405,8 +404,7 @@ object TvQueue {
     /** التالي/السابق من المصغّر أو الريموت أو من التلفزيون نفسه: القايمة على الموبايل هي صاحبة الترتيب */
     fun remoteStep(d: Int): Boolean {
         if (!active) return false
-        // (v2387) الشاشة اللي بعتت القايمة ممكن تكون اتقفلت: ناخد الشاشة المفتوحة بدل ما الأمر يروح للتلفزيون ويقدّم ١٠ث
-        val a = host?.get()?.takeIf { !it.isDestroyed } ?: TvMiniBar.activity() ?: return false
+        val a = host?.get() ?: return false
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastRemote < 1500L) return true
         lastRemote = now
@@ -426,7 +424,7 @@ object TvQueue {
         val n = items.size
         val before = if (n > 1) items[(idx - 1 + n) % n].title else ""
         val after = if (n > 1) items[(idx + 1) % n].title else ""
-        val sent = PlayTarget.force(act, MediaSpec(uri = v.uri, title = v.title, startMs = startAt.also { startAt = 0L }, how = how)) {
+        val sent = PlayTarget.force(act, MediaSpec(uri = v.uri, title = v.title, how = how)) {
             if (audio) {
                 MusicEngine.stopAll()
                 // (v2351) القايمة كلها تروح للتلفزيون؛ لو نسخته قديمة نرجع للطريقة القديمة (العناوين بس)
@@ -435,20 +433,17 @@ object TvQueue {
                     try {
                         val arr = org.json.JSONArray()
                         val from = (at - 100).coerceAtLeast(0)
-                        var cur = -1   // (v2377) مكان الأغنية الشغالة جوه القايمة المبعوتة نفسها
                         val known = MusicScan.cache?.associateBy { it.uri } ?: emptyMap()   // (v2355) المغني والمدة
                         for (t in all.subList(from, (from + 300).coerceAtMost(all.size))) {
                             val url = CastServer.publishMore(app, t.uri) ?: continue
                             val m = known[t.uri]
                             val fx = m?.let { SongId.override(it.id) }
-                            if (t === all.getOrNull(at)) cur = arr.length()
-                            val art = m?.let { x -> Thumbs.trackArtPath(app, x.id) }?.let { p -> CastServer.publishMore(app, p) } ?: ""   // (v2377) غلاف الموبايل
                             arr.put(org.json.JSONObject().put("url", url).put("title", fx?.first ?: t.title)
-                                .put("artist", fx?.second ?: m?.artist ?: "").put("dur", m?.durMs ?: 0L).put("art", art))
+                                .put("artist", fx?.second ?: m?.artist ?: "").put("dur", m?.durMs ?: 0L))
                         }
                         if (arr.length() > 1) {
                             // (v2377) + مكان الأغنية الشغالة: التلفزيون يروح لنفس الأغنية بدل ما يفضل على اللي قبله
-                            val (c, body) = RemoteClient.postJson("/music", org.json.JSONObject().put("a", "list").put("items", arr).put("i", cur))
+                            val (c, body) = RemoteClient.postJson("/music", org.json.JSONObject().put("a", "list").put("items", arr).put("i", from + idx.coerceIn(0, (all.size - from - 1).coerceAtLeast(0))))
                             if (c == 200 && body.contains("\"list\"")) { if (items === all) clear(); return@Thread }
                         }
                     } catch (e: Throwable) { LogStore.err("TvQueue:list", e) }

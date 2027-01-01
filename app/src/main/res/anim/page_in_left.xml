@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- (v2390) دخول كل الصفحات: تلاشي + طلوع خفيف من غير ارتداد ولا تكبير -->
-<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/decelerate_cubic">
-    <alpha android:fromAlpha="0.0" android:toAlpha="1.0" android:duration="200"/>
-    <translate android:fromYDelta="2%p" android:toYDelta="0" android:duration="220"/>
-</set>

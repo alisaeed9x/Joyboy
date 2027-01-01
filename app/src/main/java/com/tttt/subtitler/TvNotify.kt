@@ -31,23 +31,20 @@ object TvNotify {
     fun show(ctx: android.content.Context, key: String, text: String, ms: Long = 3000L, pri: Int = P_SONG, dedupeMs: Long = 8000L) {
         if (text.isBlank()) return
         val now = android.os.SystemClock.elapsedRealtime()
-        synchronized(seen) {   // show بتتنادى من خيوط السيرفر كمان
-            val last = seen[key] ?: -1L
-            if (last >= 0L && now - last < dedupeMs) return   // نفس الحدث بيتكرر مع النبضات — مرة واحدة بس
-            seen[key] = now
-        }
+        val last = seen[key] ?: -1L
+        if (last >= 0L && now - last < dedupeMs) return   // نفس الحدث بيتكرر مع النبضات — مرة واحدة بس
+        seen[key] = now
         synchronized(q) { q.add(Item(key, text, ms, pri, now)); q.sortByDescending { it.pri } }
         h.removeCallbacks(pump)
         h.post(pump)
     }
 
-    // الدالة منفصلة عن الـRunnable: مفيش حاجة بتشاور على نفسها جوه تعريفها (ده اللي وقّف الكومبايل)
-    private val pump = Runnable { showNext() }
-
-    private fun showNext() {
-        val next = take() ?: return
-        try { appCtx?.let { Notice.show(it, next.text, next.ms) } } catch (_: Throwable) {}
-        h.postDelayed({ release(); showNext() }, next.ms + 120L)
+    private val pump: Runnable = object : Runnable {   // النوع صريح: الإشارة لنفسها جوه تعريفها بتلخبط استنتاج النوع
+        override fun run() {
+            val next = take() ?: return
+            try { appCtx?.let { Notice.show(it, next.text, next.ms) } } catch (_: Throwable) {}
+            h.postDelayed({ release(); h.post(pump) }, next.ms + 120L)
+        }
     }
 
     private fun take(): Item? {
