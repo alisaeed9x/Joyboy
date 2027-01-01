@@ -1704,15 +1704,23 @@ open class PlayerActivity : Activity(), Host {
         if (tvSubsAvailable() || tvHasSentences()) add("🔤 أدوات الترجمة") { tvSubPage() }
         tvGrid("المزيد", labels, acts)
     }
-    /** (v2304) لوح «ترجم» على التلفزيون: ابدأ + المحرك (تليجرام مؤجّل) */
+    /** (v2304) لوح «ترجم» على التلفزيون: ابدأ + المحرك + (v2417) المترجم لمحركات التفريغ */
     private fun tvTrPanel() {
         val labels = ArrayList<String>(); val acts = ArrayList<() -> Unit>()
         labels.add("▶ ابدأ الترجمة"); acts.add { beginTranslate() }
         val cur = EngineRegistry.current().id
         for (e in EngineRegistry.enginesFor(true)) {
-            if (e.id.contains("tele") || e.id.startsWith("tg")) continue
             labels.add((if (e.id == cur) "✓ " else "") + e.nameAr)
             acts.add { TrState.setEngine(e.id, TrState.Origin.USER); try { syncSessionToEngine() } catch (t: Throwable) { LogStore.err("Tv:engine", t) }; tvTrPanel() }
+        }
+        // (v2417 — طلب علي) محرك التفريغ (تليجرام): اختيار المترجم من التلفزيون
+        if (EngineRegistry.current().caps.usesRouter) {
+            val chosen = TrRouter.chosen(cur)
+            for (id in TrRouter.options()) {
+                if (id == "mlkit") continue
+                labels.add((if (id == chosen) "✓ " else "") + "المترجم: " + TrRouter.label(id))
+                acts.add { TrRouter.set(id, cur); tvTrPanel() }
+            }
         }
         tvGrid("ترجمة الفيديو", labels, acts)
     }
