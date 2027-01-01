@@ -1,0 +1,69 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Joyboy — مشغّل التلفزيون الجديد</title>
+<meta name="claude:search" content="نموذج تفاعلي لتصميم مشغّل فيديو على التلفزيون يتحكم فيه بالريموت: شريط تشغيل، شاهد أيضاً، الترجمة، الجودة، وقائمة المزيد. التنقل بالأسهم و OK ورجوع.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--pg:#f5f0e7;--ink:#29241f;color-scheme:light dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--pg:#000;--ink:#e6d8c5}}
+:root[data-theme=dark]{--pg:#000;--ink:#e6d8c5}
+body{margin:0;background:var(--pg);color:var(--ink);font-family:Cairo,sans-serif;text-align:center}
+#wrap{max-width:960px;margin:auto;position:relative;overflow:hidden;aspect-ratio:16/9}
+#tv{width:960px;height:540px;position:absolute;left:0;top:0;transform-origin:0 0;background:radial-gradient(circle at 35% 40%,#47756a,#10211f 75%);color:#fff;overflow:hidden}
+.f{font:700 15px Cairo,sans-serif;color:#fff;background:#161616e6;border:2px solid #2a2a2a;border-radius:16px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.f.on{border-color:#fff;background:#e6d8c5;color:#29241f;transform:scale(1.07)}
+.row{display:flex;gap:8px;justify-content:center;align-items:center;direction:ltr;margin-top:8px}
+#bar{position:absolute;inset:auto 0 0;padding:30px 36px 16px;background:linear-gradient(#0000,#000d 35%)}
+#seek{width:100%;display:flex;gap:10px;align-items:center;direction:ltr;padding:4px 8px;background:none;border-color:transparent}
+#seek.on{transform:none;background:#ffffff22;color:#fff}
+.tr{flex:1;height:7px;border-radius:5px;background:#ffffff40}.tr i{display:block;height:100%;width:var(--p);background:#3fc1b4;border-radius:5px}
+.tab{font-size:13px;padding:3px 14px;background:#0000}
+#cards{display:none;direction:rtl}#cards.show{display:flex}#cards .f{width:190px;height:92px;white-space:normal;background:linear-gradient(#333,#161616);font-size:13px}#cards .f.on{background:#e6d8c5}
+.go{background:#8b6b50}
+#sh{position:absolute;display:none;top:0;bottom:0;right:0;width:360px;background:#0e0e0ef7;padding:16px 18px;box-sizing:border-box;text-align:right;overflow:auto}
+#sh.wide{width:100%}
+h3{margin:0 0 8px;font-size:20px}h4{margin:10px 0 5px;font-size:13px;color:#b9a892}
+.g{display:grid;gap:8px}.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:1fr 1fr 1fr}
+.note{font-size:12px;color:#aaa;margin-top:10px}
+#pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;direction:ltr;margin:14px}
+#pad button{font:700 18px Cairo,sans-serif;height:46px;border-radius:14px;border:1px solid #8b6b50;background:none;color:var(--ink)}
+</style></head><body>
+<div id="wrap"><div id="tv">
+<div style="position:absolute;top:18px;right:36px;font-size:18px;font-weight:700">عنوان الفيديو<div class="note" style="margin:0">اسم القناة</div></div>
+<div id="bar">
+ <button class="f" id="seek"><span id="t">4:12</span><span class="tr"><i id="p" style="--p:28%"></i></span><span>15:30</span></button>
+ <div class="row" id="ctl">
+  <button class="f" data-s="more">⋯</button><button class="f" data-c="⛶ احتواء,⛶ تكبير,⛶ ملء">⛶ احتواء</button><button class="f" data-c="1x,1.25x,1.5x,2x,3x,0.5x,0.75x">1x</button><button class="f" data-s="q">144p</button>
+  <span style="width:28px"></span><button class="f">⏮</button><button class="f" id="play" style="padding:9px 30px;font-size:19px">⏸</button><button class="f">⏭</button><span style="width:28px"></span>
+  <button class="f" data-s="look">Aa الترجمة</button><button class="f go" data-s="tr">▶ ترجم</button>
+ </div>
+ <div class="row" style="direction:rtl"><button class="f tab" data-r="شاهد">👀 شاهد أيضاً</button><button class="f tab" data-r="اشتراك">📺 اشتراكاتك</button><button class="f tab" data-r="أكمل">▶ أكمل المشاهدة</button><button class="f tab" data-r="القناة">🎬 فيديوهات القناة</button></div>
+ <div class="row" id="cards"></div>
+</div>
+<div id="sh"></div>
+</div></div>
+<div id="pad"><i></i><button data-k="ArrowUp">▲</button><i></i><button data-k="ArrowLeft">◀</button><button data-k="Enter">OK</button><button data-k="ArrowRight">▶</button><button data-k="Escape">رجوع</button><button data-k="ArrowDown">▼</button></div>
+<script>
+const $=s=>document.querySelector(s),B=t=>`<button class="f">${t}</button>`,G=(c,a)=>`<div class="g ${c}">${a.map(B).join('')}</div>`;
+const S={
+tr:['ترجمة الفيديو','<button class="f go" style="width:100%">▶ ابدأ الترجمة</button><h4>المحرك</h4>'+G('c3',['✓ جيميناي','جروك','✈️ تليجرام'])+'<div id="tg" style="display:none"><h4>لغة الفيديو (تليجرام)</h4>'+G('c2',['✓ تلقائي','عربي','إنجليزي','ياباني','لغة تانية…'])+'<div class="note">حزمة اللغة بتتحمّل لوحدها. المترجم: جيميناي لو فيه مفاتيح، وإلا جوجل ترانسليت.</div></div><div class="note">لو الفيديو له ترجمة محفوظة على الموبايل بتظهر لوحدها.</div>'],
+look:['شكل الترجمة','<h4>الحجم</h4>'+G('c2',['أ− أصغر','أ+ أكبر'])+'<h4>التوقيت</h4>'+G('c2',['أبدر نص ثانية','أخّر نص ثانية'])],
+q:['الجودة',G('',['720p','480p','360p','240p','✓ 144p','☐ اعتمدها لكل الفيديوهات'])],
+more:['المزيد','<h4>التشغيل</h4>'+G('c3',['🔂 تكرار: مقفول','🅰 حلقة A-B','📂 حلقاتي','🔁 كرّر الجملة','⏭ التالي تلقائي','😴 مؤقت النوم'])+'<h4>الصوت والترجمة</h4>'+G('c3',['🔊 مسار الصوت','🎵 تخطّي الأغاني','⏩ أول جملة','📝 قايمة الجمل','📑 فصول الفيديو','🌙 استماع بس'])+'<h4>الفيديو</h4>'+G('c3',['🔖 علامة هنا','📺 شوفها بعدين','📋 قايمة المشاهدة'])]};
+let on,back;
+const vis=()=>[...document.querySelectorAll($('#sh').style.display=='block'?'#sh .f':'#bar .f')].filter(e=>e.offsetParent);
+function focus(e){if(!e)return;on&&on.classList.remove('on');(on=e).classList.add('on');if(e.closest('#sh')){const h=$('#sh'),y=e.offsetTop;if(y<h.scrollTop+40)h.scrollTop=y-60;else if(y+50>h.scrollTop+540)h.scrollTop=y-480}}
+function open(k){back=on;const h=$('#sh');h.className=k=='more'?'wide':'';h.innerHTML=`<h3>${S[k][0]}</h3>`+S[k][1];h.style.display='block';h.scrollTop=0;focus(h.querySelector('.f'))}
+function rail(n){$('#cards').className='row show';$('#cards').innerHTML=[1,2,3,4].map(i=>B(`فيديو ${n} ${i}<br>12:0${i}`)).join('')}
+function key(k){
+ if(k=='Escape'){const h=$('#sh');if(h.style.display=='block'){h.style.display='none';focus(back)}else{$('#cards').className='row';focus($('#play'))}return}
+ if(k=='Enter'){if(on.dataset.c){const L=on.dataset.c.split(',');on.textContent=L[(L.indexOf(on.textContent)+1)%L.length]}else if(on.textContent.includes('تليجرام')){$('#tg').style.display='block'}else if(/جيميناي|جروك/.test(on.textContent)&&$('#tg'))$('#tg').style.display='none';else if(on.dataset.s)open(on.dataset.s);else if(on.dataset.r){rail(on.dataset.r);focus($('#cards .f'))}else if(on.id=='play')on.textContent=on.textContent=='⏸'?'▶':'⏸';return}
+ const h=k=='ArrowLeft'||k=='ArrowRight',d=k=='ArrowLeft'||k=='ArrowUp'?-1:1;
+ if(on.id=='seek'&&h){const p=$('#p'),v=Math.max(0,Math.min(100,parseFloat(p.style.getPropertyValue('--p'))+d*3));p.style.setProperty('--p',v+'%');const s=Math.round(930*v/100);$('#t').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');return}
+ const c=e=>{const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]},a=c(on);let best,bs=1e9;
+ for(const e of vis()){if(e==on)continue;const b=c(e),m=(h?b[0]-a[0]:b[1]-a[1])*d,x=Math.abs(h?b[1]-a[1]:b[0]-a[0]);if(m<4||(h&&x>10))continue;const s=h?m:m*10+x;if(s<bs){bs=s;best=e}}
+ focus(best)}
+addEventListener('keydown',e=>{if(/^(Arrow|Enter|Escape|Backspace)/.test(e.key)){e.preventDefault();key(e.key=='Backspace'?'Escape':e.key)}});
+$('#pad').onclick=e=>e.target.dataset.k&&key(e.target.dataset.k);
+$('#tv').onclick=e=>{const f=e.target.closest('.f');if(f){focus(f);key('Enter')}};
+const fit=()=>$('#tv').style.transform=`scale(${$('#wrap').clientWidth/960})`;addEventListener('resize',fit);fit();focus($('#play'));
+</script></body></html>

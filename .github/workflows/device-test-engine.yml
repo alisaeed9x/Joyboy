@@ -1,0 +1,79 @@
+name: Device Test Engine (reusable)
+
+# (v15.79) جسم مشترك لرنات المحركات/السويتس بالتوازي: كل سويت ليه وركفلو رفيع بينده ده بـworkflow_call.
+# كل محرك ليه concurrency group مستقل (في وركفلو النداء) فمفيش رن بيلغي رن تاني.
+
+on:
+  workflow_call:
+    inputs:
+      engine:
+        required: true
+        type: string
+      request_file:
+        required: true
+        type: string
+      runner:
+        required: false
+        type: string
+        default: ubuntu-latest
+      arch:
+        required: false
+        type: string
+        default: x86_64
+      timeout:
+        required: false
+        type: number
+        default: 120
+
+permissions:
+  contents: write
+
+jobs:
+  emu:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: ${{ inputs.timeout }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Fetch latest universal APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          URL=$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq '[.assets[] | select(.name | endswith("universal.apk"))][0].browser_download_url')
+          echo "APK: $URL"
+          curl -sL "$URL" -o app.apk
+          ls -la app.apk
+
+      - name: Run emulator tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: ${{ inputs.arch }}
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash dev-tests/run-emutest.sh
+        env:
+          EMUREQ: ${{ inputs.request_file }}
+          GEMINI_KEYS: ${{ secrets.GEMINI_KEYS }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          GROQ_KEYS: ${{ secrets.GROQ_KEYS }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emutest-results-${{ inputs.engine }}
+          path: emu-out/
+          if-no-files-found: warn
+
+      - name: Commit checklog session + compare
+        if: always()
+        run: python3 dev-tests/checklog_ingest.py || true

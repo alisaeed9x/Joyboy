@@ -1,0 +1,23 @@
+name: Device Test Switch (engine switch mid-translation)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'dev-tests/requests/switch.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: device-test-switch
+  cancel-in-progress: false
+
+jobs:
+  call:
+    uses: ./.github/workflows/device-test-engine.yml
+    secrets: inherit
+    with:
+      engine: switch
+      request_file: dev-tests/requests/switch.json
+      timeout: 90

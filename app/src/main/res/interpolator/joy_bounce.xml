@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (v2037) منحنى الارتداد الموحّد — نفس Motion.BOUNCE: cubic-bezier(0.35, 0, 0.15, 1.12) (Skipii) -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.35" android:controlY1="0" android:controlX2="0.15" android:controlY2="1.12"/>

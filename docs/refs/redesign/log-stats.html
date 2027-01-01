@@ -1,0 +1,63 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Joyboy — سجل التغييرات والإحصائيات</title>
+<meta name="claude:search" content="رسم مقترح لنافذتين في تطبيق Joyboy: سجل التغييرات وإحصائية الاستهلاك، بشكل موبايل عربي. تبدّل بين الصفحتين وحالاتهم والوضع الفاتح والغامق.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#000;--sh:#0e0e0e;--c:#181818;--ln:#2a2a2a;--ink:#e6d8c5;--mu:#94897c;--ac:#b8926f;--hi:#f0dcc2;--on:#1c1510;--bad:#e0786a}
+:root.lt{--bg:#cfc7ba;--sh:#f5f0e7;--c:#fff;--ln:#e2d6c4;--ink:#29241f;--mu:#7a6d60;--ac:#8b6b50;--hi:#b8926f;--on:#fff;--bad:#b4473a}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,sans-serif;max-width:420px;margin-inline:auto}
+button{font:700 13px Cairo,sans-serif;color:var(--ink);background:var(--c);border:0;border-radius:16px;min-height:46px;cursor:pointer}
+button.on{background:var(--ac);color:var(--on)}button:disabled{opacity:.3}
+.bar{display:flex;gap:6px;padding:8px;flex-wrap:wrap}.bar button{flex:1;min-height:38px;border-radius:12px}
+.sheet{background:var(--sh);border-radius:28px 28px 0 0;padding:8px 14px 18px;margin-top:6px}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--ln);margin:2px auto 10px}
+h1{font-size:20px;margin:0 0 10px}h2{font-size:13px;color:var(--mu);margin:14px 0 8px}
+.card{background:var(--c);border-radius:18px;padding:12px;margin-bottom:8px}
+.wide{width:100%;margin-top:8px;min-height:50px}
+.plate{border-radius:20px;text-align:center;padding:14px;background:linear-gradient(160deg,var(--c),var(--sh) 55%,var(--c));border:1px solid var(--ln)}
+.plate b{display:block;font-size:44px;font-weight:800;direction:ltr;line-height:1.25;background:linear-gradient(160deg,var(--hi),var(--ac) 60%,var(--hi));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rule{display:flex;gap:4px;overflow-x:auto;direction:ltr;flex-direction:row-reverse;padding:10px 0 4px}
+.rule button{flex:none;width:52px;min-height:40px;font-size:11px;border-radius:10px}
+.two{display:flex;gap:8px;margin-top:4px}.two button{flex:1}
+ol{margin:0;padding-inline-start:20px;font-size:13px;line-height:1.9}
+.seg{display:flex;gap:4px;background:var(--c);padding:4px;border-radius:18px}.seg button{flex:1;min-height:38px;border-radius:14px}
+.chart{display:flex;direction:ltr;gap:8px;align-items:flex-end;height:150px;padding:8px 4px 0}
+.col{flex:1;text-align:center;font-size:10px;color:var(--mu);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.col i{display:block;border-radius:8px 8px 2px 2px;background:linear-gradient(90deg,var(--ac),var(--hi) 35%,var(--ac))}
+.col.now i{box-shadow:0 0 0 3px #b8926f44,0 0 18px 4px #b8926f55}
+.ref{height:22px;display:flex;direction:ltr;gap:8px;padding:0 4px;opacity:.18;mask-image:linear-gradient(#000,transparent)}.ref i{flex:1;background:var(--ac)}
+.big{display:flex;gap:8px;margin-top:8px}.big div{flex:1;text-align:center;margin:0}.big b{display:block;font-size:24px}.big span{font-size:11px;color:var(--mu)}
+.row{display:flex;justify-content:space-between;font-size:13px;align-items:center}
+.row small{color:var(--mu);font-size:11px}
+.m{height:6px;background:var(--ln);border-radius:4px;margin-top:8px}.m i{display:block;height:100%;border-radius:4px;background:var(--ac)}
+.empty{text-align:center;color:var(--mu);padding:34px 10px;font-size:14px}
+</style></head><body>
+<div class="bar" id="tabs"></div><div class="bar" id="states"></div><div class="sheet" id="s"></div>
+<script>
+const $=i=>document.getElementById(i);let page=0,st=0,v=0,per=1,ask=0;
+const V=['2317','2316','2311','2310','2309','2308','2307','2306'];
+const N=[[['جديد',['كروت صفحة التحميل بقت تدخل بسبع حركات بتتبدّل','لما تمسح تحميل الباقي بيترص بنعومة']]],[['اتصلح',['النسخ من 2312 لـ2315 ما كانتش بتتبني']]],[['جديد',['البنود بتدخل ورا بعض','النافذة بتطلع بنطّة خفيفة','الأيقونة بتتهز لما تدوس عليها']]]];
+const mins=['4.0','18.5','0.0','32.1','11.7','25.4','41.2'],day=['خميس','جمعة','سبت','أحد','اثنين','ثلاثاء','أربعاء'];
+function log(){
+ if(st==1)return '<h1>سجل التغييرات</h1><div class="empty">⏳ بنجيب السجل...</div>';
+ if(st==2)return '<h1>سجل التغييرات</h1><div class="empty">ما قدرتش أجيب السجل<br>اتأكد من النت وجرّب تاني<button class="wide">جرّب تاني</button></div>';
+ const n=N[v%3];
+ return `<h1>سجل التغييرات</h1><div class="plate"><b>v${V[v]}</b></div><div class="rule">${V.map((x,i)=>`<button class="${i==v?'on':''}" data-v="${i}">${x}</button>`).join('')}</div><div class="two"><button data-v="${v+1}" ${v==V.length-1?'disabled':''}>أقدم</button><button data-v="${v-1}" ${v?'':'disabled'}>أحدث</button></div>`+n.map(([h,l])=>`<h2>${h}</h2><div class="card"><ol>${l.map(x=>`<li>${x}</li>`).join('')}</ol></div>`).join('')}
+function stats(){
+ const e=st==1,m=e?mins.map(()=>0):mins,sum=[['41.2','12'],['132.9','58'],['486.3','214']][per];
+ const key=(k,r,a,b)=>`<div class="card row"><div>…${k}<br><small>${r}</small></div><div>${a} <small>النهارده</small></div><div>${b} <small>٧ أيام</small></div></div>`;
+ const q=(n,u,t)=>`<div class="card"><div class="row"><span dir="ltr">${n}</span><span>فاضل حوالي ${t-u}</span></div><div class="m"><i style="width:${u/t*100}%"></i></div><small class="row"><small>اتستخدم ${u} من ${t}</small></small></div>`;
+ return `<h1>إحصائية الاستهلاك</h1><div class="seg">${['النهارده','٧ أيام','٣٠ يوم'].map((x,i)=>`<button class="${i==per?'on':''}" data-p="${i}">${x}</button>`).join('')}</div>
+ <div class="big"><div class="card"><b>${e?0:sum[0]}</b><span>دقيقة اترجمت</span></div><div class="card"><b>${e?0:sum[1]}</b><span>طلب</span></div></div>
+ <h2>دقايق كل يوم، آخر ٧ أيام</h2><div class="chart">${m.map((x,i)=>`<div class="col ${i==6?'now':''}">${(+x).toFixed(1)}<i style="height:${Math.max(3,x/41.2*100)}px"></i>${day[i]}</div>`).join('')}</div><div class="ref">${m.map(x=>`<i style="height:${x/41.2*22}px"></i>`).join('')}</div>
+ <h2>الطلبات لكل مفتاح</h2>${e?'<div class="card empty">مفيش مفاتيح متسجلة.</div>':key('a91F','ترجمة',9,44)+key('7kQz','تنقيح',3,11)+key('mm20','احتياطي',0,3)}
+ <h2>الكوتة اليومية (تقريبي، بتتصفّر 00:00 بتوقيت المحيط الهادي)</h2>${q('gemini-flash',e?0:12,750)}
+ ${ask?'<div class="card">تصفّر كل الإحصائيات؟<div class="two"><button data-a="0">إلغاء</button><button data-a="0" style="background:var(--bad);color:#fff">صفّر</button></div></div>':'<button class="wide" data-a="1" style="color:var(--bad)">تصفير الإحصائيات</button>'}`}
+function draw(){
+ $('tabs').innerHTML=['السجل','الإحصائيات'].map((x,i)=>`<button class="${i==page?'on':''}" data-g="${i}">${x}</button>`).join('')+'<button data-l="1">فاتح / غامق</button>';
+ $('states').innerHTML=(page?['عادية','فاضية']:['عادية','بتحمّل','خطأ']).map((x,i)=>`<button class="${i==st?'on':''}" data-s="${i}">${x}</button>`).join('');
+ $('s').innerHTML='<div class="grab"></div>'+(page?stats():log())+'<button class="wide">إغلاق</button>'}
+document.body.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.g){page=+d.g;st=0}if(d.s)st=+d.s;if(d.v)v=+d.v;if(d.p)per=+d.p;if(d.a)ask=+d.a;if(d.l)document.documentElement.classList.toggle('lt');draw()};
+draw();
+</script></body></html>

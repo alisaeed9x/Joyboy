@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ar" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>زرار ليل ونهار</title>
+<style>
+:root{--u:min(1px,.27vw);--t:0}
+html,body{height:100%;margin:0}
+body{display:grid;place-items:center;background:color-mix(in srgb,#dcdada calc(var(--t)*100%),#161519);overflow:hidden}
+.sw{position:relative;width:calc(300*var(--u));height:calc(156*var(--u));padding:0;border:0;cursor:pointer;
+  border-radius:calc(46*var(--u));background:none;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}
+.sw.drag{cursor:grabbing}
+.sw.drag .knob{transition:none}
+.sw:focus-visible{outline:2px solid #8b94ff;outline-offset:10px}
+.layer{position:absolute;inset:0;border-radius:inherit}
+.track-n{background:#030305;box-shadow:inset 0 3px 10px #000,0 1px 0 #ffffff0d}
+.track-d{background:linear-gradient(#e2e0e1,#efedee);opacity:var(--t);
+  box-shadow:inset 0 2px 5px #0000001f,0 0 0 1px #fff9,0 calc(14*var(--u)) calc(28*var(--u)) #0000002b}
+.knob{position:absolute;top:calc(8*var(--u));left:calc(6*var(--u));width:calc(140*var(--u));height:calc(140*var(--u));
+  border-radius:calc(34*var(--u));transition:left .65s cubic-bezier(.45,0,.2,1.08)}
+/* التوهج برّه المقبض */
+.glow-n{opacity:calc(1 - var(--t));box-shadow:calc(-3*var(--u)) calc(4*var(--u)) 0 #c3caff,
+  calc(-6*var(--u)) calc(7*var(--u)) calc(10*var(--u)) #7f8aff,
+  calc(-14*var(--u)) calc(14*var(--u)) calc(46*var(--u)) #5a62d899}
+.glow-d{opacity:var(--t);box-shadow:calc(4*var(--u)) calc(2*var(--u)) 0 #ffdc73,
+  calc(7*var(--u)) calc(3*var(--u)) calc(12*var(--u)) #ffb62e,
+  calc(18*var(--u)) 0 calc(56*var(--u)) #ffae2b99}
+/* وش المقبض */
+.face-n{background:linear-gradient(160deg,#2e2e34,#1d1c22 60%,#1a1a26);
+  box-shadow:inset 0 1px 0 #ffffff2e,inset 0 0 0 1px #ffffff12,
+  inset calc(10*var(--u)) calc(-16*var(--u)) calc(24*var(--u)) calc(-8*var(--u)) #7c86ffd9}
+.face-d{opacity:var(--t);background:
+  radial-gradient(70% 90% at 108% 40%,#ffaa22 0,#ffb640e6 35%,#ffc86600 75%),
+  linear-gradient(150deg,#fff,#efece7);
+  box-shadow:inset 0 1px 0 #fff,0 calc(10*var(--u)) calc(20*var(--u)) #0000002e}
+.day .knob{left:calc(154*var(--u))}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.knob{transition:none}}
+</style>
+</head>
+<body>
+<button class="sw" role="switch" aria-checked="false" aria-label="الوضع النهاري">
+  <span class="layer track-n"></span>
+  <span class="layer track-d"></span>
+  <span class="knob">
+    <span class="layer glow-n"></span>
+    <span class="layer glow-d"></span>
+    <span class="layer face-n"></span>
+    <span class="layer face-d"></span>
+    <canvas></canvas>
+  </span>
+</button>
+
+<script>
+const sw = document.querySelector('.sw'), knob = sw.querySelector('.knob'),
+      cv = sw.querySelector('canvas'), g = cv.getContext('2d');
+const SIZE = 140, CELL = 5, N = 18, ORG = (SIZE - CELL * N) / 2;
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+
+/* شكل البكسلات: القمر والشمس */
+const moon = [], sun = [];
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  const big = Math.hypot(x - 7.5, y - 10) <= 6.2, bite = Math.hypot(x - 11, y - 7.5) <= 4.4;
+  if (big) moon.push({x, y, a: bite ? .22 * ((x + y) % 2 ? 1 : .45) : 1});
+}
+[[14,2],[13,3],[14,3],[15,3],[14,4],[10,2],[16,7]].forEach(([x, y]) => moon.push({x, y, a: .85}));
+for (let y = 6; y <= 11; y++) for (let x = 6; x <= 11; x++) sun.push({x, y, a: 1});
+[[8.5,1],[8.5,2.3],[8.5,14.7],[8.5,16],[1,8.5],[2.3,8.5],[14.7,8.5],[16,8.5],
+ [3.3,3.3],[4.3,4.3],[13.7,3.3],[12.7,4.3],[3.3,13.7],[4.3,12.7],[13.7,13.7],[12.7,12.7]]
+ .forEach(([x, y]) => sun.push({x, y, a: .8}));
+
+/* كل حبّة ليها مكان في القمر ومكان في الشمس وتطاير عشوائي */
+const count = Math.max(moon.length, sun.length);
+const mix = [...Array(count).keys()].sort(() => Math.random() - .5);
+const dots = mix.map((k, i) => {
+  const m = moon[i % moon.length], s = sun[k % sun.length];
+  const ang = Math.random() * 6.283, r = 8 + Math.random() * 28;
+  return {m, s, ma: i < moon.length ? m.a : 0, sa: k < sun.length ? s.a : 0,
+          dx: Math.cos(ang) * r, dy: Math.sin(ang) * r, lag: Math.random() * .2};
+});
+
+let p = 0, from = 0, to = 0, start = 0, raf = 0;
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function draw() {
+  g.clearRect(0, 0, SIZE, SIZE);
+  // الليل بيدوب في النهار بالتدريج
+  document.documentElement.style.setProperty('--t', (p * p * (3 - 2 * p)).toFixed(3));
+  for (const d of dots) {
+    const t = ease(Math.min(1, Math.max(0, (p - d.lag) / (1 - .2))));
+    const burst = calm.matches ? 0 : Math.sin(Math.PI * t);
+    const a = Math.max(lerp(d.ma, d.sa, t), burst * .8);
+    if (a < .02) continue;
+    g.fillStyle = `rgba(${lerp(245,52,t)|0},${lerp(245,48,t)|0},${lerp(250,48,t)|0},${a})`;
+    const size = CELL - .8 - burst * 1.4;
+    g.fillRect(ORG + lerp(d.m.x, d.s.x, t) * CELL + d.dx * burst,
+               ORG + lerp(d.m.y, d.s.y, t) * CELL + d.dy * burst, size, size);
+  }
+}
+
+function tick(now) {
+  const k = Math.min(1, (now - start) / 800);
+  p = lerp(from, to, k);
+  draw();
+  if (k < 1) raf = requestAnimationFrame(tick);
+}
+
+/* يروح لليل أو النهار من المكان اللي واقف فيه */
+function go(day) {
+  document.body.classList.toggle('day', day);   // مكان المقبض
+  sw.setAttribute('aria-checked', day);
+  cancelAnimationFrame(raf);
+  from = p; to = day ? 1 : 0;
+  start = performance.now();
+  raf = requestAnimationFrame(tick);
+}
+// المقبض بيتمط وهو ماشي
+const stretch = () => calm.matches || knob.animate(
+  [{transform: 'scale(1)'}, {transform: 'scale(1.13,.93)', offset: .45}, {transform: 'scale(1)'}],
+  {duration: 360, easing: 'ease-in-out'});
+
+/* السحب: المقبض والبكسلات ماشيين مع صباعك */
+let drag = null;
+sw.addEventListener('pointerdown', e => {
+  if (drag || e.button) return;
+  const u = sw.offsetWidth / 300;
+  const x = (knob.offsetLeft - 6 * u) / (148 * u);
+  drag = {id: e.pointerId, sx: e.clientX, x0: x, x, travel: 148 * u, moved: false, lx: e.clientX, lt: e.timeStamp, v: 0};
+  sw.setPointerCapture(e.pointerId);
+});
+sw.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.sx;
+  if (!drag.moved) {
+    if (Math.abs(dx) < 4) return;
+    drag.moved = true;
+    sw.classList.add('drag');
+    cancelAnimationFrame(raf);
+  }
+  if (e.timeStamp > drag.lt) drag.v = (e.clientX - drag.lx) / (e.timeStamp - drag.lt);
+  drag.lx = e.clientX; drag.lt = e.timeStamp;
+  drag.x = Math.min(1, Math.max(0, drag.x0 + dx / drag.travel));
+  knob.style.left = `calc(${6 + 148 * drag.x} * var(--u))`;
+  p = drag.x; draw();
+});
+function release(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  const was = sw.getAttribute('aria-checked') === 'true';
+  let day;
+  if (!d.moved) { if (e.type === 'pointercancel') return; day = !was; stretch(); }
+  else if (e.type === 'pointerup' && Math.abs(d.v) > .4 && e.timeStamp - d.lt < 80) day = d.v > 0; // رمية سريعة
+  else day = d.x > .5;
+  sw.classList.remove('drag');
+  knob.offsetWidth;            // يثبّت المكان قبل ما الانتقال يشتغل
+  knob.style.left = '';
+  go(day);
+}
+sw.addEventListener('pointerup', release);
+sw.addEventListener('pointercancel', release);
+// الكيبورد بس (Enter / مسافة)
+sw.addEventListener('click', e => {
+  if (e.detail) return;
+  stretch();
+  go(sw.getAttribute('aria-checked') !== 'true');
+});
+
+const dpr = Math.min(3, devicePixelRatio || 1);
+cv.width = cv.height = SIZE * dpr;
+g.scale(dpr, dpr);
+draw();
+</script>
+</body>
+</html>

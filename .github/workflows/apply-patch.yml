@@ -1,0 +1,134 @@
+name: Apply Patch
+# ارفع patch-XXXX.zip في فولدر patches/ (فيه الملفات المتغيّرة بنفس مساراتها + CHANGES_vNNNN.md).
+# قبل أي تعديل: بيعمل نسخة احتياطية كاملة للريبو (Tag اسمه backup-v<النسخة>-run<رقم>).
+# بعد التعديل: بيضيف لقائمة التغييرات (إضافة/تعديل/حذف) في آخر CHANGES أوتوماتيك، ويشغّل البيلد.
+# لمسح ملفات: ملف _delete.txt جوه الـzip فيه مسار كل ملف في سطر.
+on:
+  push:
+    paths: ['patches/*.zip']
+  workflow_dispatch:
+    inputs:
+      build_run: { description: 'ID ران work الناجح (من auto-ship)', required: false }
+      build_num: { description: 'رقم ران work', required: false }
+      build_sha: { description: 'كوميت work اللي اتبنى', required: false }
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: apply-patch-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply patches
+        run: |
+          shopt -s nullglob
+          ZIPS=(patches/*.zip)
+          if [ ${#ZIPS[@]} -eq 0 ]; then echo "no patches"; exit 0; fi
+
+          # 1) نسخة احتياطية كاملة قبل التعديل
+          PREV=$(ls CHANGES_v*.md | sed -E 's/CHANGES_v([0-9]+)\.md/\1/' | sort -n | tail -1)
+          TAG="backup-v${PREV}-run${GITHUB_RUN_NUMBER}"
+          git tag "$TAG"
+          git push origin "$TAG"
+
+          # 2) تطبيق الـpatches
+          NAMES=""
+          for z in $(printf '%s\n' "${ZIPS[@]}" | sort); do
+            echo "== applying $z"
+            rm -rf /tmp/p && mkdir /tmp/p
+            unzip -o -q "$z" -d /tmp/p
+            rm -rf /tmp/p/.github /tmp/p/patches
+            if [ -f /tmp/p/_delete.txt ]; then
+              while IFS= read -r f; do
+                f="${f%$'\r'}"
+                [ -n "$f" ] && git rm -rf -q --ignore-unmatch -- "$f" || true
+              done < /tmp/p/_delete.txt
+              rm /tmp/p/_delete.txt
+            fi
+            cp -a /tmp/p/. .
+            git rm -q -f -- "$z"
+            NAMES="$NAMES $(basename "$z")"
+          done
+          git add -A
+
+          # 3) Changelog: لازم يبقى فيه CHANGES جديد لكل patch
+          VER=$(ls CHANGES_v*.md | sed -E 's/CHANGES_v([0-9]+)\.md/\1/' | sort -n | tail -1)
+          if [ "$VER" = "$PREV" ]; then
+            VER=$((PREV + 1))
+            printf '# Joyboy v%s — تعديل (الـChangelog اتولّد أوتوماتيك لإن الـpatch ماجابش واحد)\n' "$VER" > "CHANGES_v${VER}.md"
+          fi
+          LIST=$(git diff --cached --name-status -- . ':!patches' | sed -E 's/^A\t/➕ أضاف:  /; s/^M\t/✏️ عدّل:   /; s/^D\t/🗑️ حذف:   /; s/^R[0-9]*\t/↔ نقل:    /')
+          {
+            printf '\n\n## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)\n```\n%s\n```\n' "$LIST"
+            printf '🔙 نسخة احتياطية قبل التعديل: `%s` (للرجوع: Actions ← Rollback)\n' "$TAG"
+          } >> "CHANGES_v${VER}.md"
+          git add "CHANGES_v${VER}.md"
+
+          # 4) تحديث خريطة الكود (لو فشلت ما توقفش الـpatch)
+          python3 tools/gen_map.py --ver "$VER" --base HEAD && git add docs || echo "::warning::gen_map failed"
+
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git commit -m "v${VER}: apply patch${NAMES}"
+          if [ -n "$DRY_RUN" ]; then echo DRY; exit 0; fi
+          git push
+      # (طلب علي) لو الـpatch جاي من بيلد work ناجح: ننشر نفس الـAPK ريليز على طول من غير بيلد تاني على main.
+      # لو كود main طلع مختلف عن اللي اتبنى، أو النشر فشل ← البيلد العادي على main.
+      - name: Publish APK from work build
+        id: pub
+        if: inputs.build_run != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.build_run }}
+          NUM: ${{ inputs.build_num }}
+          SHA: ${{ inputs.build_sha }}
+        run: |
+          if ! git diff --quiet "$SHA" HEAD -- . ':!docs' ':!patches' ':!.github' ':!tools' ':!dev-tests' ':!*.md' ':!STATUS.txt'; then
+            echo "::warning::كود main مختلف عن اللي اتبنى على work — هيتعمل بيلد على main"; exit 1
+          fi
+          VER=$(ls CHANGES_v*.md | sed -E 's/CHANGES_v([0-9]+)\.md/\1/' | sort -n | tail -1)
+          NAME="$((VER / 100)).$(printf '%02d' $((VER % 100)))"
+          gh run download "$RUN_ID" -n subtitler-work-universal-debug -D /tmp/apk
+          OUTS=()
+          for APK in /tmp/apk/*.apk; do
+            B=$(basename "$APK")
+            SUF=""
+            case "$B" in
+              *universal*) SUF="universal";;
+              *arm64-v8a*) SUF="arm64-v8a";;
+              *armeabi-v7a*) SUF="armeabi-v7a";;
+            esac
+            OUT="Joyboy-v${NAME}-build${NUM}${SUF:+-$SUF}.apk"
+            cp "$APK" "$OUT"
+            OUTS+=("$OUT")
+          done
+          PREVREL=$(gh release list --limit 30 --json name,tagName --jq '[.[] | select(.tagName | startswith("build-"))][0].name' 2>/dev/null | sed -nE 's/^Joyboy v([0-9]+)\.([0-9]+).*/\1\2/p')
+          : > NOTES.md
+          for v in $(ls CHANGES_v*.md | sed -E 's/CHANGES_v([0-9]+)\.md/\1/' | sort -rn); do
+            if [ -z "$PREVREL" ] || [ "$v" -gt "$PREVREL" ]; then cat "CHANGES_v$v.md" >> NOTES.md; printf '\n\n---\n\n' >> NOTES.md; fi
+          done
+          [ -s NOTES.md ] || cp "CHANGES_v${VER}.md" NOTES.md
+          head -c 100000 NOTES.md | iconv -c -f UTF-8 -t UTF-8 > NOTES_cut.md
+          gh release create "build-${NUM}" "${OUTS[@]}" \
+            --target "$(git rev-parse HEAD)" \
+            --title "Joyboy v${NAME} (build ${NUM}) · main" \
+            --notes-file NOTES_cut.md --latest
+          echo "done=true" >> "$GITHUB_OUTPUT"
+          gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("build-"))][30:][].tagName' \
+            | while read -r t; do gh release delete "$t" --cleanup-tag --yes; done
+
+      - name: Start build
+        if: steps.pub.outputs.done != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build.yml --ref "${{ github.ref_name }}"

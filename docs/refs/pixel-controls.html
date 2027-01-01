@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>زراير البكسل</title>
+<style>
+body{margin:0;background:#161519;color:#d8d8e4;font:16px/1.6 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:24px;display:grid;gap:42px 24px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:18px}
+figcaption{font-weight:600;text-align:center}
+figcaption small{display:block;font-weight:400;color:#8a8a9a}
+.stage{height:190px;display:grid;place-items:center;position:relative;width:280px;direction:ltr}
+.tile{--c:#7f8aff;position:relative;width:128px;height:128px;border:0;padding:0;border-radius:32px;cursor:pointer;color:inherit;
+  touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+  background:linear-gradient(160deg,#2e2e34,#1c1b22 60%,#1a1a24);transition:box-shadow .5s,border-radius .5s,transform .25s cubic-bezier(.3,1.8,.5,1);
+  box-shadow:-3px 4px 0 var(--c),-7px 9px 18px var(--c),-16px 16px 50px color-mix(in srgb,var(--c) 45%,transparent),
+    inset 10px -16px 26px -8px var(--c),inset 0 1px 0 #ffffff30}
+.tile:active{transform:scale(1.1,.93)}
+.tile.on{--c:#ffae2b}
+.tile:focus-visible,.seek:focus-visible{outline:2px solid #fff8;outline-offset:14px}
+canvas.ic{position:absolute;inset:0;margin:auto;width:128px;height:128px;pointer-events:none}
+.ring{position:absolute;width:172px;height:172px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(#ffae2b calc(var(--p,0)*1turn),#ffffff12 0);
+  -webkit-mask:radial-gradient(closest-side,#0000 90%,#000 91%);mask:radial-gradient(closest-side,#0000 90%,#000 91%)}
+#vol,#dl.busy,#dl.ok{border-radius:50%}
+#vol canvas{transform:scale(.8)}
+#dot{position:absolute;left:calc(50% - 5px);top:calc(50% - 5px);width:10px;height:10px;border-radius:5px;background:#fff;pointer-events:none}
+.bars{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 8px;pointer-events:none}
+.bars div{display:flex;gap:5px;align-items:center}
+.bars b{width:5px;height:6px;border-radius:3px;background:var(--w,#444);transition:height .12s,background .4s}
+.seek{width:280px;height:190px;touch-action:none;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<figure><div class="stage"><button class="tile" id="play" aria-label="تشغيل" aria-pressed="false"></button></div>
+  <figcaption>تشغيل وإيقاف سايل<small>اضغط</small></figcaption></figure>
+<figure><div class="stage"><i class="ring" id="hr"></i><button class="tile" id="hold" aria-label="مسك للتسريع"></button></div>
+  <figcaption>مسك للتسريع<small>دوس مطوّل</small></figcaption></figure>
+<figure><div class="stage"><i class="ring" id="vr"></i><button class="tile" id="vol" role="slider" aria-label="الصوت" aria-valuemin="0" aria-valuemax="100"></button></div>
+  <figcaption>مقبض الصوت الدوّار<small id="vt">لفّه بصباعك</small></figcaption></figure>
+<figure><div class="stage"><div class="bars" id="bars"><div></div><div></div></div><button class="tile" id="mic" aria-label="الدبلجة" aria-pressed="false"></button></div>
+  <figcaption>زرار الدبلجة الحي<small id="mt">اضغط للتشغيل</small></figcaption></figure>
+<figure><div class="stage"><i class="ring" id="dr"></i><button class="tile" id="dl" aria-label="تحميل"></button></div>
+  <figcaption>تحميل في الزرار<small id="dt">اضغط (تحميل تجريبي)</small></figcaption></figure>
+<figure><div class="stage"><button class="tile" id="love" aria-label="المفضلة" aria-pressed="false"></button></div>
+  <figcaption>قلب ينفجر<small>اضغط</small></figcaption></figure>
+<figure><div class="stage"><canvas class="seek" id="seek" tabindex="0" role="slider" aria-label="شريط التقديم"></canvas></div>
+  <figcaption>شريط تقديم مطاطي<small>اسحب وشد لفوق أو لتحت</small></figcaption></figure>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const clamp = v => Math.min(1, Math.max(0, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const DPR = Math.min(3, devicePixelRatio || 1);
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+let ac;
+function tick(f = 900) {
+  navigator.vibrate?.(12);
+  try {
+    ac ||= new AudioContext(); ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f / 4, t + .05);
+    g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + .06);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .07);
+  } catch {}
+}
+
+/* أيقونات البكسل */
+const ICONS = {
+  play:  '.##......|.####....|.######..|.########|.######..|.####....|.##......',
+  pause: '.##...##.|.##...##.|.##...##.|.##...##.|.##...##.|.##...##.|.##...##.',
+  ff:    '#...#....|##..##...|###.###..|########.|###.###..|##..##...|#...#....',
+  x2:    '.###.....|#...#.#.#|....#.#.#|...#...#.|..#...#.#|.#....#.#|#####....',
+  spk:   '...#.....|..##..#..|####...#.|####.#.#.|####...#.|..##..#..|...#.....',
+  mic:   '...###...|...###...|.#.###.#.|.#.###.#.|.#.....#.|..#####..|....#....|..#####..',
+  down:  '...###...|...###...|...###...|#######..|.#####...|..###....|...#.....',
+  check: '........#|.......##|......##.|#....##..|##..##...|.####....|..##.....',
+  line:  '.##.##.|#..#..#|#.....#|#.....#|.#...#.|..#.#..|...#...',
+  heart: '.##.##.|#######|#######|#######|.#####.|..###..|...#...'
+};
+function cells(name) {
+  const rows = ICONS[name].split('|'), w = Math.max(...rows.map(r => r.length));
+  const xs = [];
+  rows.forEach((r, y) => [...r].forEach((c, x) => c === '#' && xs.push([x, y])));
+  const minX = Math.min(...xs.map(c => c[0])), maxX = Math.max(...xs.map(c => c[0]));
+  return xs.map(([x, y]) => [(x - (minX + maxX) / 2) * 7, (y - (rows.length - 1) / 2) * 7]);
+}
+/* نفس حركة الفيديو: البكسلات تتفرتك وتتجمع شكل تاني */
+function icon(host, first) {
+  const cv = host.appendChild(document.createElement('canvas'));
+  cv.className = 'ic'; cv.width = cv.height = 128 * DPR;
+  const g = cv.getContext('2d'); g.scale(DPR, DPR);
+  const dots = Array.from({length: 60}, () => ({x: 0, y: 0, a: 0}));
+  let raf, name;
+  function set(n, power = 26, now = false) {
+    if (n === name) return;
+    name = n;
+    const c = cells(n);
+    dots.forEach((d, i) => {
+      const [tx, ty] = c[i % c.length], ang = Math.random() * 6.283, r = 6 + Math.random() * power;
+      Object.assign(d, {fx: d.x, fy: d.y, fa: d.a, tx, ty, ta: i < c.length ? 1 : 0,
+                        bx: Math.cos(ang) * r, by: Math.sin(ang) * r});
+    });
+    cancelAnimationFrame(raf);
+    let t0;
+    const step = time => {
+      t0 ??= time;
+      const k = now || calm ? 1 : Math.min(1, (time - t0) / 550);
+      const t = k * k * (3 - 2 * k), burst = Math.sin(Math.PI * k);
+      g.clearRect(0, 0, 128, 128);
+      for (const d of dots) {
+        d.x = lerp(d.fx, d.tx, t); d.y = lerp(d.fy, d.ty, t); d.a = lerp(d.fa, d.ta, t);
+        g.fillStyle = `rgba(245,245,250,${Math.max(d.a, burst * .7)})`;
+        g.fillRect(64 + d.x + d.bx * burst - 3, 64 + d.y + d.by * burst - 3, 6, 6);
+      }
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  }
+  set(first, 0, true);
+  return set;
+}
+function toggler(id, a, b, power, after) {
+  const el = $(id), set = icon(el, a);
+  el.onclick = () => {
+    const on = el.classList.toggle('on');
+    el.setAttribute('aria-pressed', on);
+    set(on ? b : a, power); tick(on ? 1100 : 700);
+    after?.(on);
+  };
+  return el;
+}
+
+toggler('#play', 'play', 'pause');
+toggler('#love', 'line', 'heart', 60);
+
+/* مسك للتسريع */
+const hold = $('#hold'), hr = $('#hr'), holdIcon = icon(hold, 'ff');
+let hRaf, holding = false;
+function press() {
+  if (holding) return;
+  holding = true; let t0;
+  const step = now => {
+    t0 ??= now;
+    const k = clamp((now - t0) / 600);
+    hr.style.setProperty('--p', k);
+    if (k < 1) hRaf = requestAnimationFrame(step);
+    else { hold.classList.add('on'); holdIcon('x2'); tick(1400); }
+  };
+  hRaf = requestAnimationFrame(step);
+}
+function lift() {
+  holding = false; cancelAnimationFrame(hRaf);
+  hr.style.setProperty('--p', 0); hold.classList.remove('on'); holdIcon('ff');
+}
+hold.onpointerdown = e => { hold.setPointerCapture(e.pointerId); press(); };
+hold.onpointerup = hold.onpointercancel = hold.onblur = lift;
+hold.onkeydown = e => (e.key === ' ' || e.key === 'Enter') && press();
+hold.onkeyup = lift;
+hold.oncontextmenu = e => e.preventDefault();
+
+/* مقبض الصوت */
+const vol = $('#vol'); icon(vol, 'spk');
+const dot = vol.appendChild(document.createElement('i')); dot.id = 'dot';
+let level = 40, last = null;
+function setVol(v, quiet) {
+  v = Math.min(100, Math.max(0, v));
+  if (!quiet && Math.round(v / 5) !== Math.round(level / 5)) tick(500 + v * 8);
+  level = v;
+  $('#vr').style.setProperty('--p', v / 100);
+  const a = (v / 100 * 360 - 90) * Math.PI / 180;
+  dot.style.transform = `translate(${Math.cos(a) * 50}px,${Math.sin(a) * 50}px)`;
+  vol.setAttribute('aria-valuenow', Math.round(v));
+  if (!quiet) $('#vt').textContent = Math.round(v) + '%';
+}
+const angle = e => { const r = vol.getBoundingClientRect(); return Math.atan2(e.clientY - r.y - r.height / 2, e.clientX - r.x - r.width / 2); };
+vol.onpointerdown = e => { vol.setPointerCapture(e.pointerId); last = angle(e); };
+vol.onpointermove = e => {
+  if (last === null) return;
+  const a = angle(e);
+  let d = a - last;
+  if (d > Math.PI) d -= 2 * Math.PI;
+  if (d < -Math.PI) d += 2 * Math.PI;
+  last = a; setVol(level + d / (2 * Math.PI) * 100);
+};
+vol.onpointerup = vol.onpointercancel = () => last = null;
+vol.onkeydown = e => {
+  const d = {ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5}[e.key];
+  if (d) { e.preventDefault(); setVol(level + d); }
+};
+setVol(40, true);
+
+/* الدبلجة: موجات بلون لكل متكلم (تجريبي) */
+const waves = [...$('#bars').children].flatMap(side => Array.from({length: 5}, () => side.appendChild(document.createElement('b'))));
+const voices = [['متكلم ١', '#35d0ba'], ['متكلم ٢', '#ff6fb5'], ['متكلم ٣', '#ffd34d']];
+let talk, n = 0;
+const mic = toggler('#mic', 'mic', 'pause', 30, on => {
+  clearInterval(talk);
+  const show = () => {
+    const [who, color] = voices[Math.floor(n++ / 14) % 3];
+    $('#mt').textContent = who + ' بيتكلم';
+    mic.style.setProperty('--c', color);
+    waves.forEach(w => { w.style.setProperty('--w', color); w.style.height = 8 + Math.random() * 60 + 'px'; });
+  };
+  if (on) { n = 0; show(); talk = setInterval(show, 130); }
+  else {
+    mic.style.removeProperty('--c'); $('#mt').textContent = 'اضغط للتشغيل';
+    waves.forEach(w => { w.style.removeProperty('--w'); w.style.height = ''; });
+  }
+});
+
+/* تحميل */
+const dl = $('#dl'), dlIcon = icon(dl, 'down');
+dl.onclick = () => {
+  if (dl.classList.contains('busy')) return;
+  const reset = dl.classList.contains('ok');
+  dl.classList.remove('ok', 'on'); $('#dr').style.setProperty('--p', 0); tick();
+  if (reset) { dlIcon('down'); $('#dt').textContent = 'اضغط (تحميل تجريبي)'; return; }
+  dl.classList.add('busy');
+  let t0;
+  const step = now => {
+    t0 ??= now;
+    const k = clamp((now - t0) / 2600);
+    $('#dr').style.setProperty('--p', k);
+    $('#dt').textContent = Math.round(k * 100) + '%';
+    if (k < 1) return requestAnimationFrame(step);
+    dl.classList.remove('busy'); dl.classList.add('ok', 'on'); dlIcon('check', 45); tick(1400);
+    $('#dt').textContent = 'خلص (اضغط للإعادة)';
+  };
+  requestAnimationFrame(step);
+};
+
+/* شريط مطاطي */
+const sk = $('#seek'), sg = sk.getContext('2d');
+sk.width = 280 * DPR; sk.height = 190 * DPR; sg.scale(DPR, DPR);
+let pos = .35, bend = 0, vel = 0, show = 0, down = false, sRaf;
+function paint() {
+  const x = 20 + pos * 240, y = 135;
+  sg.clearRect(0, 0, 280, 190);
+  sg.lineCap = 'round'; sg.lineWidth = 7;
+  for (const [from, to, color] of [[x, 260, '#ffffff22'], [20, x, '#7f8aff']]) {
+    sg.beginPath(); sg.moveTo(from, from === x ? y + bend : y);
+    sg.quadraticCurveTo((from + to) / 2, y + bend / 2, to, to === x ? y + bend : y);
+    sg.strokeStyle = color; sg.shadowColor = color; sg.shadowBlur = 14; sg.stroke();
+  }
+  sg.fillStyle = '#fff'; sg.shadowColor = '#7f8aff'; sg.shadowBlur = 20;
+  sg.beginPath(); sg.roundRect(x - 11, y + bend - 11, 22, 22, 7); sg.fill();
+  sg.shadowBlur = 0;
+  if (show > .01) {
+    const px = Math.min(224, Math.max(56, x)), top = 20 + (1 - show) * 30;
+    const sec = Math.round(pos * 600);
+    sg.globalAlpha = show;
+    const sky = sg.createLinearGradient(0, top, 0, top + 62);
+    sky.addColorStop(0, `hsl(${220 + pos * 140} 60% 45%)`); sky.addColorStop(1, '#16151f');
+    sg.fillStyle = sky; sg.beginPath(); sg.roundRect(px - 52, top, 104, 62, 12); sg.fill();
+    sg.fillStyle = '#fff'; sg.font = '600 13px system-ui'; sg.textAlign = 'center';
+    sg.fillText(Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'), px, top + 52);
+    sg.globalAlpha = 1;
+  }
+  sk.setAttribute('aria-valuenow', Math.round(pos * 100));
+}
+function frame() {
+  if (!down) { vel = (vel - bend * .18) * .86; bend += vel; }
+  show += ((down ? 1 : 0) - show) * .2;
+  paint();
+  if (down || Math.abs(bend) + Math.abs(vel) + show > .02) sRaf = requestAnimationFrame(frame);
+  else { bend = show = 0; paint(); sRaf = 0; }
+}
+function drag(e) {
+  const r = sk.getBoundingClientRect();
+  pos = clamp((e.clientX - r.x - 20) / 240);
+  bend = Math.max(-35, Math.min(35, e.clientY - r.y - 135)); vel = 0;
+}
+sk.onpointerdown = e => { down = true; sk.setPointerCapture(e.pointerId); drag(e); tick(); if (!sRaf) frame(); };
+sk.onpointermove = e => down && drag(e);
+sk.onpointerup = sk.onpointercancel = () => { if (down) { down = false; tick(600); } };
+sk.onkeydown = e => {
+  const d = {ArrowRight: .05, ArrowLeft: -.05}[e.key];
+  if (d) { e.preventDefault(); pos = clamp(pos + d); paint(); }
+};
+paint();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mobile_color_navigation_bar">#FFFFFF</color>
+    <style name="AppPlayerYtM" parent="AppPlayerYt"/>
+</resources>

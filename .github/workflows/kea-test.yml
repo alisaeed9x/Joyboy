@@ -1,0 +1,47 @@
+name: Kea2 Test
+
+# تجربة البرنامج على المحاكي زرار زرار (موبايل · تلفزيون · ضغط عشوائي). النتايج على فرع logic-results.
+on:
+  workflow_dispatch:
+  push:
+    branches: [work]
+    paths: ['dev-tests/kea/run.txt']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kea-test
+  cancel-in-progress: true
+
+jobs:
+  emu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: APK + tools
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download -R $GITHUB_REPOSITORY -p '*.apk' -O app.apk
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q pillow kea2-python
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: MODE=kea RUN_CMD="bash dev-tests/kea/run_kea.sh" bash dev-tests/logic/run.sh
+        env:
+          GEMINI_KEYS: ${{ secrets.GEMINI_KEYS }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          GROQ_KEYS: ${{ secrets.GROQ_KEYS }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}

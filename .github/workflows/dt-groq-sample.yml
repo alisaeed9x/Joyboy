@@ -1,0 +1,23 @@
+name: Device Test Groq Sample15
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'dev-tests/requests/sample-groq.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: device-test-groq-sample
+  cancel-in-progress: false
+
+jobs:
+  call:
+    uses: ./.github/workflows/device-test-engine.yml
+    secrets: inherit
+    with:
+      engine: groq-sample
+      request_file: dev-tests/requests/sample-groq.json
+      timeout: 90
