@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2384
+- `Main.kt` — عدّل: tvMusicHome, tvMusicLeave
+- `OrbPlayer.kt` — عدّل: onDraw, onSizeChanged
+
 ## v2383
 - `MediaOps.kt` — عدّل: playCur
 - `MusicUi.kt` — أضاف: local, sendQueueToTv | عدّل: buildFull

@@ -135,12 +135,16 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     private fun stopTvMusic() { tvMusicBack = false; try { MusicEngine.stopAll(); MusicService.stop(this) } catch (e: Throwable) { LogStore.err("Main:stopTvMusic", e) } }
     // (v2377) تلفزيون: المشغّل بيتقفل من غير ما الأغنية تتوقف لوحدها، ويرجع للانشر (الميني بلاير هناك)
     private fun tvMusicHome() {
+        // (v2384) غطا أسود لحد ما لانشر التلفزيون يظهر — عشان شاشة الموبايل ماتلمعش لحظة
+        try {
+            findViewById<android.view.ViewGroup>(android.R.id.content)?.addView(android.view.View(this).apply { setBackgroundColor(android.graphics.Color.BLACK) }, android.widget.FrameLayout.LayoutParams(-1, -1))
+        } catch (e: Throwable) { LogStore.err("Main:tvCover", e) }
         try { startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tv_show", "home")) } catch (e: Throwable) { LogStore.err("Main:tvMusicHome", e) }
         finish()
+        @Suppress("DEPRECATION") overridePendingTransition(0, 0)
     }
     private fun tvMusicLeave(stop: Boolean) {
         if (stop) stopTvMusic()
-        try { musicUi?.collapseFull() } catch (e: Throwable) { LogStore.err("Main:tvMusicLeave", e) }
         tvMusicHome()
     }
     /** (v2377) Back من مشغّل الموسيقى على التلفزيون = سؤال: أخرج والموسيقى شغالة ولا أوقفها؟ */
