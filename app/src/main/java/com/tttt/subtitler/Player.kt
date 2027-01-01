@@ -9482,6 +9482,8 @@ open class PlayerActivity : Activity(), Host {
             val p = libSibs()
             if (p != null && (p.first.getOrNull(p.second + d) != null || (wrapOn() && p.first.size > 1))) { stepEpisode(d); return }
         }
+        // (v2387 — طلب علي) فيديو جاي من الموبايل: ⏮ ⏭ للفيديوهات بس، التقديم ليه ⏪ ⏩
+        if (d != 0 && isCastSrc()) { say("مفيش فيديو تاني في القايمة — ابعت القايمة من الموبايل"); return }
         val t = player.currentPosition - offsetMs
         if (starts.isNotEmpty()) {
             val i = if (d > 0) starts.indexOfFirst { it > t + 200 } else starts.indexOfLast { it < t - 1500 }
