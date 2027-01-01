@@ -218,7 +218,7 @@ object Themes {
 
     /** (v1946) لون التمييز المختار من محرك ثيمات المتصفح (0 = الأصلي) — فاتح/داكن. بيأثر على البرنامج كله */
     fun browserAccent(light: Boolean): Int = try { Cfg.str(if (light) "joy_acc_l" else "joy_acc_d", "").toIntOrNull() ?: 0 } catch (_: Throwable) { 0 }
-    fun setBrowserAccent(l: Int, d: Int) { try { Cfg.put("joy_acc_l", l.toString()); Cfg.put("joy_acc_d", d.toString()); cached = null } catch (_: Throwable) {} }
+    fun setBrowserAccent(l: Int, d: Int) { try { Cfg.put("joy_acc_l", l.toString()); Cfg.put("joy_acc_d", d.toString()); cached = null; ThemeEngine.refresh() } catch (_: Throwable) {} }
     /** (v1946) اختيار لون من «تصميم التطبيق»: نفس اللون في المتصفح (الأكسنت joyboy بلون البرنامج) */
     fun pushAccentToBrowser(ctx: android.content.Context, l: Int, d: Int) {
         try {

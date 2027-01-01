@@ -281,18 +281,29 @@ class GAlert(private val ctx: Context) {
 
     private fun build(): Pair<Dialog, LinearLayout?> {
         val th = Glass.theme(); val ui = Ui(ctx, th); val dm = ctx.resources.displayMetrics
+        val tk = ThemeEngine.snapshot
         val tvk = TvFocus.onCtx(ctx)   // (v477 م3) تلفزيون: خطوط أكبر ونافذة أعرض
         val d = GDialog(ctx)
         val sh = !tvk   // الموبايل: لوح من تحت · التلفزيون زي ما هو
         val land = dm.widthPixels > dm.heightPixels
         val danger = pos?.let { p -> Regex("مسح|حذف|احذف|🗑|صف[ّ]?ر|تصفير|إلغاء الكل|شيل").containsMatchIn(p) } == true
-        fun rowBg(on: Boolean): android.graphics.drawable.Drawable = if (tvk) ui.box(th.surface, th.border, 12) else JbUi.surface(th, ui.dp(17).toFloat(), dm.density, on)
+        fun rowBg(on: Boolean, t: Theme = th): android.graphics.drawable.Drawable = if (tvk) Ui(ctx, t).box(t.surface, t.border, 12) else JbUi.surface(t, ui.dp(tk.shape.button).toFloat(), dm.density, on)
+        fun live(v: View, on: Boolean = false) = ThemeEngine.background(v, th.tokens()) { t -> rowBg(on, t) }
         fun rowLp() = LinearLayout.LayoutParams(-1, -2).apply { if (sh) topMargin = ui.dp(8) else setMargins(0, ui.dp(3), 0, ui.dp(3)) }
         val listCap = (dm.heightPixels * (if (tvk) 0.6f else if (land) 0.3f else 0.38f)).toInt()
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(20), ui.dp(18), ui.dp(20), ui.dp(14)); background = if (MtGlass.on() && !tvk) MtGlass.sheetBg(th, ui.dp(MtGlass.rad(22)).toFloat(), dm.density) else ui.box(th.card, th.border, 28)
             if (sh) { setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(18)); background = JbUi.sheetBg(th, dm.density) }
+        }
+        var rootSeen = th.tokens()
+        ThemeEngine.bind(root) { s ->   // اللوح بتاعنا: نبنيه ونعيد عليه نفس لمسة restyle
+            if (s.colors != rootSeen) {
+                rootSeen = s.colors; val t = Themes.current()
+                val l = root.paddingLeft; val top = root.paddingTop; val r = root.paddingRight; val b = root.paddingBottom
+                root.background = if (sh) JbUi.sheetBg(t, dm.density) else Ui(ctx, t).box(t.card, t.border, s.shape.dialog)
+                Glass.restyle(root); root.setPadding(l, top, r, b)
+            }
         }
         d.sheet = sh
         if (sh) {
@@ -302,9 +313,9 @@ class GAlert(private val ctx: Context) {
                 root.addView(JbHero(ctx, th, !ctx.packageName.endsWith(".lite"), icon, if (danger) th.danger else th.primary), LinearLayout.LayoutParams(-1, ui.dp(94)))
             }
         }
-        title?.let { root.addView(ui.text(it.toString(), if (tvk) 22f else 20f, if (tvk) th.primary else th.text, true).apply { if (!tvk) gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2)) }
+        title?.let { root.addView(ui.text(it.toString(), if (tvk) tk.type.tvTitle else tk.type.title, if (tvk) th.primary else th.text, true).apply { if (!tvk) gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2)) }
         msg?.let { m ->
-            val tv = ui.text(m.toString(), if (tvk) 17f else 14f, if (tvk) th.text else th.muted).apply { if (!tvk) gravity = Gravity.CENTER_HORIZONTAL; setLineSpacing(0f, 1.2f); setPadding(0, ui.dp(10), 0, ui.dp(4)); setTextIsSelectable(!tvk) }
+            val tv = ui.text(m.toString(), if (tvk) tk.type.tvBody else tk.type.body, if (tvk) th.text else th.muted).apply { if (!tvk) gravity = Gravity.CENTER_HORIZONTAL; setLineSpacing(0f, 1.2f); setPadding(0, ui.dp(10), 0, ui.dp(4)); setTextIsSelectable(!tvk) }
             root.addView(MaxHeightScroll(ctx, (dm.heightPixels * (if (tvk) 0.5f else if (view != null || items != null || singleItems != null || multiItems != null || land) 0.2f else 0.35f)).toInt()).apply { addView(tv) }, LinearLayout.LayoutParams(-1, -2))
         }
         view?.let { v ->
@@ -318,7 +329,8 @@ class GAlert(private val ctx: Context) {
         items?.let { arr ->
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             arr.forEachIndexed { i, s ->
-                val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = rowBg(false); if (sh) { minHeight = ui.dp(50); gravity = Gravity.CENTER_VERTICAL } }
+                val tv = ui.text(s.toString(), if (tvk) tk.type.tvItem else tk.type.item, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = rowBg(false); if (sh) { minHeight = ui.dp(50); gravity = Gravity.CENTER_VERTICAL } }
+                live(tv)
                 Glass.pressable(tv)
                 tv.setOnClickListener { d.dismiss(); itemsCb?.onClick(d, i) }
                 col.addView(tv, rowLp())
@@ -333,6 +345,8 @@ class GAlert(private val ctx: Context) {
             arr.forEachIndexed { i, s ->
                 val tv = ui.text(if (tvk) (if (st[i]) "☑ " else "☐ ") + s else s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = rowBg(false); if (sh) { minHeight = ui.dp(50); gravity = Gravity.CENTER_VERTICAL } }
                 if (!tvk) tv.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, GlassPanel.mark(th, st[i], true, dm.density), null)
+                live(tv)
+                if (!tvk) ThemeEngine.bind(tv) { tv.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, GlassPanel.mark(Themes.current(), st[i], true, dm.density), null) }
                 Glass.pressable(tv)
                 tv.setOnClickListener {
                     st[i] = !st[i]
@@ -348,7 +362,8 @@ class GAlert(private val ctx: Context) {
         singleItems?.let { arr ->
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             val rows = ArrayList<TextView>()
-            fun paintMarks(sel: Int) { rows.forEachIndexed { k, r -> r.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, GlassPanel.mark(th, k == sel, false, dm.density), null); if (sh) { r.background = rowBg(k == sel); r.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)) } } }
+            var picked = singleSel
+            fun paintMarks(sel: Int) { picked = sel; val t = Themes.current(); rows.forEachIndexed { k, r -> r.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, GlassPanel.mark(t, k == sel, false, dm.density), null); if (sh) { r.background = rowBg(k == sel, t); r.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)) } } }
             arr.forEachIndexed { i, s ->
                 val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = rowBg(false); if (sh) { minHeight = ui.dp(50); gravity = Gravity.CENTER_VERTICAL } }
                 Glass.pressable(tv)
@@ -357,6 +372,7 @@ class GAlert(private val ctx: Context) {
                 col.addView(tv, rowLp())
             }
             paintMarks(singleSel)
+            ThemeEngine.bind(col) { paintMarks(picked) }
             itemsCol = col
             root.addView(MaxHeightScroll(ctx, listCap).apply { addView(col) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
         }
@@ -374,8 +390,14 @@ class GAlert(private val ctx: Context) {
                     if (main) typeface = Typeface.DEFAULT_BOLD
                     setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(10))
                     setTextColor(if (main) JbUi.onFill(fill) else th.text)
-                    background = if (main) android.graphics.drawable.GradientDrawable().apply { setColor(fill); cornerRadius = ui.dp(17).toFloat() } else rowBg(false)
+                    background = if (main) android.graphics.drawable.GradientDrawable().apply { setColor(fill); cornerRadius = ui.dp(tk.shape.button).toFloat() } else rowBg(false)
                 }
+                if (main) ThemeEngine.bind(b) { s ->
+                    val f = if (danger) s.colors.danger else s.colors.primary
+                    b.setTextColor(JbUi.onFill(f))
+                    b.background = android.graphics.drawable.GradientDrawable().apply { setColor(f); cornerRadius = ui.dp(s.shape.button).toFloat() }
+                    b.setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(10))
+                } else { live(b); ColorRole.match(b.currentTextColor, th.tokens())?.let { ThemeEngine.textColor(b, it) } }
                 Glass.pressable(b)
                 b.setOnClickListener { d.dismiss(); cb?.onClick(d, which) }
                 bar.addView(b, if (land) LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) } else LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })

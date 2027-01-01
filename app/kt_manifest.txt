@@ -504,3 +504,5 @@ com/tttt/subtitler/TvHomeStorage.kt
 com/tttt/subtitler/MainBackup.kt
 com/tttt/subtitler/PlayerQuiz.kt
 com/tttt/subtitler/DownloadsInside.kt
+com/tttt/subtitler/ThemeCore.kt
+com/tttt/subtitler/ThemeEngine.kt

@@ -36,6 +36,7 @@ class Ui(val ctx: Context, var th: Theme) {
     private val plex: android.graphics.Typeface? by lazy { try { android.graphics.Typeface.createFromAsset(ctx.assets, "fonts/ibm_plex.ttf") } catch (_: Exception) { null } }
     fun text(t: String, size: Float = 14f, color: Int = th.text, bold: Boolean = false) = IconTextView(ctx).apply {
         textSize = size; setTextColor(color)
+        ColorRole.match(color, th.tokens())?.let { ThemeEngine.textColor(this, it) }
         if (LoadUi.isLoad(t)) LoadUi.set(this, t) else text = t   // (v1122) «⏳ …» ← لودينج متحرك
         if (bold) {
             plex?.let { typeface = it } ?: setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -60,14 +61,32 @@ class Ui(val ctx: Context, var th: Theme) {
     fun card(): LinearLayout = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(14))
         background = box(th.card, th.border, 14)
+        ThemeEngine.background(this, th.tokens()) { t -> Ui(this@Ui.ctx, t).box(t.card, t.border, 14) }
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(6), 0, dp(6)) }
     }
     fun input(hint: String, value: String, lines: Int = 1) = EditText(ctx).apply {
         this.hint = Icons.plain(hint); setText(value); setTextColor(th.text); setHintTextColor(th.muted); textSize = 14f
         background = box(th.surface, th.border, 10); setPadding(dp(10), dp(11), dp(10), dp(11))
-        setOnFocusChangeListener { v, f -> v.background = box(th.surface, if (f) th.primary else th.border, 10) }
+        setOnFocusChangeListener { v, f -> val t = Themes.current(); v.background = Ui(this@Ui.ctx, t).box(t.surface, if (f) t.primary else t.border, 10) }
+        var made = th.tokens()
+        ThemeEngine.bind(this) { s ->   // الألوان بس: النص المكتوب والمؤشر مايتلمسوش
+            if (s.colors != made) {
+                made = s.colors; val t = Themes.current()
+                setTextColor(t.text); setHintTextColor(t.muted)
+                background = Ui(this@Ui.ctx, t).box(t.surface, if (isFocused) t.primary else t.border, 10); setPadding(dp(10), dp(11), dp(10), dp(11))
+            }
+        }
         if (lines > 1) { minLines = lines; gravity = Gravity.TOP or Gravity.START } else setSingleLine()
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) }
+    }
+    /** خلفية الزرار بالثيم الحالي لـUi دي */
+    private fun buttonBg(primary: Boolean): android.graphics.drawable.Drawable {
+        val d = ctx.resources.displayMetrics.density
+        if (!primary && Design.isNeo() && !TvFocus.onCtx(ctx)) return JbUi.surface(th, dp(17).toFloat(), d)   // (v2331) نيو
+        return if (IosKit.on(ctx)) box(if (primary) th.primary else IosKit.fill(th), if (primary) th.primary else th.border, 12)
+            else if (primary) Glass.primaryFill(th, dp(Skins.rad(12)).toFloat())
+            else if (MtGlass.on()) MtGlass.pill(th, MtGlass.fill(th), dp(24).toFloat(), d)   // (v893) كبسولة زجاجية
+            else box(th.surface, th.border, 12)
     }
     fun button(t: String, primary: Boolean = false, f: () -> Unit) = IconButton(ctx).apply {
         text = t; isAllCaps = false; stateListAnimator = null; minHeight = dp(48)   // (v458) هدف لمس قياسي
@@ -77,12 +96,10 @@ class Ui(val ctx: Context, var th: Theme) {
             setTextColor(android.content.res.ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()), intArrayOf(Glass.alpha(c, 0x66), c)))
         }
         if (LoadUi.isLoad(t)) LoadUi.set(this, t)   // (v1122) «⏳ …» ← لودينج متحرك
-        background = if (IosKit.on(ctx)) box(if (primary) th.primary else IosKit.fill(th), if (primary) th.primary else th.border, 12)
-            else if (primary) Glass.primaryFill(th, dp(Skins.rad(12)).toFloat())
-            else if (MtGlass.on()) MtGlass.pill(th, MtGlass.fill(th), dp(24).toFloat(), ctx.resources.displayMetrics.density)   // (v893) كبسولة زجاجية
-            else box(th.surface, th.border, 12)
+        background = buttonBg(primary)
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) }
-        if (!primary && Design.isNeo() && !TvFocus.onCtx(this@Ui.ctx)) background = JbUi.surface(th, dp(17).toFloat(), this@Ui.ctx.resources.displayMetrics.density)   // (v2331) نيو
+        if (!primary) ColorRole.match(currentTextColor, th.tokens())?.let { ThemeEngine.textColor(this, it) }
+        ThemeEngine.background(this, th.tokens()) { t -> Ui(this@Ui.ctx, t).buttonBg(primary).also { tag = JbStock(it, primary) } }
         Glass.pressable(this)
         setOnClickListener { f() }
         tag = JbStock(background, primary)   // (v2302) عشان Ui.sheet يلبّسه الشكل الجديد لو المنادي ماغيّرش خلفيته
