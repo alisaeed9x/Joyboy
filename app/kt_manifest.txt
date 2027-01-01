@@ -208,6 +208,7 @@ com/tttt/subtitler/NetWait.kt
 com/tttt/subtitler/NextPanel.kt
 com/tttt/subtitler/Notes.kt
 com/tttt/subtitler/Notice.kt
+com/tttt/subtitler/Anim.kt
 com/tttt/subtitler/Onboarding.kt
 com/tttt/subtitler/OrbPlayer.kt
 com/tttt/subtitler/PageScan.kt

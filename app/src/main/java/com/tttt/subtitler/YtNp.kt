@@ -312,9 +312,9 @@ object YtNp {
     }
 
     /** (v2295 — طلب علي) قسم الشورتس: شورتس قنوات الاشتراكات متداخلة، وبعدها صفحات بحث يوتيوب */
-    fun shortsFeed(subs: List<NpItem>): Pair<YtRes, (Page) -> YtRes> {
+    fun shortsFeed(subs: List<NpItem>, src: String = "all", lang: String = "all", seed: String = ""): Pair<YtRes, (Page) -> YtRes> {
         init()
-        val picked = subs.filter { it.channelUrl.isNotBlank() }.shuffled().take(12)
+        val picked = if (src == "all" || src == "subs") subs.filter { it.channelUrl.isNotBlank() }.shuffled().take(12) else emptyList()
         val lists = arrayOfNulls<List<NpItem>>(picked.size)
         val threads = picked.mapIndexed { n, c ->
             Thread {
@@ -326,8 +326,8 @@ object YtNp {
                 } catch (e: Throwable) { LogStore.err("YtNp:shortsChan", e) }
             }.apply { isDaemon = true; start() }
         }
-        val term = "#shorts"
-        val search = java.util.concurrent.FutureTask { searchFirst(term, "videos") }
+        val term = "#shorts" + (if (src == "interest" && seed.isNotBlank()) " $seed" else "") + (if (lang == "ar") " عربي" else if (lang == "en") " english" else "")
+        val search = java.util.concurrent.FutureTask { if (src == "subs") null else searchFirst(term, "videos") }
         Thread(search).apply { isDaemon = true; start() }   // البحث شغّال مع القنوات مش بعدها
         val end = System.currentTimeMillis() + 3500L   // القناة البطيئة ما تأخرش الباقي
         for (t in threads) t.join((end - System.currentTimeMillis()).coerceAtLeast(1L))
@@ -337,8 +337,10 @@ object YtNp {
         val wait = if (out.isEmpty()) 12000L else (end - System.currentTimeMillis()).coerceAtLeast(1L)
         val found = try { search.get(wait, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: Exception) { LogStore.err("YtNp:shortsSearch", e); null }
         if (found != null) out.addAll(only(found))
+        fun okLang(t: String): Boolean { val ar = t.any { it in '\u0600'..'\u06FF' }; return if (lang == "ar") ar else if (lang == "en") !ar else true }
+        out.removeAll { !okLang(it.title) }
         out.forEach { YtRss.markShort(it.id) }
-        val more: (Page) -> YtRes = { p -> val m = searchMore(term, "videos", p); val l = only(m); l.forEach { YtRss.markShort(it.id) }; YtRes(l, m.next) }
+        val more: (Page) -> YtRes = { p -> val m = searchMore(term, "videos", p); val l = only(m).filter { okLang(it.title) }; l.forEach { YtRss.markShort(it.id) }; YtRes(l, m.next) }
         return Pair(YtRes(out, found?.next), more)
     }
 
@@ -515,6 +517,12 @@ object YtNp {
     }
 
     /** (v326) تعليقات الفيديو (kind 3: title = النص · channel = الكاتب · count = لايكات · thumb = صورته) */
+    /** (v2395) عدد التعليقات (-1 = مش معروف) */
+    fun commentCount(id: String): Long {
+        init()
+        return (callAny(CommentsInfo.getInfo(YT, watchUrl(id)), "getCommentsCount") as? Number)?.toLong() ?: -1L
+    }
+
     fun comments(id: String): Pair<YtRes, (Page) -> YtRes> {
         init()
         val ci = CommentsInfo.getInfo(YT, watchUrl(id))

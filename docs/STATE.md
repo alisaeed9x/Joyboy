@@ -1,6 +1,10 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2395** — Joyboy v2395 — شريط وعدّاد وإعدادات للشورتس
+  - ملفات: Anim.kt, Main.kt, MainBackup.kt, MobileDataGuard.kt, ModelCenterUi.kt, Motion.kt, MtPlayerLook.kt, NetStatsUiClassic.kt, Notice.kt, TvModeFab.kt, YtNp.kt, YtProUi.kt, YtShortsNeo.kt, YtWatch.kt, SetupScreen.kt, TabMenuComponents.kt, CapsulePlayerControls.kt, PlayerSettingsSideSheet.kt, SubtitleSettingsSideSheet.kt
+- **v2394** — Joyboy v2394 — تكبير المشغّل المصغّر بيفضل ملء الشاشة
+- **v2393** — Joyboy v2393 — مركز الأنيميشن (المرحلة الأولى)
 - **v2392** — Joyboy v2392 — دوسة OK على التلفزيون من غير هزّة
   - ملفات: JoyFx.kt, TvLookPad.kt, TvPlayerBar.kt, TvUpNext.kt
 - **v2391** — v2391
@@ -15,11 +19,6 @@
   - ملفات: Glass.kt, JoyFx.kt, MediaOps.kt, ModelCenterUi.kt, MtGlass.kt, Player.kt, PlayerPad.kt, TvMiniBar.kt, YtProUi.kt, YtShortsNeo.kt
 - **v2386** — Joyboy v2386 — الميني بلاير وأغاني الموبايل على التلفزيون (فوق v2385)
   - ملفات: MusicService.kt, MusicUi.kt, PhoneLib.kt, RemoteClient.kt, TvHome.kt, TvHomeStorage.kt, TvLink.kt, TvLogPull.kt, TvLookPad.kt, TvMiniBar.kt, TvMiniCard.kt, TvShell.kt
-- **v2385** — Joyboy v2385 — كلمات على التلفزيون، من غير متصفح، ولوج يتحفظ (فوق v2384)
-- **v2384** — Joyboy v2384 — دواير موسيقى التلفزيون ولمعة شاشة الموبايل (فوق v2383)
-  - ملفات: Main.kt, OrbPlayer.kt
-- **v2383** — Joyboy v2383 — زرار «تشغيل على التلفزيون» في مشغّل الموسيقى (فوق v2382)
-  - ملفات: MediaOps.kt, MusicUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

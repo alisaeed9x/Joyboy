@@ -233,7 +233,7 @@ object Motion {
             if (cur != null) { cur.cancel(); breathing.remove(v); v.scaleX = 1f; v.scaleY = 1f }
             return
         }
-        if (cur != null) return
+        if (on) return   // (v2393) مفيش نبض مستمر
         val a = ObjectAnimator.ofPropertyValuesHolder(v, PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, if (Design.isNew()) 1.04f else 1.06f), PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, if (Design.isNew()) 1.04f else 1.06f))
         a.duration = if (Design.isNew()) 1200L else 900L; a.repeatCount = ValueAnimator.INFINITE; a.repeatMode = ValueAnimator.REVERSE; a.interpolator = AccelerateDecelerateInterpolator()
         breathing[v] = a

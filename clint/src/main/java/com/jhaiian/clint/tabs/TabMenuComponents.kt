@@ -580,7 +580,6 @@ private fun rememberTabPressScale(interactionSource: MutableInteractionSource, m
     val scale by animateFloatAsState(
         when {
             mergeHighlighted -> 0.9f
-            pressed -> 0.95f
             else -> 1f
         },
         animationSpec = spring(dampingRatio = 0.6f),

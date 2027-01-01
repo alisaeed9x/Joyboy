@@ -702,7 +702,7 @@ internal fun SetupActionButton(
 ) {
     val colors = LocalClintColors.current
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
+    val pressed = false   // (v2393) من غير حركة دوسة
     val scale by animateFloatAsState(if (pressed) 0.95f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "button_press")
     val container by animateColorAsState(
         when {

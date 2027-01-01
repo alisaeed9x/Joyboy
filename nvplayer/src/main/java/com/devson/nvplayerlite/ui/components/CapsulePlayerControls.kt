@@ -1404,7 +1404,7 @@ fun CenterTransportDock(
         // 2. Rewind Button
         if (showSeekButtons) {
             val rewindInteraction = remember { MutableInteractionSource() }
-            val isRewindPressed by rewindInteraction.collectIsPressedAsState()
+            val isRewindPressed = false   // (v2393) من غير حركة دوسة
             val rewindScale by animateFloatAsState(
                 targetValue = if (isRewindPressed) 0.88f else 1.0f,
                 animationSpec = spring(stiffness = Spring.StiffnessMedium),
@@ -1439,7 +1439,7 @@ fun CenterTransportDock(
 
         // 3. Hero Morphing Play/Pause Button (Center)
         val playInteraction = remember { MutableInteractionSource() }
-        val isPlayPressed by playInteraction.collectIsPressedAsState()
+        val isPlayPressed = false   // (v2393) من غير حركة دوسة
         val playScale by animateFloatAsState(
             targetValue = if (isPlayPressed) 0.90f else 1.0f,
             animationSpec = spring(stiffness = Spring.StiffnessMedium),
@@ -1486,7 +1486,7 @@ fun CenterTransportDock(
         // 4. Fast-Forward Button
         if (showSeekButtons) {
             val forwardInteraction = remember { MutableInteractionSource() }
-            val isForwardPressed by forwardInteraction.collectIsPressedAsState()
+            val isForwardPressed = false   // (v2393) من غير حركة دوسة
             val forwardScale by animateFloatAsState(
                 targetValue = if (isForwardPressed) 0.88f else 1.0f,
                 animationSpec = spring(stiffness = Spring.StiffnessMedium),

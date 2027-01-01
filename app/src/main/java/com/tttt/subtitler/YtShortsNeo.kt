@@ -22,6 +22,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.SeekBar
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -61,7 +62,7 @@ private class ShortIcon(a: Activity, private val kind: String) : View(a) {
 class YtShortsNeo(
     private val act: Activity, items: List<NpItem>,
     private val onChannel: (NpItem) -> Unit, private val onDownload: (NpItem) -> Unit,
-    private val onClosed: () -> Unit, startId: String = ""
+    private val onClosed: () -> Unit, startId: String = "", private val onReload: () -> Unit = {}
 ) : FrameLayout(act) {
     private var list = usable(items)
     private fun usable(x: List<NpItem>) = x.filter { it.kind == 0 && it.id.length == 11 && !Protected.hide(it.title, it.url, "", it.id) }
@@ -100,17 +101,19 @@ class YtShortsNeo(
         val title = label(14f, false).apply { maxLines = 3 }
         val count = label(12f, false).apply { setTextColor(0xFFA5A5A5.toInt()) }
         val like = ShortIcon(act, "like")
+        lateinit var likeLbl: TextView
+        lateinit var comLbl: TextView
         var item: NpItem? = null
         init {
             root.addView(thumb, FrameLayout.LayoutParams(-1, -1))
-            side.addView(action(like, "لايك") { toggleLike() })
-            side.addView(action(ShortIcon(act, "com"), "التعليقات") { comments() })
+            val la = action(like, "لايك") { toggleLike() }; likeLbl = la.getChildAt(1) as TextView; side.addView(la)
+            val ca = action(ShortIcon(act, "com"), "التعليقات") { comments() }; comLbl = ca.getChildAt(1) as TextView; side.addView(ca)
             side.addView(action(ShortIcon(act, "share"), "شارك") { share() })
             side.addView(action(ShortIcon(act, "dl"), "تحميل") { item?.let { pause(); onDownload(it) } })
             info.addView(channel); info.addView(title); info.addView(count)
             channel.setOnClickListener { val x = item ?: return@setOnClickListener; close(); onChannel(x) }
-            root.addView(side, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT).apply { leftMargin = dp(8); bottomMargin = dp(24) })
-            root.addView(info, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { rightMargin = dp(16); leftMargin = dp(80); bottomMargin = dp(24) })
+            root.addView(side, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT).apply { leftMargin = dp(8); bottomMargin = dp(56) })
+            root.addView(info, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { rightMargin = dp(16); leftMargin = dp(80); bottomMargin = dp(56) })
         }
         fun bind(i: Int) {
             val x = list.getOrNull(i)
@@ -119,11 +122,8 @@ class YtShortsNeo(
             if (x == null) return
             channel.text = "@" + x.channel; title.text = x.title; count.text = "${i + 1} من ${list.size} · اسحب لفوق أو لتحت"
             like.filled = liked().contains(x.id)
-            thumb.visibility = View.VISIBLE; thumb.setImageBitmap(null); thumb.tag = x.id
-            Thread {
-                val b = try { java.net.URL("https://i.ytimg.com/vi/" + x.id + "/hqdefault.jpg").openStream().use { BitmapFactory.decodeStream(it) } } catch (_: Throwable) { null }
-                thumb.post { if (b != null && thumb.tag == x.id) thumb.setImageBitmap(b) }
-            }.apply { isDaemon = true }.start()
+            thumb.visibility = View.INVISIBLE   // (v2395) من غير صورة مصغّرة وقت التحميل
+            likes[x.id].let { likeLbl.text = it ?: "لايك" }; comCounts[x.id].let { comLbl.text = it ?: "التعليقات" }
         }
     }
 
@@ -147,6 +147,56 @@ class YtShortsNeo(
         isClickable = true; contentDescription = text; setOnClickListener { run() }; press(this)
     }
 
+    // ===== (v2395) شريط التقدّم والعدّاد · أعداد اللايك والتعليقات · الإعدادات =====
+    private val seek = SeekBar(act)
+    private val timeTv = TextView(act).apply { textSize = 12f; setTextColor(Color.WHITE); setShadowLayer(6f, 0f, 1f, 0xCC000000.toInt()) }
+    private var seeking = false
+    private val likes = HashMap<String, String>()
+    private val comCounts = HashMap<String, String>()
+    private fun clock(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return String.format(java.util.Locale.US, "%02d:%02d", s / 60, s % 60) }
+    private val tick = object : Runnable {
+        override fun run() {
+            if (closed) return
+            val pl = player
+            val t = pl?.duration ?: 0L
+            if (!seeking) {
+                if (pl != null && t > 0) { seek.progress = (pl.currentPosition * 1000 / t).toInt(); timeTv.text = clock(pl.currentPosition) + " / " + clock(t) }
+                else { seek.progress = 0; timeTv.text = "00:00 / 00:00" }
+            }
+            postDelayed(this, 250L)
+        }
+    }
+    private fun short(n: Long): String = if (n >= 1_000_000) String.format(java.util.Locale.US, "%.1fM", n / 1e6) else if (n >= 1000) String.format(java.util.Locale.US, "%.1fK", n / 1e3) else n.toString()
+    private fun counts(id: String) {
+        if (likes.containsKey(id) && comCounts.containsKey(id)) return
+        Thread {
+            val l = try { YtNp.details(id).likes } catch (_: Throwable) { -1L }
+            post { if (!closed && l >= 0) { likes[id] = short(l); if (pages[1].item?.id == id) pages[1].likeLbl.text = short(l) } }
+            val c = try { YtNp.commentCount(id) } catch (_: Throwable) { -1L }
+            post { if (!closed && c >= 0) { comCounts[id] = short(c); if (pages[1].item?.id == id) pages[1].comLbl.text = short(c) } }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun choose(title: String, key: String, def: String, opts: List<Pair<String, String>>, after: () -> Unit) {
+        val cur = Cfg.str(key, def)
+        GAlert(act).setTitle(title).setItems(opts.map { (if (it.first == cur) "✓ " else "") + it.second }.toTypedArray()) { _, i ->
+            val v = opts[i].first
+            if (v != cur) { Cfg.put(key, v); after() }
+        }.setNegativeButton("إغلاق", null).show()
+    }
+    private fun reload() { gen++; stopPreload(); release(); loading(true); onReload() }
+    private fun settings() {
+        val items = arrayOf("📺 مصدر الشورتس", "🌐 اللغة", "🎚 الجودة", "🔁 لما الشورت يخلص")
+        GAlert(act).setTitle("إعدادات الشورتس").setItems(items) { _, i ->
+            when (i) {
+                0 -> choose("مصدر الشورتس", "yts_src", "all", listOf("all" to "مزيج", "subs" to "اشتراكاتك بس", "general" to "عامة", "interest" to "من اهتماماتك (آخر حاجات شفتها)")) { reload() }
+                1 -> choose("لغة الشورتس (حسب العنوان)", "yts_lang", "all", listOf("all" to "الكل", "ar" to "عربي", "en" to "إنجليزي")) { reload() }
+                2 -> choose("أقصى جودة", "yts_maxh", "720", listOf("360" to "360p", "480" to "480p", "720" to "720p", "1080" to "1080p")) { picks.clear(); stopPreload(); play() }
+                else -> choose("لما الشورت يخلص", "yts_auto", "0", listOf("0" to "يتعاد", "1" to "يروح للي بعده")) { player?.repeatMode = if (Cfg.str("yts_auto", "0") == "1") Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE }
+            }
+        }.setNegativeButton("إغلاق", null).show()
+    }
+
     init {
         setBackgroundColor(Color.BLACK); isClickable = true; elevation = 100f * d
         for (p in pages) addView(p.root, FrameLayout.LayoutParams(-1, -1))
@@ -154,6 +204,20 @@ class YtShortsNeo(
         loading(true)
         val back = circle(ShortIcon(act, "back")).apply { contentDescription = "رجوع"; isClickable = true; setOnClickListener { close() }; press(this) }
         addView(back, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.RIGHT).apply { topMargin = dp(36); rightMargin = dp(12) })
+        val gear = circle(TextView(act).apply { text = "⚙"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER }).apply { contentDescription = "إعدادات الشورتس"; isClickable = true; isFocusable = true; setOnClickListener { settings() } }
+        addView(gear, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.LEFT).apply { topMargin = dp(36); leftMargin = dp(12) })
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), 0, dp(12), 0) }
+        seek.max = 1000; seek.contentDescription = "التقديم"
+        seek.progressTintList = android.content.res.ColorStateList.valueOf(Color.WHITE); seek.thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(b: SeekBar?, p: Int, fromUser: Boolean) { val t = player?.duration ?: 0L; if (fromUser && t > 0) { timeTv.text = clock(t * p / 1000) + " / " + clock(t) } }
+            override fun onStartTrackingTouch(b: SeekBar?) { seeking = true }
+            override fun onStopTrackingTouch(b: SeekBar) { seeking = false; val pl = player ?: return; if (pl.duration > 0) pl.seekTo(pl.duration * b.progress / 1000) }
+        })
+        row.addView(seek, LinearLayout.LayoutParams(0, dp(36), 1f))
+        row.addView(timeTv, LinearLayout.LayoutParams(-2, -2))
+        addView(row, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = dp(8) })
+        post(tick)
     }
 
     fun open() {
@@ -216,6 +280,7 @@ class YtShortsNeo(
         val x = list.getOrNull(index) ?: return
         val my = ++gen
         loading(true)
+        counts(x.id)
         val page = pages[1]
         Thread {
             val pick = picks[x.id] ?: try { MtYt.pick(x.id, Cfg.int("yts_maxh", 720))?.also { picks[x.id] = it } } catch (_: Throwable) { null }
@@ -235,10 +300,10 @@ class YtShortsNeo(
                         MergingMediaSource(pf.createMediaSource(MediaItem.fromUri(Uri.parse(pick.url))), pf.createMediaSource(MediaItem.fromUri(Uri.parse(au))))
                     } else DefaultMediaSourceFactory(f).createMediaSource(MediaItem.fromUri(Uri.parse(pick.url)))
                     pl.setVideoTextureView(tex)
-                    pl.repeatMode = Player.REPEAT_MODE_ONE
+                    pl.repeatMode = if (Cfg.str("yts_auto", "0") == "1") Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
                     pl.addListener(object : Player.Listener {
                         override fun onVideoSizeChanged(s: VideoSize) { fit(s.width, s.height) }
-                        override fun onPlaybackStateChanged(state: Int) { loading(state == Player.STATE_BUFFERING) }
+                        override fun onPlaybackStateChanged(state: Int) { loading(state == Player.STATE_BUFFERING); if (state == Player.STATE_ENDED && my == gen && index < list.size - 1) settle(1) }
                         override fun onRenderedFirstFrame() { loading(false); tex.animate().alpha(1f).setDuration(150).start(); page.thumb.visibility = View.INVISIBLE; if (my == gen) preload() }
                         override fun onPlayerError(error: PlaybackException) { picks.remove(x.id); loading(false); Notice.show(act, "الفيديو ده ما اشتغلش، اسحب للي بعده", 2200L) }
                     })
