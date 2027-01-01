@@ -6,7 +6,7 @@
 
 | الموديول | ملفات شكل | رموز ثيم | مختلط | ثابت | ألوان ثابتة | نوافذ | حركة | خط/حواف |
 |---|--|--|--|--|--|--|--|--|
-| app | 323 | 63 | 100 | 97 | 1329 | 1281 | 399 | 781 |
+| app | 324 | 63 | 100 | 97 | 1329 | 1281 | 399 | 782 |
 | clint | 289 | 18 | 4 | 65 | 1251 | 431 | 294 | 1375 |
 | desktop | 1 | 0 | 0 | 1 | 2 | 0 | 0 | 0 |
 | meetube | 10 | 5 | 0 | 1 | 1 | 16 | 0 | 0 |
@@ -15,7 +15,7 @@
 
 ## مصادر الثيم (عدد الملفات)
 
-- Themes (المركزي): 127
+- Themes (المركزي): 128
 - Glass: 66
 - XML theme/res: 61
 - MaterialTheme: 50
@@ -426,6 +426,7 @@
 | app/src/main/java/com/tttt/subtitler/Tasks.kt | من غير ألوان | — | 0 | 1 | 0 |
 | app/src/main/java/com/tttt/subtitler/TasksFab.kt | رموز ثيم | Themes (المركزي) | 0 | 0 | 0 |
 | app/src/main/java/com/tttt/subtitler/TasksUi.kt | رموز ثيم | Themes (المركزي)، XML theme/res | 0 | 1 | 0 |
+| app/src/main/java/com/tttt/subtitler/ThemeEngine.kt | تعريف ألوان | Themes (المركزي) | 0 | 0 | 0 |
 | app/src/main/java/com/tttt/subtitler/TrRing.kt | من غير ألوان | — | 0 | 0 | 0 |
 | app/src/main/java/com/tttt/subtitler/Transfer.kt | من غير ألوان | — | 0 | 1 | 0 |
 | app/src/main/java/com/tttt/subtitler/TvBlur.kt | من غير ألوان | — | 0 | 0 | 0 |

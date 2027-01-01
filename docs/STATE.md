@@ -1,6 +1,9 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2393** — Joyboy v2393 — مركز الأنيميشن (المرحلة الأولى)
+- **v2392** — Joyboy v2392 — دوسة OK على التلفزيون من غير هزّة
+- **v2391** — v2391
 - **v2390** — v2390
   - ملفات: JoyFx.kt, LibraryUi.kt, Motion.kt, MtFeed.kt, PlayerRail.kt, TvHome.kt, TvRelated.kt, YtProUi.kt
 - **v2389** — Joyboy v2389 — كلام التلفزيون أوضح (فوق v2388)
@@ -14,11 +17,6 @@
 - **v2385** — Joyboy v2385 — كلمات على التلفزيون، من غير متصفح، ولوج يتحفظ (فوق v2384)
 - **v2384** — Joyboy v2384 — دواير موسيقى التلفزيون ولمعة شاشة الموبايل (فوق v2383)
   - ملفات: Main.kt, OrbPlayer.kt
-- **v2383** — Joyboy v2383 — زرار «تشغيل على التلفزيون» في مشغّل الموسيقى (فوق v2382)
-  - ملفات: MediaOps.kt, MusicUi.kt
-- **v2382** — Joyboy v2382 — تصليح بيلد التحميلات الداخلية (فوق v2381)
-  - ملفات: BottomNav.kt, DownloadsInside.kt, Main.kt, ModelCenterUi.kt, TvUpdate.kt, Upd.kt, DownloadDestinationGate.kt, DownloadManualDialog.kt, DownloadsActivity.kt, DownloadsPage.kt, DownloadsPageHost.kt, DownloadsRedownloadHelper.kt, ManualDownloadDialogHelper.kt
-- **v2381** — Joyboy v2381 — تصليح بيلد v2379 (فوق v2380)
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
