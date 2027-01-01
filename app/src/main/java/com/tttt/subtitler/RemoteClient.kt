@@ -262,6 +262,19 @@ object RemoteClient {
         return f.id == tv.id
     }
 
+    /** (v2415) فحص فوري: «متصل» ممكن تكون حالة قديمة، فنتأكد إن التلفزيون بيرد فعلًا */
+    fun verify() {
+        val tv = current ?: return
+        if (state != St.CONNECTED) return
+        Thread {
+            try {
+                if (!probe(tv) && !probe(tv) && state == St.CONNECTED && current?.id == tv.id) {
+                    state = St.LOST; lastError = "التلفزيون مابيردش"; fire()
+                }
+            } catch (e: Throwable) { LogStore.err("RemoteClient:verify", e) }
+        }.also { it.isDaemon = true }.start()
+    }
+
     // ===== الاقتران =====
     /** @return التلفزيون المقترن، أو null مع سبب: need_code / locked / رسالة */
     fun pair(f: Found, code: String): Pair<Tv?, String> {
