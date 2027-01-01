@@ -8430,6 +8430,18 @@ open class PlayerActivity : Activity(), Host {
                     }
                     liveFailed(); return
                 }
+                // (v2416 — طلب علي) التلفزيون: فيديو لينك والنت مقطوع، أو فيديو موبايل والموبايل مفصول
+                if (DeviceUi.tvNow()) {
+                    if (CastCache.isCast(url)) {
+                        if (!TvLink.phoneUp()) TvNotify.show(this@PlayerActivity, "video.needphone", "📱 ده فيديو من الموبايل، والموبايل مش متصل", 7000L, TvNotify.P_VIDEO, 8000L)
+                    } else if (e.errorCode in 2000..2999 && url?.startsWith("http") == true) {
+                        val noNet = try {
+                            val cm = getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                            cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) != true
+                        } catch (_: Throwable) { false }
+                        if (noNet) { TvNotify.show(this@PlayerActivity, "video.nonet", "🌐 التلفزيون مش متصل بالنت", 7000L, TvNotify.P_VIDEO, 8000L); return }
+                    }
+                }
                 if (castRecoverOnce()) return   // (v767) فيديو من الموبايل: يعيد الاتصال ويكمّل من نفس المكان
                 if (hlsSniffRetryOnce(e)) return   // (v1915)
                 if (refRetryOnce(e)) return   // (v847)
