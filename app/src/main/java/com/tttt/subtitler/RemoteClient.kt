@@ -392,7 +392,7 @@ object RemoteClient {
             } else {
                 fails++
                 if (fails >= 2 && state != St.LOST) { state = St.LOST; lastError = "الاتصال انقطع — بحاول أرجّع تلقائي"; fire() }
-                if (fails >= 3 && System.currentTimeMillis() - lastDisc > 20000L) {
+                if (fails >= 2 && System.currentTimeMillis() - lastDisc > 6000L) {   // (v2418 — طلب علي) ندوّر على التلفزيون على طول
                     lastDisc = System.currentTimeMillis()
                     val f = discover(3000L).firstOrNull { it.id == tv.id }
                     if (f != null && (f.ip != tv.ip || f.port != tv.port)) { tv.ip = f.ip; tv.port = f.port; saveTv(tv) }
