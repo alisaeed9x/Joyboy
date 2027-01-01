@@ -134,26 +134,8 @@ object Glass {
     }
 
     /** تأثير ضغطة: بيصغّر العنصر وهو مضغوط ويرجّعه بنطّة خفيفة. مابيعترضش الـ click */
-    fun pressable(v: View) {
-        if (MtGlass.on()) { MtGlass.press(v); return }   // (v893) press_3d
-        if (IosKit.on(v.context)) {   // (v2253) ضغطة iOS: بيبهت من غير ما يصغر
-            v.setOnTouchListener { view, ev ->
-                when (ev.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> view.animate().setStartDelay(0L).alpha(0.55f).setDuration(Skins.dur(40)).start()
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.animate().setStartDelay(0L).alpha(1f).setDuration(Skins.dur(250)).start()
-                }
-                false
-            }
-            return
-        }
-        v.setOnTouchListener { view, ev ->
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> view.animate().setStartDelay(0L).scaleX(if (Design.isNew()) 0.97f else 0.95f).scaleY(if (Design.isNew()) 0.97f else 0.95f).alpha(if (Design.isNew()) 0.9f else 0.88f).setDuration(Skins.dur(90)).start()
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.animate().setStartDelay(0L).scaleX(1f).scaleY(1f).alpha(1f).setDuration(Skins.dur(200)).setInterpolator(Skins.interp(2.4f)).start()
-            }
-            false
-        }
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun pressable(v: View) {}   // (v2387 — طلب علي) مفيش أي حركة عند الضغط على أي زرار
 
     /**
      * (v1899) «أي زرار يتداس عليه يبقى ليه إحساس»: بتمشي على شجرة الشيت/الدايلوج وبتدي كل عنصر بيتداس عليه
