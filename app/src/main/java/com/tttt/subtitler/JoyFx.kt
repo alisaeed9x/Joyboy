@@ -222,7 +222,7 @@ object JoyFx {
     fun key(focused: View?, e: android.view.KeyEvent) {
         val ok = e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == android.view.KeyEvent.KEYCODE_ENTER
         if (!ok || e.action != android.view.KeyEvent.ACTION_UP || focused == null || off(focused)) return
-        iconIn(focused)?.let { wiggle(it) }
+        // (v2392 — طلب علي) دوسة OK على التلفزيون كمان من غير هزّة
         focused.rootView.postDelayed({ scanWindows() }, 60L)
     }
 

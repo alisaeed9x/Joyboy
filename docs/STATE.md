@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2390** — v2390
+  - ملفات: JoyFx.kt, LibraryUi.kt, Motion.kt, MtFeed.kt, PlayerRail.kt, TvHome.kt, TvRelated.kt, YtProUi.kt
 - **v2389** — Joyboy v2389 — كلام التلفزيون أوضح (فوق v2388)
   - ملفات: TvFiles.kt, TvHome.kt, TvMiniPlay.kt
 - **v2388** — Joyboy v2388 — جودة الشورتس (فوق v2387)
@@ -17,7 +19,6 @@
 - **v2382** — Joyboy v2382 — تصليح بيلد التحميلات الداخلية (فوق v2381)
   - ملفات: BottomNav.kt, DownloadsInside.kt, Main.kt, ModelCenterUi.kt, TvUpdate.kt, Upd.kt, DownloadDestinationGate.kt, DownloadManualDialog.kt, DownloadsActivity.kt, DownloadsPage.kt, DownloadsPageHost.kt, DownloadsRedownloadHelper.kt, ManualDownloadDialogHelper.kt
 - **v2381** — Joyboy v2381 — تصليح بيلد v2379 (فوق v2380)
-- **v2380** — Joyboy v2380 — سؤال التثبيت على التلفزيون (فوق v2379)
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
