@@ -225,4 +225,102 @@ object LyricsApi {
         val s = ytPost("search", JSONObject().put("query", (title + " " + artist).trim()).put("params", "EgWKAQIIAWoKEAMQBRAKEAkQBA=="))
         val out = ArrayList<YtCover>(); collectCovers(s, out); return out.take(8)
     }
+
+    // ===================== (v2397) مصادر إضافية من غير مفتاح =====================
+    class Extra(val src: String, val id: String, val title: String, val artist: String, val dur: Double, val synced: String, val plain: String)
+
+    private fun web(u: String, referer: String = ""): String {
+        val c = URL(u).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 4000; c.readTimeout = 5000
+            c.setRequestProperty("User-Agent", UA)
+            if (referer.isNotEmpty()) c.setRequestProperty("Referer", referer)
+            val code = c.responseCode
+            if (code !in 200..299) throw IOException("HTTP $code")
+            return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally { c.disconnect() }
+    }
+
+    /** سطور «مين كتب/لحّن» اللي المصادر الصيني بتحطها في أول الكلمات */
+    private fun cleanLrc(s: String): String = s.replace("\r", "").lines()
+        .filterNot { Regex("(作词|作曲|编曲|制作人|混音|母带|纯音乐)").containsMatchIn(it) }.joinToString("\n").trim()
+
+    fun netease(title: String, artist: String, accept: (String, String, Double) -> Boolean): List<Extra> {
+        val ref = "https://music.163.com/"
+        val res = JSONObject(web("https://music.163.com/api/search/get?type=1&limit=8&s=" + enc("$title $artist".trim()), ref)).optJSONObject("result") ?: return emptyList()
+        val a = res.optJSONArray("songs") ?: return emptyList()
+        val out = ArrayList<Extra>()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            val ti = o.optString("name"); val ar = o.optJSONArray("artists")?.optJSONObject(0)?.optString("name").orEmpty()
+            val d = o.optDouble("duration", 0.0) / 1000.0
+            if (!accept(ti, ar, d)) continue
+            val id = o.optLong("id").toString()
+            val ly = cleanLrc(JSONObject(web("https://music.163.com/api/song/lyric?lv=1&kv=1&tv=-1&id=$id", ref)).optJSONObject("lrc")?.optString("lyric").orEmpty())
+            if (ly.lines().count { it.isNotBlank() } >= 4) {
+                val timed = Regex("\\[\\d{1,3}:\\d{1,2}").containsMatchIn(ly)
+                out.add(Extra("netease", id, ti, ar, d, if (timed) ly else "", if (timed) "" else ly))
+            }
+            if (out.size >= 2) break
+        }
+        return out
+    }
+
+    fun kugou(title: String, artist: String, durMs: Long, accept: (String, String, Double) -> Boolean): List<Extra> {
+        val q = JSONObject(web("https://lyrics.kugou.com/search?ver=1&man=yes&client=pc&hash=&keyword=" + enc("$artist $title".trim()) + "&duration=" + durMs))
+        val a = q.optJSONArray("candidates") ?: return emptyList()
+        val out = ArrayList<Extra>()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            val ti = o.optString("song"); val ar = o.optString("singer"); val d = o.optDouble("duration", 0.0) / 1000.0
+            if (!accept(ti, ar, d)) continue
+            val id = o.optString("id")
+            val b64 = JSONObject(web("https://lyrics.kugou.com/download?ver=1&client=pc&fmt=lrc&charset=utf8&id=" + enc(id) + "&accesskey=" + enc(o.optString("accesskey")))).optString("content")
+            if (b64.isBlank()) continue
+            val ly = cleanLrc(String(android.util.Base64.decode(b64, android.util.Base64.DEFAULT), Charsets.UTF_8))
+            if (ly.lines().count { it.isNotBlank() } >= 4) out.add(Extra("kugou", id, ti, ar, d, ly, ""))
+            if (out.size >= 2) break
+        }
+        return out
+    }
+
+    fun genius(title: String, artist: String, accept: (String, String, Double) -> Boolean): List<Extra> {
+        val root = JSONObject(web("https://genius.com/api/search/multi?per_page=5&q=" + enc("$title $artist".trim())))
+        val secs = root.optJSONObject("response")?.optJSONArray("sections") ?: return emptyList()
+        for (i in 0 until secs.length()) {
+            val sec = secs.optJSONObject(i) ?: continue
+            if (sec.optString("type") != "song") continue
+            val hits = sec.optJSONArray("hits") ?: continue
+            for (j in 0 until hits.length()) {
+                val r = hits.optJSONObject(j)?.optJSONObject("result") ?: continue
+                val ti = r.optString("title"); val ar = r.optJSONObject("primary_artist")?.optString("name").orEmpty()
+                if (!accept(ti, ar, 0.0)) continue
+                val ly = geniusText(web(r.optString("url")))
+                if (ly.lines().count { it.isNotBlank() } >= 4) return listOf(Extra("genius", r.optLong("id").toString(), ti, ar, 0.0, "", ly))
+            }
+        }
+        return emptyList()
+    }
+
+    private fun geniusText(html: String): String {
+        val out = StringBuilder()
+        val tag = Regex("<(/?)div\\b[^>]*>")
+        var from = 0
+        while (true) {
+            val at = html.indexOf("data-lyrics-container=\"true\"", from); if (at < 0) break
+            val start = html.indexOf('>', at) + 1; if (start <= 0) break
+            var depth = 1; var end = html.length
+            for (m in tag.findAll(html, start)) {
+                depth += if (m.groupValues[1] == "/") -1 else 1
+                if (depth == 0) { end = m.range.first; break }
+            }
+            var block = html.substring(start, end)
+            // أجزاء العنوان/المساهمين جوه الصندوق مش من الكلمات
+            block = block.replace(Regex("(?s)<div[^>]*data-exclude-from-selection=\"true\".*?</div>\\s*</div>"), "")
+            block = block.replace(Regex("<br\\s*/?>"), "\n").replace(Regex("<[^>]+>"), "")
+            out.append(block).append('\n'); from = end
+        }
+        return out.toString().replace("&#x27;", "'").replace("&#39;", "'").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+            .lines().map { it.trim() }.filter { it.isNotEmpty() && !(it.startsWith("[") && it.endsWith("]")) }.joinToString("\n")
+    }
 }

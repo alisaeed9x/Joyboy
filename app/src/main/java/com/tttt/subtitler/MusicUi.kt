@@ -880,8 +880,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (c != null && c.complete) { bigMsg("ما لقيتش كلام لأغنية دي."); setStatus("جرّب 🔁 إعادة، أو ✍ كلمات يدوي (الصق الكلمات بنفسك)"); return }
         if (!manual && !autoLyr() && !LyricsEngine.isRunning(t, m)) { bigMsg("دوس على المكان ده عشان تجيب الكلمات."); setStatus("🎤 اضغط هنا للكلمات (الكلمات التلقائية مقفولة)"); return }
         if (!manual && MusicScan.isRec(t)) { bigMsg("ده تسجيل — دوس هنا لو عايز تكتب الكلام اللي فيه."); setStatus(""); return }
-        // (v331) الكلمات مابتبدأش قبل ما التعرّف على الأغنية (مغني ← اسم ← ألبوم) يخلص — الاسم اللي من الملف غالبًا غلط
-        if (!manual && idPending(t)) { bigMsg("🔎 بتعرّف على الأغنية الأول… وبعدها الكلمات"); setStatus("الكلمات بتستنى الاسم والمغني والألبوم"); return }
+        // (v2397) الكلمات بتبدأ على طول باسم الملف؛ لو التعرّف جاب اسم مختلف بيتعاد البحث
         startLyrics(t, m, false, false)
     }
     /** (v331) لسه الأغنية متعرفتش (شغّال دلوقتي أو لسه هيبدأ) — ممنوع المحرك يولّد الكلمات والبحث بيستنى */
@@ -1413,11 +1412,15 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             } catch (_: Throwable) { null }?.let { return it }
         }
         val flag = Cfg.str("noemb_${t.id}", "")
+        // (v2397) الغلاف اللي اتجاب قبل كده محفوظ بمعرّف الأغنية: بنستعمله من غير نت، إلا لو الاسم اتغيّر
+        val saved = Thumbs.trackArtPath(act, t.id)?.let { try { BitmapFactory.decodeFile(it) } catch (_: Throwable) { null } }
+        if (saved != null && Cfg.str("artold_${t.id}", "") != "1") return saved
         var bmp: Bitmap? = if (flag == "2") null else localArt(t, false)
         if (bmp == null && online) { val n = nameOf(t); Poster.albumHint(n.first, n.second, SongId.albumOf(t.id)); bmp = Poster.fetchSync(act, n.first, n.second, SongId.alt(t.id)) }   // (v293) أونلاين بعد ما الاسم يتحدد
         if (bmp == null && online && flag == "2") bmp = localArt(t, true)
         if (bmp == null && online && YtAudio.isRemote(t.uri)) bmp = YtAudio.thumb(t)   // (v337) احتياطي: صورة فيديو يوتيوب
-        return bmp
+        if (bmp != null && online) Cfg.put("artold_${t.id}", "")
+        return bmp ?: saved   // مفيش جديد؟ نسيب القديم بدل ما يختفي
     }
     private fun ensureArt(t: Track?) {
         if (t == null) return
@@ -1738,8 +1741,11 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 autoBusy.remove(t.id)
                 if (MusicEngine.current?.id == t.id) applyIdentified(t, fm, skipRepair = true)
                 else {
-                    val old = nameOf(t); SongId.saveOverride(t.id, fm); SongId.markKnown(t.id); Poster.forget(act, old.first, old.second); LyricsEngine.clearAll(act, t)
-                    if (Cfg.str("noemb_${t.id}", "").isEmpty()) Cfg.put("noemb_${t.id}", "2")
+                    val old = nameBefore(t); SongId.saveOverride(t.id, fm); SongId.markKnown(t.id)
+                    if (!sameName(old, fm)) {
+                        LyricsEngine.clearAll(act, t); Cfg.put("artold_${t.id}", "1")
+                        if (Cfg.str("noemb_${t.id}", "").isEmpty()) Cfg.put("noemb_${t.id}", "2")
+                    }
                 }
                 paintIdState()
                 quiet("🔎 اتعرفت: " + nameLine(fm), 3000L)
@@ -1763,17 +1769,25 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             }
         }
     }
+    /** (v2397) الاسم المحفوظ/اسم الملف قبل أي تعرّف جديد */
+    private fun nameBefore(t: Track): Pair<String, String> =
+        SongId.override(t.id) ?: (cleanTagTitle(t.title, t.uri) to cleanTagArtist(if (SongId.looksLikeSite(t.artist)) "" else t.artist))
+    private fun sameName(old: Pair<String, String>, m: SongMatch) =
+        Poster.clean(old.first).trim().lowercase() == Poster.clean(m.title).trim().lowercase() && old.second.trim().lowercase() == m.artist.trim().lowercase()
+
     private fun applyNow(t: Track, m: SongMatch, old: Pair<String, String>, oldAlbum: String) {
+        val before = nameBefore(t)
         SongId.saveOverride(t.id, m); SongId.markKnown(t.id)
-        // (v300) الاسم اتغيّر: الغلاف القديم (المدمج في الملف) كان على اسم غلط ← الغلاف الجديد بيتجاب من النت أوتوماتيك من غير «البوستر غلط»
-        // (v305) وكمان لو الألبوم اتغيّر
-        val changed = Poster.clean(old.first).trim().lowercase() != Poster.clean(m.title).trim().lowercase() || old.second.trim().lowercase() != m.artist.trim().lowercase() ||
-            oldAlbum.trim().lowercase() != m.album.trim().lowercase()
-        if (changed && Cfg.str("noemb_${t.id}", "").isEmpty()) Cfg.put("noemb_${t.id}", "2")
-        Poster.resetSkip(m.title, m.artist)
-        Poster.forget(act, old.first, old.second); Poster.forget(act, m.title, m.artist)
+        // (v2397) بنمسح بس اللي اتغيّر فعلًا: نفس الاسم = الكلمات والغلاف يفضلوا
+        val renamed = !sameName(before, m)
+        val changed = renamed || (oldAlbum.isNotBlank() && m.album.isNotBlank() && !oldAlbum.trim().equals(m.album.trim(), true))
         Poster.albumHint(m.title, m.artist, m.album)
-        LyricsEngine.clearAll(act, t); lyrKey = null; lyr = null
+        if (changed) {
+            if (Cfg.str("noemb_${t.id}", "").isEmpty()) Cfg.put("noemb_${t.id}", "2")
+            Cfg.put("artold_${t.id}", "1")
+            Poster.resetSkip(m.title, m.artist)
+        }
+        if (renamed || LyricsEngine.cached(act, t, LyricsEngine.mode())?.lines.isNullOrEmpty()) { LyricsEngine.clearAll(act, t); lyrKey = null; lyr = null }
         forgetArt(t); refreshNow()
         reload()
         if (fullOn) loadLyrics(force = true)
@@ -1808,15 +1822,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         root.addView(miniBar, FrameLayout.LayoutParams(-1, ui.dp(62), Gravity.BOTTOM).apply { setMargins(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(8)) })   // طبقة فوق القايمة (مش صف تحتها): القايمة بتكمّل ورا الميني بلاير والكروم من غير شريط أسود
         MusicEngine.loadPrefs()
         MusicEngine.restoreQueue(act)
-        // (v342) بوابة المحرك للكلمات: إشعار «أيوه/لا» فوق الشاشة، ولو ما حدش رد خلال 5 ثواني = لا
-        LyricsEngine.aiGate = { why ->
-            val latch = java.util.concurrent.CountDownLatch(1); val ans = java.util.concurrent.atomic.AtomicBoolean(false)
-            act.runOnUiThread {
-                try { Notice.ask(act, why, "أيوه", "لا", 5000L, { ans.set(true); latch.countDown() }, { latch.countDown() }) } catch (_: Throwable) { latch.countDown() }
-            }
-            try { latch.await(8, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Throwable) {}
-            ans.get()
-        }
+        LyricsEngine.onSynced = { id -> act.runOnUiThread { if (!act.isDestroyed && fullOn && MusicEngine.current?.id == id) loadLyrics(force = true) } }
         buildFull()
         root.addView(full, FrameLayout.LayoutParams(-1, -1)); full.visibility = View.GONE
 
