@@ -1460,15 +1460,17 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 try { c.inputStream.use { BitmapFactory.decodeStream(it) } } finally { c.disconnect() }
             } catch (_: Throwable) { null }?.let { return it }
         }
+        // (v2402) نسجّل مصدر الغلاف مرة واحدة لكل أغنية: مشغّل/محفوظ/محلي/أونلاين — عشان الغلاف الغلط يبان سببه من اللوج
         val flag = Cfg.str("noemb_${t.id}", "")
         // (v2397) الغلاف اللي اتجاب قبل كده محفوظ بمعرّف الأغنية: بنستعمله من غير نت، إلا لو الاسم اتغيّر
         val saved = Thumbs.trackArtPath(act, t.id)?.let { try { BitmapFactory.decodeFile(it) } catch (_: Throwable) { null } }
-        if (saved != null && Cfg.str("artold_${t.id}", "") != "1") return saved
+        if (saved != null && Cfg.str("artold_${t.id}", "") != "1") { LogStore.add("🎵 غلاف «" + t.title.take(40) + "»: محفوظ"); return saved }
         var bmp: Bitmap? = if (flag == "2") null else localArt(t, false)
         if (bmp == null && online) { val n = nameOf(t); Poster.albumHint(n.first, n.second, SongId.albumOf(t.id)); bmp = Poster.fetchSync(act, n.first, n.second, SongId.alt(t.id)) }   // (v293) أونلاين بعد ما الاسم يتحدد
         if (bmp == null && online && flag == "2") bmp = localArt(t, true)
         if (bmp == null && online && YtAudio.isRemote(t.uri)) bmp = YtAudio.thumb(t)   // (v337) احتياطي: صورة فيديو يوتيوب
         if (bmp != null && online) Cfg.put("artold_${t.id}", "")
+        try { LogStore.add("🎵 غلاف «" + t.title.take(40) + "»: " + (if (bmp != null) "أونلاين/ملف" else if (saved != null) "قديم" else "مفيش")) } catch (_: Throwable) {}
         return bmp ?: saved   // مفيش جديد؟ نسيب القديم بدل ما يختفي
     }
     private fun ensureArt(t: Track?) {

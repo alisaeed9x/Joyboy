@@ -137,7 +137,7 @@ object MusicEngine {
                 if (yh != null && yh.isNotEmpty()) setDataSource(ctx, uri, yh) else setDataSource(ctx, uri)
                 setOnPreparedListener { ready = true; errRow = 0; applyVol(); if (startMs > 0) { try { it.seekTo(startMs) } catch (_: Throwable) {} }; if (wantPlay) { try { it.start() } catch (_: Throwable) {}; applySpeed() }; changed() }
                 setOnCompletionListener { p -> if (p === mp) onEnded() }
-                setOnErrorListener { p, what, extra -> if (p === mp) { ready = false; LogStore.add("🎵 خطأ تشغيل $what/$extra"); main.post { if (isYtStream(t.uri)) ytFailed(t) else skipBad() } }; true }
+                setOnErrorListener { p, what, extra -> if (p === mp) { ready = false; LogStore.add("🎵 خطأ تشغيل $what/$extra · " + t.uri.take(80)); main.post { if (isYtStream(t.uri)) ytFailed(t) else skipBad() } }; true }   // (v2402) + الرابط عشان نعرف مصدره
                 prepareAsync()
             }
         } catch (e: Exception) { LogStore.err("music-play", e); release(); main.post { if (isYtStream(t.uri)) ytFailed(t) else skipBad() } }
@@ -458,7 +458,7 @@ object MusicEngine {
                 else { val n = if (pendingNext in left) pendingNext else left[rnd.nextInt(left.size)]; pendingNext = -1; play(a, queue, n) }
             }
             mode == 1 -> play(a, queue, if (idx + 1 in queue.indices) idx + 1 else 0)
-            else -> if (idx + 1 in queue.indices) play(a, queue, idx + 1) else { wantPlay = false; try { mp?.pause(); mp?.seekTo(0) } catch (_: Throwable) {}; changed() }
+            else -> if (idx + 1 in queue.indices) play(a, queue, idx + 1) else { wantPlay = false; try { mp?.pause(); mp?.seekTo(0) } catch (_: Throwable) {}; changed(); LogStore.add("🎵 القايمة خلصت: " + (idx + 1) + "/" + queue.size + " — وقفت (مفيش تكرار)") }   // (v2402) سطر واضح: وقف لأن القايمة خلصت ولا لأن التشغيل فشل
         }
     }
     fun toggle() { if (isPlaying || (wantPlay && !ready && mp != null)) pause() else resume() }
