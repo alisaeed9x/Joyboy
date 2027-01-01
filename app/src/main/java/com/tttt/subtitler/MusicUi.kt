@@ -1885,7 +1885,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         // (v469) D10 شريط قوائم التشغيل فوق مكتبة الموسيقى
         val plBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), 0) }
         plBar.addView(ui.button("🎶 قوائم التشغيل") { playlistsDialog() }, LinearLayout.LayoutParams(0, -2, 1f))
-        body.addView(plBar, LinearLayout.LayoutParams(-1, -2))
+        if (TvFocus.onCtx(act)) body.addView(plBar, LinearLayout.LayoutParams(-1, -2))   // (v2424) على الموبايل الزرار في صف أزرار الصفحة
         body.addView(lib.root, LinearLayout.LayoutParams(-1, 0, 1f))
         miniBar.addView(miniFill, FrameLayout.LayoutParams(0, -1, Gravity.START))
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(9), 0, ui.dp(6), 0) }
@@ -1915,6 +1915,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
 
         lib.onPlayFolder = { f -> playFolder(f) }
         lib.onSleep = { sleepDialog() }
+        lib.onPlaylists = { playlistsDialog() }
         lib.onGrant = { onGrant() }
         lib.onPull = { reload() }
         lib.onRefresh = { reload(true) }

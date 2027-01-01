@@ -175,6 +175,8 @@ class LibraryUi(
     private var neoHead: View? = null
     /** (v2330) مؤقت النوم بييجي من صفحة الموسيقى */
     var onSleep: (() -> Unit)? = null
+    /** (v2424) زرار «القوايم» في صف أزرار صفحة الموسيقى */
+    var onPlaylists: (() -> Unit)? = null
     /** (v2330) نيو: بطل الصفحة وتحته أزرار بعرض الصفحة */
     /** (v2335) الرسم المعتمد: شريط عرض صغير + تصفية، من غير زحمة */
     private fun neoHeader(): View = LinearLayout(act).apply {
@@ -212,16 +214,17 @@ class LibraryUi(
         }
         val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun add(v: View, w: Float) = row.addView(v, LinearLayout.LayoutParams(0, -2, w).apply { marginStart = ui.dp(2); marginEnd = ui.dp(2) })
-        if (audio && curFolder == null && !inRecents) {
-            add(chip("▶ الكل", true, false) { playPool(false) }, 1.1f)
-            add(chip("🔀", false, false) { playPool(true) }.apply { contentDescription = "عشوائي" }, 0.6f)
+        // (v2424 — طلب علي) الموسيقى بنفس تقسيمة الفيديوهات: من غير «تصفية» ولا «المزيد»، والقوايم مكان العشوائي
+        if (audio) {
+            if (curFolder == null && !inRecents) add(chip("▶ الكل", true, false) { playPool(false) }, 1f)
+            add(chip("🎶 القوايم", false, false) { onPlaylists?.invoke() }, 1f)
         }
         add(chip(VideoLib.sortLabelOf(sortKey()) + " ▾", false, false) { v -> popup(v, VideoLib.sortLabels.map { p -> p.second to { setSort(p.first) } }) }, 1.2f)
-        add(chip(if (smartFilter == null) "تصفية" else "تصفية ✕", smartFilter != null, false) { v ->
+        if (!audio) add(chip(if (smartFilter == null) "تصفية" else "تصفية ✕", smartFilter != null, false) { v ->
             if (smartFilter != null) setSmart(null) else popup(v, listOf("fav" to "⭐ المفضلة", "unwatched" to "🆕 غير مُشاهَد",
                 "progress" to "▶ قيد المشاهدة", "top" to "🌟 المقيّمة عاليًا").map { p -> p.second to { setSmart(p.first) } })
         }, 1f)
-        add(chip(if (audio) "⋯" else "⋯ المزيد", false, false) { v -> smartMenu(v) }, if (audio) 0.6f else 1f)
+        if (!audio) add(chip("⋯ المزيد", false, false) { v -> smartMenu(v) }, 1f)
         neoBar.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
     }
 
@@ -232,19 +235,10 @@ class LibraryUi(
         val by = all.associateBy { it.uri }
         val list = RecentSongs.list().mapNotNull { by[it] }.filter { RecKind.of(it) == RecKind.SONG }.take(12)
         if (list.isEmpty()) return
-        val d = act.resources.displayMetrics.density
-        val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        list.forEachIndexed { i, v ->
-            row.addView(ui.text((if (i == 0) "▶ كمّل: " else "🎵 ") + v.title, 12.5f, th.text, true).apply {
-                gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; isFocusable = true
-                setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4))
-                background = JbUi.surface(th, 14 * d, d, i == 0); Glass.pressable(this); setOnClickListener { playGo(v) }
-            }, LinearLayout.LayoutParams(ui.dp(if (i == 0) 190 else 130), ui.dp(42)).apply { marginEnd = ui.dp(8) })
-        }
-        allRailHost.addView(HorizontalScrollView(act).apply {
-            isHorizontalScrollBarEnabled = false; tag = SwipeFrame.NO_SWIPE
-            setPadding(0, ui.dp(2), 0, ui.dp(2)); addView(row)
-        }, FrameLayout.LayoutParams(-1, -2))
+        val songs = list.mapIndexed { i, v -> (if (i == 0) "▶ " + v.title else v.title) to { playGo(v) } }
+        val clear = { GAlert(act).setTitle("🗑 مسح السجل").setMessage("هيتمسح سجل «آخر المشغّلة» للأغاني. الأغاني نفسها مش هتتمسح.")
+            .setPositiveButton("مسح") { _, _ -> clearRecents() }.setNegativeButton("إلغاء", null).show(); Unit }
+        allRailHost.addView(AllRail.songStrip(act, ui, th, songs, clear), FrameLayout.LayoutParams(-1, -2))
     }
     private fun playPool(shuffle: Boolean) {
         val src = try { smartList(visible()) } catch (_: Exception) { visible() }
@@ -504,8 +498,16 @@ class LibraryUi(
         while (ck != null) { Cfg.put(K + "lib_last_f:" + ck, v.uri); ck = nodeIdx[ck]?.parentKey }   // (v299) زرار الاستكمال جوه فولدرات التوزيع الذكي
     }
     private fun updateResume() {
-        if (audio) { resumeBtn.visibility = View.GONE; return }   // صفحة الموسيقى: زرار «كمّل آخر فيديو» مالوش لازمة هنا
         val cf = curFolder
+        if (audio) {   // (v2424 — طلب علي) نفس زرار الاستكمال: آخر أغنية اتشغّلت (جوه فولدر: آخر أغنية منه)
+            val by = visible().associateBy { it.uri }
+            val v = if (inHidden) null else RecentSongs.list().asSequence().mapNotNull { by[it] }
+                .firstOrNull { if (cf == null) RecKind.of(it) == RecKind.SONG else inNode(cf, it) }
+            if (v == null) { resumeBtn.visibility = View.GONE; return }
+            resumeBtn.visibility = View.VISIBLE
+            resumeBtn.setOnClickListener { playGo(v) }
+            return
+        }
         // (v1851 — بطلب علي) على الرئيسية: الزرار بيفتح أحدث حاجة اتشغّلت بأي نوع (يوتيوب/متصفح/محلي)،
         // مش آخر ملف محلي. جوه فولدر بيفضل «كمّل آخر فيديو في الفولدر ده» زي ما هو.
         if (cf == null && !inHidden) {
@@ -605,7 +607,7 @@ class LibraryUi(
         // (v1983) تحميل ملفات الحالة في الخلفية — مفيش I/O على خيط الواجهة هنا
         loadStateBg()
         // الهيدر: العنوان يمين، وأزرار (رابط · فتح من الملفات · إعدادات · ريفريش) — الريفريش في أقصى الشمال
-        val head = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S4), ui.dp(if (audio) JT.S3 else 2), ui.dp(JT.S4), ui.dp(if (audio) JT.S1 else 0)) }
+        val head = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S4), ui.dp(2), ui.dp(JT.S4), 0) }
         head.addView(backV)
         // (v1597 — بطلب علي) زرار ☰ والقايمة الجانبية اتشالوا: محتوياتها اتنقلت — المصادر في srcBar، الفولدرات/الكل/تجميع ذكي في distBtn، الفلاتر والاختصارات في ⭐ تحت
         val tcol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; addView(titleTv); addView(subTv) }
