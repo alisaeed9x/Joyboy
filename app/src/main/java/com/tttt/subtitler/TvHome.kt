@@ -1443,7 +1443,7 @@ class TvActivity : Activity() {
             setPadding(ui.dp(10), ui.dp(9), ui.dp(10), 0)
         }
         if (!folder) cap.addView(ui.text(title, 13f, Color.WHITE, true).apply { maxLines = 2 })
-        if (sub.isNotBlank()) cap.addView(ui.text(sub, 11f, if (folder) Color.WHITE else th.muted).apply { maxLines = 1 })
+        if (sub.isNotBlank()) cap.addView(ui.text(sub, 13f, if (folder) Color.WHITE else th.muted).apply { maxLines = 1 })
         if (!folder) {
             // (v553) كارت فيديو شيك: تدريج غامق من تحت + الاسم والتفاصيل جوه الكارت دايمًا (والاسم بيفضل ظاهر وبيكبر لما الكارت يتركّز)
             val scrim = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x00000000, 0xB3000000.toInt(), 0xF2000000.toInt())) }
@@ -1454,7 +1454,7 @@ class TvActivity : Activity() {
             }
             val nameTv = ui.text(title, 13.5f, Color.WHITE, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setShadowLayer(6f, 0f, 1f, Color.BLACK) }
             txt.addView(nameTv)
-            if (sub.isNotBlank()) txt.addView(ui.text(sub, 11f, 0xFFC9CFDD.toInt()).apply { maxLines = 1; setPadding(0, ui.dp(2), 0, 0) })
+            if (sub.isNotBlank()) txt.addView(ui.text(sub, 13f, 0xFFC9CFDD.toInt()).apply { maxLines = 1; setPadding(0, ui.dp(2), 0, 0) })
             t.inner.addView(txt, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
             t.onFocus = { f -> nameTv.maxLines = if (f) 3 else 2; nameTv.textSize = if (f) 14.5f else 13.5f }
         }
@@ -1950,7 +1950,7 @@ class TvActivity : Activity() {
                 c.gravity = Gravity.CENTER
                 c.addView(ui.text(ar, 16f, if (isNext) th.primary else th.text, true).apply { gravity = Gravity.CENTER })
                 c.addView(ui.text(fmt12(res.times[k] ?: ""), 20f, th.text, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(4), 0, 0) })
-                if (isNext) c.addView(ui.text("◀ الجاية", 11f, th.primary).apply { gravity = Gravity.CENTER })
+                if (isNext) c.addView(ui.text("◀ الجاية", 13f, th.primary).apply { gravity = Gravity.CENTER })
             }, { })
         }
         body.addView(hrow(cards))
@@ -2761,7 +2761,7 @@ class TvActivity : Activity() {
             maxLines = 2; minLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; minWidth = 0
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(0, ui.dp(8), 0, 0)
         })
-        card.addView(ui.text(YtAge.line(v.channel, v.age), 11.5f, th.muted).apply {
+        card.addView(ui.text(YtAge.line(v.channel, v.age), 13f, th.muted).apply {
             maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(0, ui.dp(2), 0, 0)
         })
         t.inner.addView(card, FrameLayout.LayoutParams(-1, -2))
@@ -3094,7 +3094,7 @@ class TvActivity : Activity() {
             content.addView(sectionTitle("🔗 لينك"))
             content.addView(hrow(listOf(card(300, 92, { c ->
                 c.addView(ui.text("▶ افتح اللينك", 16f, th.text, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
-                c.addView(ui.text(lu.take(60), 11f, th.muted).apply { gravity = Gravity.CENTER; maxLines = 1; layoutDirection = View.LAYOUT_DIRECTION_LTR }, LinearLayout.LayoutParams(-1, -2))
+                c.addView(ui.text(lu.take(60), 13f, th.muted).apply { gravity = Gravity.CENTER; maxLines = 1; layoutDirection = View.LAYOUT_DIRECTION_LTR }, LinearLayout.LayoutParams(-1, -2))
             }, { openSearchLink(lu) }))))
         }
         val low = ql.lowercase()
@@ -3393,7 +3393,7 @@ class TvActivity : Activity() {
             c.gravity = Gravity.CENTER
             c.addView(ui.text(icon, 26f, th.primary, true).apply { gravity = Gravity.CENTER })
             c.addView(ui.text(title, 14f, th.text, true).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, ui.dp(4), 0, 0) })
-            c.addView(ui.text(sub, 11f, th.muted).apply { gravity = Gravity.CENTER; maxLines = 2 })
+            c.addView(ui.text(sub, 13f, th.muted).apply { gravity = Gravity.CENTER; maxLines = 2 })
         }, f)
         content.addView(sectionTitle("🗣 الترجمة"))
         val tr = listOf(

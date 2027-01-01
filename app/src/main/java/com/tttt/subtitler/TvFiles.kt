@@ -256,7 +256,7 @@ class TvFilesActivity : Activity() {
                 val ic = ui.text("", 24f, th.text); ic.tag = "ic"
                 val col = LinearLayout(this@TvFilesActivity).apply { orientation = LinearLayout.VERTICAL; tag = "col" }
                 col.addView(ui.text("", 14f, th.text, true).apply { tag = "t1"; maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE })
-                col.addView(ui.text("", 11.5f, th.muted).apply { tag = "t2"; maxLines = 1 })
+                col.addView(ui.text("", 13f, th.muted).apply { tag = "t2"; maxLines = 1 })
                 val dots = ui.text("⋮", 22f, th.muted, true).apply { tag = "dots"; gravity = Gravity.CENTER; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)); isClickable = true }
                 addView(chk, LinearLayout.LayoutParams(ui.dp(30), -2))
                 addView(ic, LinearLayout.LayoutParams(ui.dp(38), -2).apply { marginEnd = ui.dp(6) })
