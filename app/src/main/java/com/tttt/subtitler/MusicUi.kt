@@ -735,6 +735,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun bigMsg(t: String, loading: Boolean = false) {
         lyrBox.animate().cancel(); lyrBox.alpha = 1f
         lyrBox.removeAllViews(); lyrViews.clear(); trViews.clear(); lyrTr = null; lyrIdx = -2; lyr = null
+        if (tvMode && lyrOn) tvLyrLayout(false)   // (v2430 — طلب علي) مفيش كلمات (أو لسه بتتجاب) ← شكل الغلاف
         winSpin.stop()
         if (loading) {
             // (v298) لودينج بتاع ويندوز: 5 نقط بتلف وهو بيجيب الكلمات
@@ -956,6 +957,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     private fun showLyrics(r: LyricsResult) {
         winSpin.stop()
+        if (tvMode && lyrOn && lyrPanel.visibility != View.VISIBLE) tvLyrLayout(true)   // (v2430) جت الكلمات ← رجّع شكلها
         val trk = MusicEngine.current
         try { paintSrc() } catch (_: Throwable) {}
         val fresh = lyrBox.childCount == 0 || lyr == null   // (v315) أول ظهور (أو بعد لودينج/أغنية تانية): فيد ناعم بدل ما الكلمات تنط فجأة
