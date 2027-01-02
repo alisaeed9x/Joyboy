@@ -8372,7 +8372,7 @@ open class PlayerActivity : Activity(), Host {
                 if (st != Player.STATE_ENDED) { finishedMark = false; try { EndOverlay.hide() } catch (_: Throwable) {} }   // (v1056)
                 if (st == Player.STATE_READY) h.post { try { maybeEndCheck() } catch (e: Throwable) { LogStore.err("Player:endCheck", e) } }   // (v1056)
                 if (st == Player.STATE_READY) { ytBusy(false); castRecover = 0 }   // (v362) · (v767)
-                else if (st == Player.STATE_BUFFERING && !firstFrame && intent.getStringExtra("ytid") != null) ytBusy(true, "⏳ بيحمّل الفيديو…")
+                else if (st == Player.STATE_BUFFERING && !firstFrame && intent.getStringExtra("ytid") != null) ytBusy(true, "⏳ ٣/٣ · بيحمّل الفيديو…")
                 if (st == Player.STATE_READY) h.postDelayed({ checkIdentityDuration() }, 1500)
                 if (st == Player.STATE_READY) h.postDelayed({ try { webReadyNote() } catch (_: Throwable) {} }, 2500)   // (v2091)
                 // (v97) الفيديو خلص: لو اللوب شغّال يعيد من الأول، وإلا يروح للحلقة اللي بعدها (لو في)
@@ -8577,7 +8577,12 @@ open class PlayerActivity : Activity(), Host {
         override fun run() {
             if (isFinishing || isDestroyed || ytBusyV?.visibility != View.VISIBLE) return
             val sec = (System.currentTimeMillis() - ytBusyT0) / 1000L
-            ytBusyTv?.text = ytBusyMsg + (if (sec >= 2L) " · " + sec + " ث" else "")
+            // (v2434 — طلب علي) في مرحلة التحميل نبيّن الداتا وصلت ولا لأ
+            val got = if (!ytBusyMsg.contains("بيحمّل")) "" else try {
+                val x = player.exo(); val ms = if (x == null) 0L else x.bufferedPosition - x.currentPosition
+                if (ms >= 1000L) " · وصل " + (ms / 1000L) + " ث من الفيديو" else if (sec >= 2L) " · لسه مفيش داتا" else ""
+            } catch (_: Throwable) { "" }
+            ytBusyTv?.text = ytBusyMsg + got + (if (sec >= 2L) " · مستني " + sec + " ث" else "")
             h.postDelayed(this, 500L)
         }
     }
@@ -8605,7 +8610,7 @@ open class PlayerActivity : Activity(), Host {
     private fun startYtPend(fresh: Boolean = false) {
         val id = intent.getStringExtra("ytid") ?: return
         val tok = ++pendTok
-        h.post { try { setBuffering(true); ytBusy(true, "⏳ بجيب الفيديو…") } catch (_: Throwable) {} }
+        h.post { try { setBuffering(true); ytBusy(true, "⏳ ١/٣ · بتصل بيوتيوب…") } catch (_: Throwable) {} }
         Thread {
             // (v2278) محرك الجافاسكربت لازم ليوتيوب: على التلفزيون مفيش شريط تنزيل، وعلى الهوت سبوت ما بينزلش لوحده
             if (NetWait.isOnline(applicationContext) && !NativeLibs.presentId("j2v8")) try {
@@ -8638,7 +8643,7 @@ open class PlayerActivity : Activity(), Host {
                 pendingYt = false
                 liveSrc = got.live   // (v1868) بث مباشر: يتشغّل كـlive من غير كاش ولا استكمال
                 url = u; aurl = got.audio?.takeIf { it.isNotEmpty() }
-                try { ytBusy(true, "⏳ بيبدأ التشغيل…") } catch (_: Throwable) {}
+                try { ytBusy(true, "⏳ ٢/٣ · اتصلت ✓ وجبت الرابط، بفتحه…") } catch (_: Throwable) {}
                 try {
                     got.qlist.takeIf { it.isNotEmpty() }?.let { sj -> val qa = org.json.JSONArray(sj)
                         qOpts = (0 until qa.length()).map { qi -> val o = qa.getJSONObject(qi); YtExtract.Opt(o.optString("l"), o.optString("u"), o.optString("a").ifEmpty { null }, o.optInt("h")) }; parseATracks(sj) }
