@@ -213,6 +213,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             h.postDelayed(this, 4 * 60_000L)
             if (navSel != 1) { tvBadgeRefresh(true); try { YtNotify.mtPeek(act) } catch (_: Throwable) {} }   // (v575) · (v1107) عدّاد «الاشتراكات»
             if (root.visibility != View.VISIBLE || watch.isOpen || chan.isOpen || bgBusy || loadBusy) return
+        freshVisit()
             val st = cur ?: return
             if (st.vid != null || st.q != null || st.chUrl != null) return
             if (st.tab == 1) {
@@ -717,6 +718,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     /** (v1106) رجعت للتطبيق: لو صفحة «سجّل دخولك» لسه ظاهرة والدخول تم وإنت بره (أو الحالة اتغيّرت) → حمّل الصفحة فورًا من غير ما تنقل بين التابات */
     fun onAppResume() {
+        freshVisit()
         if (promptBox.visibility != View.VISIBLE) return
         val tab = cur?.tab ?: navSel
         if (tab != 0 && tab != 1) return
@@ -724,6 +726,17 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val ok = try { YtMtFeed.reset(); MtYt.signedIn() } catch (_: Throwable) { false }
             if (ok) { try { YtMtFeed.markSigned(true) } catch (_: Throwable) {}; act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed && promptBox.visibility == View.VISIBLE) { if (tab == 1) openSubs(true) else openTab(0) } } }
         }.also { it.isDaemon = true; it.start() }
+    }
+    private var seenVisit = 0
+    /** (v2435 — طلب علي) أول ما تدخل الرئيسية بعد ما كنت بره البرنامج: هات الجديد */
+    private fun freshVisit() {
+        if (seenVisit == AppVisit.n) return
+        val st = cur ?: return
+        if (st.tab != 0 || chipSel != 0 || st.vid != null || st.q != null || st.chUrl != null || watch.isOpen || chan.isOpen) return
+        seenVisit = AppVisit.n
+        val hist = YtStore.read(YtStore.HIST)
+        val going = if (YtMtFeed.usableCached()) YtMtFeed.refreshHomeAsync(hist) else YtNp.refreshHomeAsync(hist, YtStore.read(YtStore.SUBS))
+        if (going) bgLine(true)
     }
     /** (v1954) تجهيز مسبق: الرئيسية تتحمّل وهي مخفية، فأول دخول لتاب يوتيوب يلاقيها جاهزة */
     fun preload() { try { if (cur == null) openTab(landTab()) } catch (t: Throwable) { LogStore.err("YtProUi:preload", t) } }
