@@ -290,7 +290,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private val bSpeed = toolPill("⏩ 1×") { speedDialog() }
     private val bQueue = toolPill("📃 التالي") { openNext() }
     /** (v357) «التالي»: صوت يوتيوب ← قايمة البلاي ليست/المقترحة · غير كده ← قايمة التشغيل الحالية. بتتفتح من الزرار أو بسحب لفوق من أي مكان */
-    private fun openNext() { val yi = YtAudio.itemOf(MusicEngine.current); if (yi != null && onYtPlay != null) YtNext.show(act, ui, th, yi.id) { n -> onYtPlay?.invoke(n) } else queueDialog() }
+    private fun openNext() { if (tvMode) { tvQueueToggle(null); return }; val yi = YtAudio.itemOf(MusicEngine.current); if (yi != null && onYtPlay != null) YtNext.show(act, ui, th, yi.id) { n -> onYtPlay?.invoke(n) } else queueDialog() }
     private var lastToolSig = ""
     private var lastVp = -1
     private fun speedLabel(s: Float): String = if (s == s.toInt().toFloat()) s.toInt().toString() + "×" else String.format(java.util.Locale.US, "%.2f", s).trimEnd('0') + "×"
@@ -1068,17 +1068,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     /** (v2408) فتح/قفل لوحة الطابور — والتركيز بيرجع لزرار الفتح، والموسيقى ما بتتأثرش */
-    private fun tvQueueToggle(anchor: View?) {
-        val p = tvQueuePanel ?: return
-        val open = p.visibility != View.VISIBLE
-        p.visibility = if (open) View.VISIBLE else View.GONE
-        if (open) {
-            tvListSig = ""
-            tvListCol?.let { tvSongs(it) }
-            p.post { try { (tvListCol?.getChildAt(MusicEngine.idx.coerceAtLeast(0)) ?: tvListCol?.getChildAt(0) ?: p).requestFocus() } catch (_: Throwable) {} }
-        } else {
-            p.post { try { anchor?.requestFocus() } catch (_: Throwable) {} }
-        }
+    private fun tvQueueToggle(anchor: View?) {   // (v2430) الطابور نافذة لوحدها: «رجوع» يقفلها والكلمات اللي وراها ما تتداسش
+        TvMusicMenu.songs(act, "📃 الطابور", MusicEngine.queue, MusicEngine.idx)
     }
 
     private fun tvFocusGraph() {
