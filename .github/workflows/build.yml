@@ -237,9 +237,8 @@ jobs:
           name: ${{ steps.art.outputs.name }}
           path: app/build/outputs/apk/debug/*.apk
       - name: Publish Release
-        # (v1921) النشر من main بس: أي push لفرع كان بينشر release حقيقي للمستخدمين
-        # (حصل فعلاً: فرع instinct/size-audit-1 نشر build-1424 بالغلط واتمسح).
-        if: success() && steps.chg.outputs.app == 'true' && steps.tests.outputs.result == 'passed' && github.ref == 'refs/heads/main'
+        # (v2424 — طلب علي) الريليز من أي فرع عشان البرنامج يلقطه. الفرع مكتوب في العنوان.
+        if: success() && steps.chg.outputs.app == 'true' && steps.tests.outputs.result == 'passed'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -269,7 +268,7 @@ jobs:
           [ -s NOTES.md ] || cp "CHANGES_v${VER}.md" NOTES.md
           head -c 100000 NOTES.md | iconv -c -f UTF-8 -t UTF-8 > NOTES_cut.md
           FLAGS="--latest"
-          if [ "${{ github.ref_name }}" != "main" ]; then FLAGS="--prerelease"; fi
+          if [ "${{ github.ref_name }}" != "main" ]; then FLAGS="--latest=false"; fi
           gh release create "build-${{ github.run_number }}" "${OUTS[@]}" \
             --target "${{ github.sha }}" \
             --title "Joyboy v${NAME} (build ${{ github.run_number }}) · ${{ github.ref_name }}" \
