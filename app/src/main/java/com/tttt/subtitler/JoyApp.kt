@@ -77,6 +77,7 @@ class JoyApp : Application() {
             try { h.loadSessionAnchor(this) } catch (_: Throwable) {}   // (v2094) مرساة الجلسة بتفضل بعد إعادة تشغيل التطبيق
             h.panicQuick = { try { PlayerHub.panicClose(); LocalDock.close() } catch (_: Throwable) {} }   // (v2183)
             h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
+                try { MirrorService.stop(a) } catch (_: Throwable) {}   // (v2426) وقف عرض الشاشة
                 try { PlayerHub.panicClose() } catch (_: Throwable) {}
                 try { LocalDock.close() } catch (_: Throwable) {}
                 try { NavSnap.forget() } catch (_: Throwable) {}

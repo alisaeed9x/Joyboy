@@ -316,6 +316,12 @@ object TvLink {
             "/music" -> musicCmd(r)
             "/kept" -> ok(TvKeep.handle(app, try { JSONObject(String(r.body, Charsets.UTF_8)) } catch (_: Throwable) { JSONObject() }))   // (v2422)
             "/open" -> open(r)
+            "/mirror" -> {   // (v2426) عرض شاشة الموبايل
+                val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
+                val ip = r.peer
+                h.post { try { app.startActivity(Intent(app, MirrorShowActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("ip", ip).putExtra("port", j.optInt("port")).putExtra("token", j.optString("token"))) } catch (e: Throwable) { LogStore.err("TvLink:mirror", e) } }
+                ok(JSONObject())
+            }
             "/ytfeed" -> { val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }; YtFeedStore.put(app, j); ok(JSONObject().put("n", YtFeedStore.subs.size + YtFeedStore.home.size)) }   // (v929) قوايم يوتيوب من MeeTube على الموبايل
             "/recent" -> recentList()           // (v678) آخر المشغّلة على التلفزيون (لقايمة الريموت)
             "/recent/play" -> recentPlay(r)     // (v678) تشغيل واحد منها على التلفزيون

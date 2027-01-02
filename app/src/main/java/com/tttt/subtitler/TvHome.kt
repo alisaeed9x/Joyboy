@@ -1677,7 +1677,8 @@ class TvActivity : Activity() {
         val px = ui.dp(iconDp())
         return listOf(
             dockItem(builtinIcon("▶", 0xFFE62117.toInt(), px), "يوتيوب", 0xFFE62117.toInt(), { showYtPage() }),
-            dockItem(builtinIcon("🎵", 0xFF8E44AD.toInt(), px), "الموسيقى", 0xFF8E44AD.toInt(), { showMusicPage() }))
+            dockItem(builtinIcon("🎵", 0xFF8E44AD.toInt(), px), "الموسيقى", 0xFF8E44AD.toInt(), { showMusicPage() }),
+            dockItem(builtinIcon("📤", 0xFF1E88E5.toInt(), px), "نقل الملفات", 0xFF1E88E5.toInt(), { startActivity(Intent(this, FileTransferActivity::class.java)) }))
     }
 
     private fun pinnedApps(): List<String> = Cfg.str("tv_pin_apps", "").split("\n").map { it.trim() }.filter { it.isNotEmpty() }
@@ -2934,6 +2935,7 @@ class TvActivity : Activity() {
             val items = ArrayList<TvAppItem>()
             items.add(TvAppItem("يوتيوب", builtinIcon("▶", 0xFFE62117.toInt(), px), 0xFFE62117.toInt(), { showYtPage() }))
             items.add(TvAppItem("الموسيقى", builtinIcon("🎵", 0xFF8E44AD.toInt(), px), 0xFF8E44AD.toInt(), { showMusicPage() }))
+            items.add(TvAppItem("نقل الملفات", builtinIcon("📤", 0xFF1E88E5.toInt(), px), 0xFF1E88E5.toInt(), { startActivity(Intent(this, FileTransferActivity::class.java)) }))
             ess.forEach { ri ->
                 val pkg = ri.activityInfo.packageName
                 var ref: TvAppItem? = null

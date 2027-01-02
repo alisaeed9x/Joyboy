@@ -510,3 +510,5 @@ com/tttt/subtitler/TvConn.kt
 com/tttt/subtitler/TvLinkFg.kt
 com/tttt/subtitler/LinkBanner.kt
 com/tttt/subtitler/TvKeep.kt
+com/tttt/subtitler/MirrorSend.kt
+com/tttt/subtitler/MirrorShow.kt

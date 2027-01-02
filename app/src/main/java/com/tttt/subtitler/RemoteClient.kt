@@ -477,6 +477,9 @@ object RemoteClient {
         return Pair(c, String(b, Charsets.UTF_8))
     }
 
+    /** (v2426) بيطلب من التلفزيون يفتح شاشة العرض */
+    fun mirrorCmd(body: JSONObject): Pair<Int, String> = post("/mirror", body)
+
     private fun post(path: String, body: JSONObject): Pair<Int, String> {
         val tv = current ?: return Pair(-1, "مش متصل بتلفزيون")
         return call(tv.ip, tv.port, path, body.toString(), tv.token, 4000)
