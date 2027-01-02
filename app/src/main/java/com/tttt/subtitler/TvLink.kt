@@ -585,7 +585,7 @@ object TvLink {
             val arr = j.optJSONArray("items") ?: return err(403, "bad")
             TvAudio.lib = (0 until arr.length()).mapNotNull { n -> arr.optJSONObject(n)?.let { o -> o.optString("url").takeIf { it.startsWith("http") }?.let { u ->
                 val b = Links.trackOf(u, o.optString("title"))
-                Track(b.id, u, b.title, o.optString("artist"), o.optLong("dur", 0L), "lnk", "لينكات") } } }
+                Track(b.id, u, b.title, o.optString("artist"), o.optLong("dur", 0L), "phone", o.optString("folder").ifBlank { "الموبايل" }) } } }
             h.post { try { TvAudio.onLib?.invoke(); TvAudio.onLib = null } catch (e: Throwable) { LogStore.err("TvLink:lib", e) } }
             return ok()
         }

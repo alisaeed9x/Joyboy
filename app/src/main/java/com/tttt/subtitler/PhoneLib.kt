@@ -23,7 +23,7 @@ object PhoneLib {
                 for (t in all.sortedBy { it.title.lowercase() }) {
                     if (arr.length() >= 300) break
                     val url = CastServer.publishMore(app, t.uri) ?: continue
-                    arr.put(JSONObject().put("url", url).put("title", t.title).put("artist", t.artist).put("dur", t.durMs))
+                    arr.put(JSONObject().put("url", url).put("title", t.title).put("artist", t.artist).put("dur", t.durMs).put("folder", t.folderName))
                 }
                 if (arr.length() == 0) return@Thread
                 CastFg.start(app)   // عشان الملفات تفضل متاحة والشاشة مقفولة
