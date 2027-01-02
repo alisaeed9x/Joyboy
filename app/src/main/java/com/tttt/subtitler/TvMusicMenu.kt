@@ -117,16 +117,21 @@ object TvMusicMenu {
     }
 
     /** كل الموسيقى: قوايمي، وبعدين فولدرات التلفزيون، وبعدين فولدرات الموبايل */
-    fun library(a: Activity) {
+    fun library(a: Activity, ask: Boolean = true) {
         val w = Win(a, "🎵 قائمة الموسيقى", 420)
         val tv = tvTracks(a)
         val phone = TvAudio.lib
         for ((name, list) in saved(tv, phone)) w.line("⭐ $name (${list.size})") { songs(a, name, list) }
         for ((name, list) in tv.groupBy { it.folderName }) w.line("📺 $name (${list.size})") { songs(a, "📺 $name", list) }
         for ((name, list) in phone.groupBy { it.folderName }) w.line("📱 $name (${list.size})") { songs(a, "📱 $name", list) }
-        if (phone.isEmpty()) {
+        // (v2431 — طلب علي) أغاني الموبايل بتتجاب لوحدها من غير زرار
+        if (ask && phone.isEmpty() && TvLink.phoneOn()) {
+            TvAudio.onLib = { if (w.d.isShowing && !a.isDestroyed) { w.d.dismiss(); library(a, false) } }
+            TvAudio.wantLib = true
+            w.note("⏳ بجيب أغاني الموبايل…")
+        } else if (phone.isEmpty()) {
             if (TvLink.phoneOn()) w.line("📱 هات أغاني الموبايل") {
-                TvAudio.onLib = { if (w.d.isShowing && !a.isDestroyed) { w.d.dismiss(); library(a) } }
+                TvAudio.onLib = { if (w.d.isShowing && !a.isDestroyed) { w.d.dismiss(); library(a, false) } }
                 TvAudio.wantLib = true
                 Notice.show(a, "⏳ بجيب أغاني الموبايل…", 2500L)
             } else w.note("📱 الموبايل مش متصل")

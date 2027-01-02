@@ -735,7 +735,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun bigMsg(t: String, loading: Boolean = false) {
         lyrBox.animate().cancel(); lyrBox.alpha = 1f
         lyrBox.removeAllViews(); lyrViews.clear(); trViews.clear(); lyrTr = null; lyrIdx = -2; lyr = null
-        if (tvMode && lyrOn) tvLyrLayout(false)   // (v2430 — طلب علي) مفيش كلمات (أو لسه بتتجاب) ← شكل الغلاف
+        if (tvMode && lyrOn) { tvLyrLayout(false); if (!loading) quiet(t, 2000L) }   // (v2430) شكل الغلاف + (v2431) رسالة قصيرة
         winSpin.stop()
         if (loading) {
             // (v298) لودينج بتاع ويندوز: 5 نقط بتلف وهو بيجيب الكلمات

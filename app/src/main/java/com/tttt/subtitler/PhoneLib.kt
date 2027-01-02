@@ -21,7 +21,7 @@ object PhoneLib {
                     Cfg.put("cast_secret", ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) })
                 val arr = JSONArray()
                 for (t in all.sortedBy { it.title.lowercase() }) {
-                    if (arr.length() >= 300) break
+                    if (arr.length() >= 1500) break
                     val url = CastServer.publishMore(app, t.uri) ?: continue
                     arr.put(JSONObject().put("url", url).put("title", t.title).put("artist", t.artist).put("dur", t.durMs).put("folder", t.folderName))
                 }

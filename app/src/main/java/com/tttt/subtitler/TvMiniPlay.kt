@@ -49,6 +49,7 @@ object TvMiniPlay {
 
     /** يتركّب مرة واحدة مع TvActivity. audio = مشغّل الصوت الكامل · video = مشغّل الفيديو · pad = مساحة تتحجز تحت الشريط */
     fun attach(a: Activity, host: FrameLayout, audio: () -> Unit, video: () -> Unit, pad: (Int) -> Unit) {
+        try { hook(a) } catch (e: Throwable) { LogStore.err("TvMiniPlay:hook", e) }
         if (ref?.get() === a && card != null) return
         detach(ref?.get())
         ref = WeakReference(a)
@@ -91,6 +92,7 @@ object TvMiniPlay {
         detach(ref?.get())
         ref = WeakReference(a)
         hostRef = WeakReference(deco)
+        hook(a)
         onAudio = { openMusic(a) }
         onVideo = null
         onPad = null
@@ -180,6 +182,35 @@ object TvMiniPlay {
         return root
     }
 
+    /** (v2431 — طلب علي) OK مطوّلة من أي شاشة والموسيقى شغالة = لوحة التحكم (الشريط بيختفي ومابيتوصلش بالريموت) */
+    private class OkHold(val orig: android.view.Window.Callback, val act: WeakReference<Activity>) : android.view.Window.Callback by orig {
+        private var fired = false
+        override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
+            val ok = e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == android.view.KeyEvent.KEYCODE_ENTER
+            val a = act.get()
+            if (ok && a != null) {
+                if (e.action == android.view.KeyEvent.ACTION_DOWN) {
+                    if (e.repeatCount == 0) fired = false
+                    else if (fired) return true
+                    else if (e.eventTime - e.downTime >= LONG_PRESS_MS && MusicEngine.current != null &&
+                        a.intent?.getBooleanExtra("tv_music", false) != true && a.currentFocus?.isLongClickable != true) {
+                        fired = true; menu(a); return true
+                    }
+                } else if (fired) {
+                    fired = false
+                    return orig.dispatchKeyEvent(android.view.KeyEvent.changeFlags(e, e.flags or android.view.KeyEvent.FLAG_CANCELED))
+                }
+            }
+            return orig.dispatchKeyEvent(e)
+        }
+    }
+
+    private fun hook(a: Activity) {
+        val w = a.window ?: return
+        val cb = w.callback ?: return
+        if (cb !is OkHold) w.callback = OkHold(cb, WeakReference(a))
+    }
+
     private fun menu(a: Activity) {
         TvMusicMenu.controls(a, { full(a) }) {
             stopNow(a)
@@ -245,7 +276,7 @@ object TvMiniPlay {
         val artist = try { t.artist } catch (_: Throwable) { "" }
         val txt = when {
             lost -> "⚠ الاتصال فصل · " + t.title
-            MusicEngine.isPlaying -> "🎵 الآن يتم تشغيل: " + t.title + (if (artist.isNotBlank()) " – " + artist else "")
+            MusicEngine.isPlaying -> "🎵 الآن يتم تشغيل: " + t.title + (if (artist.isNotBlank()) " – " + artist else "") + " · OK مطوّلة للتحكم"
             else -> "⏸ واقفة: " + t.title + (if (artist.isNotBlank()) " – " + artist else "")
         }
         if (line?.text?.toString() != txt) line?.text = txt
