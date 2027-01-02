@@ -161,6 +161,8 @@ jobs:
             --tests 'devtests.wordgaptest.WordGapJUnit'
             --tests 'devtests.songskiptest.SongSkipJUnit'
             --tests 'devtests.savedlinestest.SavedLinesJUnit'
+            --tests 'devtests.artpicktest.ArtPickTest'
+            --tests 'devtests.tvconntest.TvConnTest'
             --tests 'devtests.pairtest.MinimalPairsJUnit'
             --tests 'devtests.learnbackuptest.LearnBackupJUnit'
             --tests 'devtests.epprogresstest.EpProgressJUnit'
