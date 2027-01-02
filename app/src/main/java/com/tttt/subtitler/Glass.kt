@@ -212,6 +212,7 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
         seq++; closing = false
         if (!plain) Glass.styleWindow(this)
         try { TvFocus.attachWindow(context, window, Glass.theme().primary) } catch (_: Throwable) {}   // (v477 م3)
+        try { window?.setWindowAnimations(0) } catch (_: Throwable) {}   // (v2433 — طلب علي) من غير حركة أندرويد: حركة البرنامج بس
         super.show()
         showing.add(this)   // (v1312)
         try { if (sheet) Glass.slideIn(this) else Glass.enter(this) } catch (_: Throwable) {}

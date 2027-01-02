@@ -1300,7 +1300,7 @@ object PlayerPad {
             d.window?.apply {
                 setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0)); setGravity(Gravity.BOTTOM)
                 setLayout(-1, (dm.heightPixels * 0.92f).toInt()); addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND); setDimAmount(0.55f)
-                attributes = attributes.also { it.windowAnimations = android.R.style.Animation_InputMethod }
+                attributes = attributes.also { it.windowAnimations = 0 }
             }
             d.setOnDismissListener {
                 closed = true; hh.removeCallbacksAndMessages(null)

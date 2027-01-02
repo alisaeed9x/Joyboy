@@ -91,18 +91,30 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     // (v1304) Shimmer skeleton: كروت رمادية وامضة بشكل القايمة وقت التحميل (زي يوتيوب) ورا اللودر
     private val skelBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE; setBackgroundColor(YtSkin.bg); layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), 0) }
     private val skelAnim = android.animation.ValueAnimator.ofFloat(0.45f, 1f).apply { duration = 750; repeatMode = android.animation.ValueAnimator.REVERSE; repeatCount = android.animation.ValueAnimator.INFINITE; addUpdateListener { skelBox.alpha = it.animatedValue as Float } }
+    // (v2433 — طلب علي) السكلتون بنفس مقاس وتقسيمة كارت الفيديو: صورة 16:9 بعرض العمود، وتحتها دايرة القناة وسطرين
+    private fun skelBlock(radius: Int): View = View(act).apply { background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(radius).toFloat() } }
     private fun skelBuild() {
-        for (r in 0 until 6) {
-            val rowV = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-            rowV.addView(View(act).apply { background = JbUi.yt(ui, 10, false, GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(10).toFloat() }) }, LinearLayout.LayoutParams(ui.dp(150), ui.dp(86)))
-            val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), 0, 0) }
-            col.addView(View(act).apply { background = JbUi.yt(ui, 7, false, GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(7).toFloat() }) }, LinearLayout.LayoutParams(-1, ui.dp(14)).apply { marginEnd = ui.dp(48) })
-            col.addView(View(act).apply { background = JbUi.yt(ui, 6, false, GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(6).toFloat() }) }, LinearLayout.LayoutParams(-1, ui.dp(11)).apply { topMargin = ui.dp(10); marginEnd = ui.dp(130) })
-            rowV.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-            skelBox.addView(rowV, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(6), 0, ui.dp(6)) })
+        skelBox.removeAllViews()
+        val cols = lv.numColumns.coerceIn(1, 4)
+        val colW = if (cols == 1) cardW() else (act.resources.displayMetrics.widthPixels - ui.dp(16) * (cols + 1)) / cols
+        for (r in 0 until (if (cols == 1) 3 else 4)) {
+            val line = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            for (c in 0 until cols) {
+                val card = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+                card.addView(skelBlock(if (cols == 1) 0 else 10), LinearLayout.LayoutParams(-1, colW * 9 / 16))
+                val info = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(4), ui.dp(12), ui.dp(12), ui.dp(16)) }
+                info.addView(skelBlock(18), LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)).apply { marginEnd = ui.dp(12) })
+                val text = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+                text.addView(skelBlock(7), LinearLayout.LayoutParams(-1, ui.dp(14)))
+                text.addView(skelBlock(6), LinearLayout.LayoutParams(-1, ui.dp(11)).apply { topMargin = ui.dp(8); marginEnd = ui.dp(56) })
+                info.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
+                card.addView(info, LinearLayout.LayoutParams(-1, -2))
+                line.addView(card, LinearLayout.LayoutParams(0, -2, 1f).apply { if (cols > 1) { marginStart = ui.dp(8); marginEnd = ui.dp(8) } })
+            }
+            skelBox.addView(line, LinearLayout.LayoutParams(-1, -2))
         }
     }
-    private fun spin(on: Boolean) { if (on) { spinBox.visibility = View.VISIBLE; spinDr.start(); skelBox.visibility = View.VISIBLE; skelAnim.start() } else { spinBox.visibility = View.GONE; spinDr.stop(); skelBox.visibility = View.GONE; skelAnim.cancel() }; loadBusy = on; updateLine() }
+    private fun spin(on: Boolean) { if (on) { spinBox.visibility = View.VISIBLE; spinDr.start(); skelBuild(); skelBox.visibility = View.VISIBLE; skelAnim.start() } else { spinBox.visibility = View.GONE; spinDr.stop(); skelBox.visibility = View.GONE; skelAnim.cancel() }; loadBusy = on; updateLine() }
 
     // (v407) الخط الأزرق الرفيع فوق (تحميل صفحة أو تحديث خلفي) + كبسولة «⬆ فيديوهات جديدة» لما التحديث الخلفي يجيب جديد وإنت نازل في القايمة
     private val topLine = YtTopLine(act)
