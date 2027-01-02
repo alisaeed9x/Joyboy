@@ -287,83 +287,51 @@ class FileTransferActivity : Activity() {
 
     private fun buildFiles(mode: String): View = filesFor(mode)
 
+    /** (v2425 — طلب علي) الرئيسية المبسّطة: إرسال · استقبال · (على الموبايل) التلفزيون. الباقي في ⚙ */
     private fun buildHome(): View {
         val root = col()
-        val gear = btn("⚙") { homeMenu() }
-        val logo = TextView(this).apply {
-            text = "📲"; textSize = if (tvMode) 30f else 26f; gravity = Gravity.CENTER
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(th.primary, th.accent)).apply { cornerRadius = ui.dp(16).toFloat() }
-        }
-        val hd = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        hd.addView(logo, lp(ui.dp(if (tvMode) 64 else 54), ui.dp(if (tvMode) 64 else 54)).apply { marginEnd = ui.dp(10) })
-        val tc = col()
-        tc.addView(ui.text("مركز إرسال واستقبال البيانات", if (tvMode) 28f else 20f, th.text, true))
-        tc.addView(ui.text(if (tvMode) "بين التلفزيون والموبايل" else "موبايل · تلفزيون · كمبيوتر · آيفون · بلوتوث", if (tvMode) 16f else 12.5f, th.muted))
-        hd.addView(tc, lp(0, -2, 1f))
-        hd.addView(gear, lp(-2, -2))
-        root.addView(hd, lp(-1, -2))
-
+        root.addView(header("نقل الملفات", "جهازك ظاهر باسم «" + FtIdentity.name() + "»", btn("⚙") { homeMenu() }))
         val body = col()
         val live = col()
         body.addView(live, lp(-1, -2).apply { topMargin = ui.dp(8) })
-        fun fillLive() {
-            live.removeAllViews()
-            for (s in FtHub.sessions.filter { it.active }.take(3)) {
-                val pend = !s.outgoing && s.status == FtSession.WAITING && s.decision == 0
-                val t = if (pend) "📥 طلب من «" + s.peerName + "» — " + s.files.size + " ملف · اضغط للرد"
-                else (if (s.outgoing) "📤 بيتبعت لـ «" else "📥 بيستقبل من «") + s.peerName + "» · " + s.percent() + "%"
-                val v = ui.text(t, if (tvMode) 16f else 13.5f, th.text, true).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)) }
-                styleFocus(v, th.card, 14, true)
-                v.setOnClickListener { go("progress") { buildProgress(s) } }
-                live.addView(v, lp(-1, -2).apply { bottomMargin = ui.dp(6) })
-            }
-        }
-        fillLive(); updater = { fillLive() }
+        fillLiveInto(live); updater = { fillLiveInto(live) }
 
-        class Card(val icon: String, val title: String, val desc: String, val c: Int, val act: () -> Unit)
-        val cards = ArrayList<Card>()
-        val p0 = th.primary
-        if (tvMode) {
-            cards.add(Card("📤", "إرسال", "ابعت ملفات من التلفزيون لموبايل قريب", p0) { homeMode("tv2m") })
-            cards.add(Card("📥", "استقبال", "استقبل ملفات من موبايل قريب", hueShift(p0, 38f)) { go("recv") { buildReceive() } })
+        fun tile(icon: String, title: String, sub: String, primary: Boolean, f: () -> Unit): View = col().apply {
+            gravity = Gravity.CENTER; setPadding(ui.dp(10), ui.dp(18), ui.dp(10), ui.dp(18)); minimumHeight = ui.dp(if (tvMode) 220 else 150)
+            val ink = if (primary) onPrimary else th.text
+            addView(ui.text(icon, if (tvMode) 52f else 38f, ink, true).apply { gravity = Gravity.CENTER })
+            addView(ui.text(title, if (tvMode) 26f else 19f, ink, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(8), 0, ui.dp(2)) })
+            addView(ui.text(sub, if (tvMode) 15f else 12f, if (primary) onPrimary else th.muted).apply { gravity = Gravity.CENTER })
+            styleFocus(this, if (primary) th.primary else th.card, 22, primary)
+            setOnClickListener { f() }
+        }
+        val two = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        val send = tile("📤", "إرسال", if (tvMode) "لموبايل قريب" else "لأي جهاز قريب", true) { homeMode(if (tvMode) "tv2m" else "send") }
+        two.addView(send, lp(0, -1, 1f).apply { marginEnd = ui.dp(6) })
+        two.addView(tile("📥", "استقبال", "خلّي الأجهزة تبعتلك", false) { go("recv") { buildReceive() } }, lp(0, -1, 1f).apply { marginStart = ui.dp(6) })
+        body.addView(two, lp(-1, -2).apply { topMargin = ui.dp(10) })
+
+        if (!tvMode) {
+            fun line(icon: String, title: String, sub: String, f: () -> Unit) {
+                val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)) }
+                r.addView(ui.text(icon, 24f, th.text), lp(-2, -2).apply { marginEnd = ui.dp(12) })
+                val c = col(); c.addView(ui.text(title, 15.5f, th.text, true)); c.addView(ui.text(sub, 12f, th.muted))
+                r.addView(c, lp(0, -2, 1f))
+                styleFocus(r, th.card, 16)
+                r.setOnClickListener { f() }
+                body.addView(r, lp(-1, -2).apply { topMargin = ui.dp(8) })
+            }
+            body.addView(ui.text("📺 التلفزيون", 14f, th.muted, true).apply { setPadding(ui.dp(4), ui.dp(18), 0, 0) })
+            line("⬆", "ابعت للتلفزيون", "اختار الملفات") { homeMode("m2tv") }
+            line("⬇", "هات من التلفزيون", "اتصفح ونزّل") { homeMode("tv2m") }
         } else {
-            // (v855) زرارين بس: إرسال (بيلقط الأجهزة المناسبة للي اخترته لوحده) + استقبال، وزرار اقتران بلوتوث
-            // (v2364) طريق مباشر للتلفزيون في الاتجاهين
-            cards.add(Card("📺", "ابعت للتلفزيون", "اختار الملفات ودوس على التلفزيون", hueShift(p0, 70f)) { homeMode("m2tv") })
-            cards.add(Card("📲", "هات من التلفزيون", "اتصفح ملفات التلفزيون ونزّلها", hueShift(p0, -70f)) { homeMode("tv2m") })
-            cards.add(Card("📤", "إرسال", "اختار الملفات والأجهزة المناسبة بتظهر لوحدها — موبايل · تلفزيون · كمبيوتر · آيفون", p0) { homeMode("send") })
-            cards.add(Card("📥", "استقبال", "جاهز تستقبل من أي جهاز — وكمان من الآيفون", hueShift(p0, 38f)) { go("recv") { buildReceive() } })
-            cards.add(Card("\uE001", "اقتران جهاز بلوتوث", "عربية · سماعة · ساعة · سبيكر · أي جهاز", hueShift(p0, -42f)) { go("btpair") { buildBtPair() } })
+            val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            bar.addView(btn("🕘 السجل") { go("history") { buildHistory() } }, lp(-2, -2).apply { marginEnd = ui.dp(10) })
+            bar.addView(btn("🪪 الاسم والأجهزة") { go("settings") { buildSettings() } }, lp(-2, -2))
+            body.addView(bar, lp(-1, -2).apply { topMargin = ui.dp(18) })
+            send.postDelayed({ send.requestFocus() }, 150L)
         }
-
-        val per = if (tvMode) 4 else 2
-        var rowL: LinearLayout? = null
-        for ((i, c) in cards.withIndex()) {
-            if (i % per == 0) { rowL = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }; body.addView(rowL, lp(-1, -2).apply { topMargin = ui.dp(10) }) }
-            val cv = col().apply { setPadding(ui.dp(12), ui.dp(18), ui.dp(12), ui.dp(16)); gravity = Gravity.CENTER_HORIZONTAL; minimumHeight = ui.dp(if (tvMode) 190 else 160) }
-            cv.addView(TextView(this).apply { text = c.icon; textSize = if (tvMode) 40f else 36f; gravity = Gravity.CENTER })
-            cv.addView(ui.text(c.title, if (tvMode) 19f else 15.5f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(10), 0, ui.dp(3)) })
-            cv.addView(ui.text(c.desc, if (tvMode) 14f else 11.5f, 0xCCFFFFFF.toInt()).apply { gravity = Gravity.CENTER })
-            cv.isFocusable = true; cv.isClickable = true
-            fun paint(f: Boolean) {
-                cv.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(c.c, darker(c.c, 0.62f))).apply {
-                    cornerRadius = ui.dp(22).toFloat(); if (f) setStroke(ui.dp(3), Color.WHITE)
-                }
-                cv.animate().scaleX(if (f) 1.04f else 1f).scaleY(if (f) 1.04f else 1f).setDuration(110).start()
-            }
-            paint(false)
-            cv.setOnFocusChangeListener { _, f -> paint(f) }
-            cv.setOnClickListener { c.act() }
-            rowL!!.addView(cv, lp(0, -2, 1f).apply { setMargins(ui.dp(5), 0, ui.dp(5), 0) })
-        }
-        if (cards.size % per != 0 && !tvMode) rowL?.addView(View(this), lp(0, 1, 1f))
-
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        bar.addView(btn("🕘 سجل النقل") { go("history") { buildHistory() } }, lp(0, -2, 1f).apply { marginEnd = ui.dp(4) })
-        bar.addView(btn("🪪 الاسم والأجهزة") { go("settings") { buildSettings() } }, lp(0, -2, 1f))
-        body.addView(bar, lp(-1, -2).apply { topMargin = ui.dp(14) })
-        body.addView(ui.text(lanLine(), if (tvMode) 15f else 12f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(14), 0, 0) })
-        body.addView(ui.text("🔒 الاتصال مشفّر وكل استقبال بيستنى موافقتك — شغّال من غير إنترنت", if (tvMode) 14f else 11.5f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(4), 0, 0) })
+        body.addView(ui.text(lanLine(), if (tvMode) 15f else 12f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(18), 0, ui.dp(12)) })
         root.addView(scroll(body), lp(-1, 0, 1f))
         return root
     }
@@ -377,7 +345,10 @@ class FileTransferActivity : Activity() {
         val labels = ArrayList<String>(); val acts = ArrayList<() -> Unit>()
         labels.add("🕘 سجل النقل"); acts.add { go("history") { buildHistory() } }
         labels.add("🪪 الهوية والإعدادات"); acts.add { go("settings") { buildSettings() } }
-        if (!tvMode) { labels.add("📲 ملفات التلفزيون"); acts.add { radarMode = "tv2m"; go("radar") { buildRadar() } } }
+        if (!tvMode) {
+            labels.add("🍎 استقبال من آيفون / متصفح (QR)"); acts.add { FtWeb.showDialog(this, ui, th, emptyList()) }
+            labels.add("🔵 اقتران جهاز بلوتوث"); acts.add { go("btpair") { buildBtPair() } }
+        }
         GAlert(this).setItems(labels.toTypedArray()) { _, i -> acts[i]() }.setNegativeButton("إغلاق", null).show()
     }
 
@@ -407,7 +378,7 @@ class FileTransferActivity : Activity() {
         val rv = FtRadarView(this, th).apply { meName = FtIdentity.name(); meType = FtIdentity.type(); onPick = { id -> peers[id]?.let { onPeer(it) } } }
         radar = rv
         // (v654) الرادار كبير: على الموبايل ياخد الشاشة كلها والأجهزة بتتدوس عليه مباشرة؛ على التلفزيون القايمة تحته للـD-pad
-        root.addView(rv, if (tvMode) lp(-1, ui.dp(340)).apply { topMargin = ui.dp(6) } else lp(-1, 0, 1f).apply { topMargin = ui.dp(6) })
+        if (!tvMode) root.addView(rv, lp(-1, 0, 1f).apply { topMargin = ui.dp(6) })   // (v2425) التلفزيون: قايمة بس
         val st = ui.text("", if (tvMode) 16f else 13f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(4), 0, ui.dp(6)) }
         radarStatus = st
         root.addView(st, lp(-1, -2))
@@ -551,12 +522,14 @@ class FileTransferActivity : Activity() {
         val live = col()
         body.addView(live, lp(-1, -2).apply { topMargin = ui.dp(10) })
         fillLiveInto(live); updater = { fillLiveInto(live) }
-        if (!tvMode) {
-            body.addView(ui.text("إزاي الأجهزة تبعتلك؟", 14f, th.text, true).apply { setPadding(ui.dp(4), ui.dp(14), 0, ui.dp(4)) })
-            body.addView(btn("🍎  من آيفون / أي جهاز بمتصفح (QR)") { FtWeb.showDialog(this, ui, th, emptyList()) }, lp(-1, -2).apply { bottomMargin = ui.dp(6) })
-            if (BtScan.available(this)) body.addView(btn("\uE001  خلّي البلوتوث ظاهر (للاستقبال بالبلوتوث)") { btDiscoverable() }, lp(-1, -2).apply { bottomMargin = ui.dp(6) })
-            body.addView(btn("🪪  اسم الجهاز والأجهزة الموثوقة") { go("settings") { buildSettings() } }, lp(-1, -2).apply { bottomMargin = ui.dp(6) })
-            body.addView(ui.noHint().apply { setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0) })
+        if (!tvMode) {   // (v2425) زرار واحد بدل قايمة أزرار
+            body.addView(btn("طرق تانية للاستقبال ▾") {
+                val l = ArrayList<Pair<String, () -> Unit>>()
+                l.add("🍎 من آيفون / متصفح (QR)" to { FtWeb.showDialog(this, ui, th, emptyList()) })
+                if (BtScan.available(this)) l.add("🔵 خلّي البلوتوث ظاهر" to { btDiscoverable() })
+                l.add("🪪 اسم الجهاز والأجهزة الموثوقة" to { go("settings") { buildSettings() } })
+                GAlert(this).setItems(l.map { it.first }.toTypedArray()) { _, i -> l[i].second() }.setNegativeButton("إغلاق", null).show()
+            }, lp(-1, -2).apply { topMargin = ui.dp(10) })
         }
         body.addView(ui.text("🔒 كل استقبال بيستنى موافقتك — ومفيش ملف بيتكتب فوق ملف موجود", if (tvMode) 14f else 11.5f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(12), 0, 0) })
         root.addView(scroll(body), lp(-1, 0, 1f))

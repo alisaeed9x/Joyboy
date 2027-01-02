@@ -314,7 +314,14 @@ object TvLink {
             "/subget" -> subGet(r)              // (v688) الموبايل بيسحب جمل الترجمة / بيسأل مين خلّص (ترجمة مزدوجة تلفزيون + موبايل)
             "/subtr" -> subTr(r)                // (v688) الموبايل بيبعت الجمل المترجمة (على قطع) لو خلّص قبل التلفزيون
             "/music" -> musicCmd(r)
+            "/kept" -> ok(TvKeep.handle(app, try { JSONObject(String(r.body, Charsets.UTF_8)) } catch (_: Throwable) { JSONObject() }))   // (v2422)
             "/open" -> open(r)
+            "/mirror" -> {   // (v2426) عرض شاشة الموبايل
+                val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
+                val ip = r.peer
+                h.post { try { app.startActivity(Intent(app, MirrorShowActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("ip", ip).putExtra("port", j.optInt("port")).putExtra("token", j.optString("token"))) } catch (e: Throwable) { LogStore.err("TvLink:mirror", e) } }
+                ok(JSONObject())
+            }
             "/ytfeed" -> { val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }; YtFeedStore.put(app, j); ok(JSONObject().put("n", YtFeedStore.subs.size + YtFeedStore.home.size)) }   // (v929) قوايم يوتيوب من MeeTube على الموبايل
             "/recent" -> recentList()           // (v678) آخر المشغّلة على التلفزيون (لقايمة الريموت)
             "/recent/play" -> recentPlay(r)     // (v678) تشغيل واحد منها على التلفزيون
@@ -578,7 +585,7 @@ object TvLink {
             val arr = j.optJSONArray("items") ?: return err(403, "bad")
             TvAudio.lib = (0 until arr.length()).mapNotNull { n -> arr.optJSONObject(n)?.let { o -> o.optString("url").takeIf { it.startsWith("http") }?.let { u ->
                 val b = Links.trackOf(u, o.optString("title"))
-                Track(b.id, u, b.title, o.optString("artist"), o.optLong("dur", 0L), "lnk", "لينكات") } } }
+                Track(b.id, u, b.title, o.optString("artist"), o.optLong("dur", 0L), "phone", o.optString("folder").ifBlank { "الموبايل" }) } } }
             h.post { try { TvAudio.onLib?.invoke(); TvAudio.onLib = null } catch (e: Throwable) { LogStore.err("TvLink:lib", e) } }
             return ok()
         }
@@ -589,6 +596,7 @@ object TvLink {
             TvAudio.pending = (0 until arr.length()).mapNotNull { n -> arr.optJSONObject(n)?.let { o -> o.optString("url").takeIf { it.startsWith("http") }?.let { u ->
                 val b = Links.trackOf(u, o.optString("title"))
                 Track(b.id, u, b.title, o.optString("artist"), o.optLong("dur", 0L), "lnk", "لينكات") } } }
+            TvAudio.pending.forEach { TvKeep.note(app, it.uri) }   // (v2422) «عرض ونقل»: كل القايمة تتنقل
             h.post { try { TvAudio.adoptAt(j.optInt("i", -1)) } catch (e: Throwable) { LogStore.err("TvLink:list", e) } }   // (v2377) مع مكان الأغنية الشغالة
             return ok(JSONObject().put("list", true))
         }
@@ -911,6 +919,12 @@ object TvLink {
     // ===== نقل مفاتيح المحرك من الموبايل =====
     private fun keys(r: HttpReq, rm: Remote): HttpRes {
         val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
+        val side = j.optString("side", "")   // (v2417) مفاتيح محرك بعينه: بتتضاف ومابتمسحش
+        if (side.isNotEmpty()) {
+            val sp = EngineRegistry.byId(side) ?: return err(403, "unknown_engine")
+            for ((wire, key) in sp.syncKeyFields) { val v = j.optString(wire); if (v.isNotBlank()) Cfg.put(key, v) }
+            return ok()
+        }
         var n = 0
         // (v2374 — طلب علي) حمولة من غير ولا مفتاح ماتمسحش مفاتيح التلفزيون المحفوظة
         val noKeys = listOf("keys", "backup", "extra").all { j.optString(it).isBlank() }

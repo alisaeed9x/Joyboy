@@ -1704,15 +1704,23 @@ open class PlayerActivity : Activity(), Host {
         if (tvSubsAvailable() || tvHasSentences()) add("🔤 أدوات الترجمة") { tvSubPage() }
         tvGrid("المزيد", labels, acts)
     }
-    /** (v2304) لوح «ترجم» على التلفزيون: ابدأ + المحرك (تليجرام مؤجّل) */
+    /** (v2304) لوح «ترجم» على التلفزيون: ابدأ + المحرك + (v2417) المترجم لمحركات التفريغ */
     private fun tvTrPanel() {
         val labels = ArrayList<String>(); val acts = ArrayList<() -> Unit>()
         labels.add("▶ ابدأ الترجمة"); acts.add { beginTranslate() }
         val cur = EngineRegistry.current().id
         for (e in EngineRegistry.enginesFor(true)) {
-            if (e.id.contains("tele") || e.id.startsWith("tg")) continue
             labels.add((if (e.id == cur) "✓ " else "") + e.nameAr)
             acts.add { TrState.setEngine(e.id, TrState.Origin.USER); try { syncSessionToEngine() } catch (t: Throwable) { LogStore.err("Tv:engine", t) }; tvTrPanel() }
+        }
+        // (v2417 — طلب علي) محرك التفريغ (تليجرام): اختيار المترجم من التلفزيون
+        if (EngineRegistry.current().caps.usesRouter) {
+            val chosen = TrRouter.chosen(cur)
+            for (id in TrRouter.options()) {
+                if (id == "mlkit") continue
+                labels.add((if (id == chosen) "✓ " else "") + "المترجم: " + TrRouter.label(id))
+                acts.add { TrRouter.set(id, cur); tvTrPanel() }
+            }
         }
         tvGrid("ترجمة الفيديو", labels, acts)
     }
@@ -8344,7 +8352,7 @@ open class PlayerActivity : Activity(), Host {
                 try { LogStore.add("🧭 قفزة مكان: " + fmtMs(oldPosition.positionMs) + " ← " + fmtMs(newPosition.positionMs) + " · سبب=" + reason) } catch (_: Throwable) {}
                 if (VisualMode.seekInvalidates(reason)) { visSeekSeq++; try { if (::visual.isInitialized) visual.cancelCalls() } catch (_: Throwable) {} }   // إلغاء مالك الجلسة دي بس
                 // (v2416 — طلب علي) تقديم في فيديو جاي من الموبايل وهو مفصول: نقولها بكلام واضح
-                if (reason == Player.DISCONTINUITY_REASON_SEEK && DeviceUi.tvNow() && CastCache.isCast(url) && !TvLink.phoneUp()) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK && DeviceUi.tvNow() && CastCache.isCast(url) && !TvLink.phoneUp() && TvKeep.local(url) == null) {
                     TvNotify.show(this@PlayerActivity, "video.needphone", "📱 ده فيديو من الموبايل، والموبايل مش متصل. وصّله عشان تقدّم", 7000L, TvNotify.P_VIDEO, 8000L)
                 }
                 // (v1573 — بند ٣ من ليستة علي) السحب ورا/قدّام مابيمسحش المترجم خالص: اللقطات والنتايج المحفوظة بتفضل زي ما هي، والماسح بيرجع للمكان الجديد وبيتخطّى الأجزاء المفحوصة قبل كده (skipDone) — اتشال clearFrom اللي كان بيمسح من مكان السحب وقدّام
@@ -8934,8 +8942,14 @@ open class PlayerActivity : Activity(), Host {
         return true
     }
     private fun castRecoverOnce(): Boolean {
-        if (!isCastSrc() || isFinishing || isDestroyed || castRecover >= 12) return false
+        if (!isCastSrc() || isFinishing || isDestroyed) return false
         val xp = player.exo() ?: return false
+        if (castRecover >= 12) {   // (v2420 — طلب علي) المحاولات خلصت والموبايل لسه مفصول: نستنى رجوعه ونكمّل من نفس المكان
+            if (TvLink.phoneUp() && TvKeep.local(url) == null) return false
+            TvNotify.show(this, "video.needphone", "📱 مستني الموبايل يرجع عشان أكمّل الفيديو", 7000L, TvNotify.P_VIDEO, 8000L)
+            castWaitPhone(url, try { xp.currentPosition } catch (_: Throwable) { 0L }, 200)
+            return true
+        }
         castRecover++
         val n = castRecover
         val pos = try { xp.currentPosition } catch (_: Throwable) { 0L }
@@ -8946,6 +8960,18 @@ open class PlayerActivity : Activity(), Host {
             try { xp.prepare(); if (pos > 0L) xp.seekTo(pos) } catch (ex: Throwable) { LogStore.err("Player:castRecover", ex) }
         }, minOf(n * 1500L, 8000L))
         return true
+    }
+    /** (v2420) كل 3 ثواني لحد 10 دقايق: أول ما الموبايل يرجع نكمّل. بيقف لو الفيديو اتغيّر أو اشتغل */
+    private fun castWaitPhone(src: String?, pos: Long, left: Int) {
+        h.postDelayed({
+            if (isFinishing || isDestroyed || url != src) return@postDelayed
+            val xp = player.exo() ?: return@postDelayed
+            if (xp.playbackState != Player.STATE_IDLE) return@postDelayed
+            if (TvLink.phoneUp() || TvKeep.local(url) != null) {
+                castRecover = 0
+                try { xp.prepare(); if (pos > 0L) xp.seekTo(pos) } catch (ex: Throwable) { LogStore.err("Player:castWait", ex) }
+            } else if (left > 0) castWaitPhone(src, pos, left - 1)
+        }, 3000L)
     }
     /** (v468) خطأ تشغيل يوتيوب أثناء المشاهدة: بنجيب ستريم فريش بصمت (fresh=true) وبنكمّل من نفس المكان؛ true = اتعاملنا ولسه بنحاول، false = مش يوتيوب/اتجربت خلاص فيقع للمسار اليدوي */
     private fun ytSilentRetryOnce(): Boolean {

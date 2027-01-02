@@ -7,7 +7,8 @@ import com.jhaiian.clint.downloads.DownloadsPage
 import com.jhaiian.clint.downloads.DownloadsPageHost
 
 /** (v2379) صفحة التحميلات جوه MainActivity: من غير Activity جديدة، وشريط التنقل فوقها. */
-class DownloadsInside private constructor(private val act: MainActivity) {
+class DownloadsInside private constructor(private val act: androidx.fragment.app.FragmentActivity) {
+    private var backCb: androidx.activity.OnBackPressedCallback? = null   // (v2427) فوق المتصفح: زرار الرجوع يقفل الصفحة
     lateinit var page: DownloadsPage
         private set
     private lateinit var root: FrameLayout
@@ -18,14 +19,29 @@ class DownloadsInside private constructor(private val act: MainActivity) {
     }
 
     fun close() {
-        if (act.dlPage !== this) return
-        act.dlPage = null
+        if (act is MainActivity) { if (act.dlPage !== this) return; act.dlPage = null }
+        else { if (over?.get() !== this) return; over = null; backCb?.remove(); backCb = null }
         (root.parent as? ViewGroup)?.removeView(root)
         page.dispose()
     }
 
     companion object {
-        fun show(act: MainActivity, onNav: (Int) -> Unit): DownloadsInside {
+        private var over: java.lang.ref.WeakReference<DownloadsInside>? = null
+
+        /** (v2427) التحميلات صفحة فوق المتصفح، من غير Activity جديدة */
+        fun overBrowser(act: androidx.fragment.app.FragmentActivity) {
+            val cur = over?.get()
+            if (cur != null && cur.act === act && cur.root.parent != null) return
+            val self = show(act) { n ->
+                if (n != 2) act.startActivity(TabNav.main(act, when (n) { 0 -> "videos"; 1 -> "music"; 4 -> "youtube"; 7 -> "settings"; else -> "tasks" }))
+            }
+            over = java.lang.ref.WeakReference(self)
+            val cb = object : androidx.activity.OnBackPressedCallback(true) { override fun handleOnBackPressed() { self.close() } }
+            act.onBackPressedDispatcher.addCallback(act, cb)
+            self.backCb = cb
+        }
+
+        fun show(act: androidx.fragment.app.FragmentActivity, onNav: (Int) -> Unit): DownloadsInside {
             val self = DownloadsInside(act)
             val content = act.findViewById<ViewGroup>(android.R.id.content)
             val th = Themes.current()
@@ -35,7 +51,7 @@ class DownloadsInside private constructor(private val act: MainActivity) {
             self.root = root
             root.addView(DownloadsPageHost.view(act, self.page), FrameLayout.LayoutParams(-1, -1))
             val bar = BottomNav(act, ui, th, BottomNav.DL, false) { i -> self.close(); onNav(i) }
-            bar.onHist = { self.close(); act.openHistFromDownloads() }
+            bar.onHist = { self.close(); if (act is MainActivity) act.openHistFromDownloads() else HistRails.overBrowser(act) }
             root.addView(MtFloat.capsule(act, th, ui, bar), FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
             content.addView(root, FrameLayout.LayoutParams(-1, -1))
             root.requestApplyInsets()

@@ -77,6 +77,7 @@ class JoyApp : Application() {
             try { h.loadSessionAnchor(this) } catch (_: Throwable) {}   // (v2094) مرساة الجلسة بتفضل بعد إعادة تشغيل التطبيق
             h.panicQuick = { try { PlayerHub.panicClose(); LocalDock.close() } catch (_: Throwable) {} }   // (v2183)
             h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
+                try { MirrorService.stop(a) } catch (_: Throwable) {}   // (v2426) وقف عرض الشاشة
                 try { PlayerHub.panicClose() } catch (_: Throwable) {}
                 try { LocalDock.close() } catch (_: Throwable) {}
                 try { NavSnap.forget() } catch (_: Throwable) {}
@@ -140,6 +141,7 @@ class JoyApp : Application() {
         followMeeTubeTheme()
         try { IosKit.install(this) } catch (_: Throwable) {}   // (v2253) شكل iOS
         trackSession()
+        try { LinkBanner.install(this) } catch (e: Throwable) { LogStore.err("JoyApp:linkBanner", e) }   // (v2421)
         try { com.jhaiian.clint.util.ClintWork.ensure(this) } catch (e: Throwable) { LogStore.err("JoyApp:work", e) }   // (v2189) كراش التنزيلات
     }
 

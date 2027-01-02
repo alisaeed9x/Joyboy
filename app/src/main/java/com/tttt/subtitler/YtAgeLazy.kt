@@ -15,13 +15,14 @@ object YtAgeLazy {
     private val queue = LinkedBlockingDeque<Want>()
     @Volatile private var worker: Thread? = null
 
+    private val tries = ConcurrentHashMap<String, Int>()
     fun tsOf(id: String): Long = ts[id] ?: 0L
     fun viewsOf(id: String): Long = views[id] ?: -1L
 
     @Synchronized fun want(id: String, chanId: String, onDone: () -> Unit) {
         if (id.length != 11 || asked.size > 1500 || !asked.add(id)) return
         queue.offerFirst(Want(id, chanId, onDone))
-        while (queue.size > 40) { val old = queue.pollLast() ?: break; asked.remove(old.id) }
+        while (queue.size > 120) { val old = queue.pollLast() ?: break; asked.remove(old.id) }
         if (worker == null) worker = Thread({ loop() }, "yt-meta").also { it.isDaemon = true; it.start() }
     }
 
@@ -31,6 +32,8 @@ object YtAgeLazy {
                 val w = queue.takeFirst()
                 if (!ts.containsKey(w.id) || !views.containsKey(w.id)) fetch(w)
                 if (ts.containsKey(w.id) || views.containsKey(w.id)) w.onDone()
+                // (v2424) فشل الجلب مرة ما يبقاش للأبد: نسمح بإعادة المحاولة (٣ مرات)
+                if (!ts.containsKey(w.id) && tries.merge(w.id, 1) { a, b -> a + b }!! < 3) asked.remove(w.id)
                 Thread.sleep(150L)
             } catch (_: Throwable) {}
         }

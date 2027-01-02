@@ -335,6 +335,20 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         metaTv.text = YtAge.line(if (c.subs >= 0) YtAge.num(c.subs) + " مشترك" else "")
         avHost.removeAllViews(); avHost.addView(avatar(curName.ifBlank { "؟" }, 76, curAv), FrameLayout.LayoutParams(-1, -1))
         descTv.text = c.desc.trim()
+        // (v2424) اللوجو وعدد المشتركين لو صفحة القناة ما رجّعتهمش: من نفس نتيجة البحث
+        if (curAv.isBlank() || c.subs < 0) {
+            val my = gen; val name = curName; val url = curUrl; val needSubs = c.subs < 0
+            Thread {
+                val hit = try { YtNp.searchFirst(name, "channels").items.firstOrNull { it.title.equals(name, true) || it.url == url } } catch (_: Throwable) { null }
+                act.runOnUiThread {
+                    if (my != gen || act.isFinishing || act.isDestroyed) return@runOnUiThread
+                    if (hit != null && needSubs && hit.count >= 0) metaTv.text = YtAge.line(YtAge.num(hit.count) + " مشترك")
+                    val a = hit?.let { it.avatar.ifBlank { it.thumb } } ?: ""
+                    if (curAv.isBlank() && a.isNotBlank()) { curAv = a; avHost.removeAllViews(); avHost.addView(avatar(name, 76, a), FrameLayout.LayoutParams(-1, -1)) }
+                    else if (curAv.isBlank()) YtMtFeed.avatarAsync(act, url) { u -> act.runOnUiThread { if (my == gen && curAv.isBlank()) { curAv = u; avHost.removeAllViews(); avHost.addView(avatar(name, 76, u), FrameLayout.LayoutParams(-1, -1)) } } }
+                }
+            }.apply { isDaemon = true }.start()
+        }
         descTv.visibility = if (c.desc.isBlank()) View.GONE else View.VISIBLE
         if (c.banner.isNotBlank()) { banner.visibility = View.VISIBLE; try { Glide.with(act).load(c.banner).centerCrop().into(banner) } catch (_: Throwable) {} }
         paintSub()
@@ -388,7 +402,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
                         val seen = items.map { it.id + it.url }.toHashSet()
                         val add = r.items.filter { seen.add(it.id + it.url) }
                         items.addAll(add); next = r.next
-                        if (sortMode != 0) renderList() else if (tv) tvAppend(add) else for (v in add) listBox.addView(rowFor(v), LinearLayout.LayoutParams(-1, -2))
+                        if (sortMode != 0) renderList() else if (tv) tvAppend(add) else if (tabKey == "shorts") gridAppend(add) else for (v in add) listBox.addView(rowFor(v), LinearLayout.LayoutParams(-1, -2))
                     }
                     loadingMore = false
                 }
@@ -422,6 +436,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         val shown = shownItems()
         if (shown.isEmpty()) { status("مفيش نتايج لـ «" + chanQ + "» في اللي اتحمّل من القناة"); return }
         if (tv) { tvAppend(shown); return }
+        if (tabKey == "shorts") { gridAppend(shown); return }   // (v2424) شبكة زي يوتيوب
         for (v in shown) listBox.addView(rowFor(v), LinearLayout.LayoutParams(-1, -2))
     }
 
@@ -495,6 +510,32 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
 
     /** فيديو القناة: بنكمّل اسم القناة ولينكها (الصفحة بتجيب الفيديوهات من غيرهم) */
     private fun fix(v: NpItem): NpItem = if (v.kind == 0) NpItem(v.id, v.title, curName, curUrl, v.thumb, v.dur, v.count, v.age, 0, v.url, v.ts, curAv) else v
+
+    /** (v2424) شورتس القناة: ٣ جنب بعض بالطول، وعلى كل واحد المشاهدات والتاريخ */
+    private fun gridAppend(list: List<NpItem>) {
+        val gap = ui.dp(4); val cw = (sw - 4 * gap) / 3; val ch = cw * 16 / 9
+        for (v in list) {
+            if (rowBox == null || rowN % 3 == 0) {
+                rowBox = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(gap, 0, 0, 0) }
+                listBox.addView(rowBox, LinearLayout.LayoutParams(-1, -2))
+            }
+            val thumb = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(YtSkin.surface) }
+            val box = FrameLayout(act)
+            box.addView(thumb, FrameLayout.LayoutParams(-1, -1))
+            val pic = if (v.id.length == 11) "https://i.ytimg.com/vi/" + v.id + "/oardefault.jpg" else v.thumb
+            try { Glide.with(act).load(pic).error(Glide.with(act).load(v.thumb).centerCrop()).centerCrop().override(cw, ch).into(thumb) } catch (_: Throwable) {}
+            val meta = TextView(act).apply { textSize = 11f; setTextColor(Color.WHITE); typeface = medium; maxLines = 2; setShadowLayer(5f, 0f, 1f, 0xFF000000.toInt()); setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }
+            fun fillMeta() { meta.text = listOf(YtAge.views(YtAge.count(v)), YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }).filter { it.isNotBlank() }.joinToString("\n") }
+            fillMeta()
+            box.addView(meta, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+            val title = TextView(act).apply { text = v.title; textSize = 12f; setTextColor(YtSkin.text); maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
+            val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; foreground = YtSkin.ripple(); setOnClickListener { host.openVideo(fix(v)) }; setOnLongClickListener { host.download(fix(v)); true } }
+            cell.addView(box, LinearLayout.LayoutParams(-1, ch))
+            cell.addView(title, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3); bottomMargin = ui.dp(8) })
+            rowBox?.addView(cell, LinearLayout.LayoutParams(cw, -2).apply { marginEnd = gap })
+            rowN++
+        }
+    }
 
     private fun videoCard(v: NpItem): View {
         val thumb = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(YtSkin.surface) }

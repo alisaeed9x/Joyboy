@@ -290,7 +290,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private val bSpeed = toolPill("⏩ 1×") { speedDialog() }
     private val bQueue = toolPill("📃 التالي") { openNext() }
     /** (v357) «التالي»: صوت يوتيوب ← قايمة البلاي ليست/المقترحة · غير كده ← قايمة التشغيل الحالية. بتتفتح من الزرار أو بسحب لفوق من أي مكان */
-    private fun openNext() { val yi = YtAudio.itemOf(MusicEngine.current); if (yi != null && onYtPlay != null) YtNext.show(act, ui, th, yi.id) { n -> onYtPlay?.invoke(n) } else queueDialog() }
+    private fun openNext() { if (tvMode) { tvQueueToggle(null); return }; val yi = YtAudio.itemOf(MusicEngine.current); if (yi != null && onYtPlay != null) YtNext.show(act, ui, th, yi.id) { n -> onYtPlay?.invoke(n) } else queueDialog() }
     private var lastToolSig = ""
     private var lastVp = -1
     private fun speedLabel(s: Float): String = if (s == s.toInt().toFloat()) s.toInt().toString() + "×" else String.format(java.util.Locale.US, "%.2f", s).trimEnd('0') + "×"
@@ -735,6 +735,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun bigMsg(t: String, loading: Boolean = false) {
         lyrBox.animate().cancel(); lyrBox.alpha = 1f
         lyrBox.removeAllViews(); lyrViews.clear(); trViews.clear(); lyrTr = null; lyrIdx = -2; lyr = null
+        if (tvMode && lyrOn) tvLyrLayout(false)   // (v2430 — طلب علي) مفيش كلمات (أو لسه بتتجاب) ← شكل الغلاف
         winSpin.stop()
         if (loading) {
             // (v298) لودينج بتاع ويندوز: 5 نقط بتلف وهو بيجيب الكلمات
@@ -956,6 +957,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     private fun showLyrics(r: LyricsResult) {
         winSpin.stop()
+        if (tvMode && lyrOn && lyrPanel.visibility != View.VISIBLE) tvLyrLayout(true)   // (v2430) جت الكلمات ← رجّع شكلها
         val trk = MusicEngine.current
         try { paintSrc() } catch (_: Throwable) {}
         val fresh = lyrBox.childCount == 0 || lyr == null   // (v315) أول ظهور (أو بعد لودينج/أغنية تانية): فيد ناعم بدل ما الكلمات تنط فجأة
@@ -1068,17 +1070,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     /** (v2408) فتح/قفل لوحة الطابور — والتركيز بيرجع لزرار الفتح، والموسيقى ما بتتأثرش */
-    private fun tvQueueToggle(anchor: View?) {
-        val p = tvQueuePanel ?: return
-        val open = p.visibility != View.VISIBLE
-        p.visibility = if (open) View.VISIBLE else View.GONE
-        if (open) {
-            tvListSig = ""
-            tvListCol?.let { tvSongs(it) }
-            p.post { try { (tvListCol?.getChildAt(MusicEngine.idx.coerceAtLeast(0)) ?: tvListCol?.getChildAt(0) ?: p).requestFocus() } catch (_: Throwable) {} }
-        } else {
-            p.post { try { anchor?.requestFocus() } catch (_: Throwable) {} }
-        }
+    private fun tvQueueToggle(anchor: View?) {   // (v2430) الطابور نافذة لوحدها: «رجوع» يقفلها والكلمات اللي وراها ما تتداسش
+        TvMusicMenu.songs(act, "📃 الطابور", MusicEngine.queue, MusicEngine.idx)
     }
 
     private fun tvFocusGraph() {
@@ -1624,8 +1617,11 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         }
         val i = vs.indexOfFirst { it.uri == cur.uri }
         if (i < 0) return
-        TvQueue.startAt = MusicEngine.posMs.toLong()
-        TvQueue.start(act, vs, i, Links.AUDIO)
+        fun go(keep: Boolean) { CastServer.keepNext = keep; TvQueue.startAt = MusicEngine.posMs.toLong(); TvQueue.start(act, vs, i, Links.AUDIO) }
+        GAlert(act).setTitle("تشغيل على التلفزيون").setMessage("«عرض ونقل» بينسخ الأغاني على التلفزيون وهي شغّالة")
+            .setPositiveButton("📺 عرض") { _, _ -> go(false) }
+            .setNeutralButton("📥 عرض ونقل") { _, _ -> go(true) }
+            .show()
     }
     /** وضع التلفزيون: «تشغّله فين؟» زي الفيديو */
     private fun playOrTv(title: String, vs: List<VideoItem>, i: Int, onPhone: () -> Unit) {
@@ -1882,7 +1878,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         // (v469) D10 شريط قوائم التشغيل فوق مكتبة الموسيقى
         val plBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), 0) }
         plBar.addView(ui.button("🎶 قوائم التشغيل") { playlistsDialog() }, LinearLayout.LayoutParams(0, -2, 1f))
-        body.addView(plBar, LinearLayout.LayoutParams(-1, -2))
+        if (TvFocus.onCtx(act)) body.addView(plBar, LinearLayout.LayoutParams(-1, -2))   // (v2424) على الموبايل الزرار في صف أزرار الصفحة
         body.addView(lib.root, LinearLayout.LayoutParams(-1, 0, 1f))
         miniBar.addView(miniFill, FrameLayout.LayoutParams(0, -1, Gravity.START))
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(9), 0, ui.dp(6), 0) }
@@ -1912,6 +1908,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
 
         lib.onPlayFolder = { f -> playFolder(f) }
         lib.onSleep = { sleepDialog() }
+        lib.onPlaylists = { playlistsDialog() }
         lib.onGrant = { onGrant() }
         lib.onPull = { reload() }
         lib.onRefresh = { reload(true) }

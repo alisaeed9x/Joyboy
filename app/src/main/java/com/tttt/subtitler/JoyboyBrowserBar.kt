@@ -61,13 +61,15 @@ object JoyboyBrowserBar {
     private class CellV(val c: Cell, val root: FrameLayout, val icon: android.widget.ImageView, val label: android.widget.TextView)
 
     /** (v2072) الترتيب الافتراضي من اليمين. الطوارئ مش هنا: ثابتة لوحدها في أول الشريط */
-    private val DEFAULT_ORDER = listOf("forward", "capture", "incog", "newtab", "adblock", "popup", "find", "back", "reload", "desktop", "tv", "settings", "exit")
+    private val DEFAULT_ORDER = listOf("forward", "capture", "incog", "newtab", "adblock", "popup", "find", "back", "reload", "desktop", "mirror", "tv", "settings", "exit")
     private const val ORDER_KEY = "br_bar_order"
 
     /** (v2072) الترتيب المحفوظ: اللي اتحفظ بالترتيب، وأي زرار جديد بيتضاف في الآخر، وأي زرار اتشال بيتشال */
     private fun savedOrder(): List<String> {
         val saved = try { Cfg.str(ORDER_KEY, "").split(',').map { it.trim() }.filter { it in DEFAULT_ORDER }.distinct() } catch (_: Throwable) { emptyList() }
-        return saved + DEFAULT_ORDER.filter { it !in saved }
+        val out = ArrayList(saved + DEFAULT_ORDER.filter { it !in saved })
+        if ("mirror" !in saved) { out.remove("mirror"); out.add(out.indexOf("desktop") + 1, "mirror") }   // (v2426) جنب سطح المكتب حتى مع ترتيب محفوظ
+        return out
     }
 
     fun buildBrowser(act: Activity, ops: JoyHost.BrowserOps): View? {
@@ -84,6 +86,7 @@ object JoyboyBrowserBar {
             Cell("back", R.drawable.jb_br_back, "رجوع") { ops.back() },
             Cell("reload", R.drawable.jb_br_reload, "تحديث") { ops.reload() },
             Cell("desktop", R.drawable.jb_br_desktop, "ديسكتوب") { ops.toggleDesktop() },
+            Cell("mirror", R.drawable.jb_br_mirror, "عرض الشاشة") { MirrorService.toggle(act) },
             Cell("tv", R.drawable.jb_br_tv, "تلفزيون") { TvModeFab.toggle(act) },
             Cell("settings", R.drawable.jb_br_settings, "إعدادات") { ops.openSettings() },
             Cell("exit", R.drawable.jb_br_exit, "خروج") {
@@ -180,6 +183,7 @@ object JoyboyBrowserBar {
             lit("popup", try { ops.popupOn() } catch (_: Throwable) { false })
             lit("desktop", try { ops.isDesktop() } catch (_: Throwable) { false })
             lit("tv", try { PlayTarget.enabled() } catch (_: Throwable) { false })
+            lit("mirror", MirrorService.running)
         }
         val tick = object : Runnable {
             override fun run() { try { if (host.windowVisibility == View.VISIBLE) refresh() } catch (_: Throwable) {}; if (host.isAttachedToWindow) host.postDelayed(this, 700L) }

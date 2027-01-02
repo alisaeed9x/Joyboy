@@ -134,6 +134,10 @@
         <service android:name=".AbRecvService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
         <activity android:name=".AbAskActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <service android:name=".LiveCaptionService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
+        <!-- (v2426) عرض شاشة الموبايل على التلفزيون -->
+        <activity android:name=".MirrorAskActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <service android:name=".MirrorService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
+        <activity android:name=".MirrorShowActivity" android:exported="false" android:screenOrientation="landscape" android:configChanges="orientation|screenSize|keyboardHidden" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"/>
         <service android:name=".BgService" android:exported="false" android:foregroundServiceType="dataSync" android:stopWithTask="false"/>
         <receiver android:name=".LiveWidget" android:exported="true" android:label="🔴 ترجمة حية">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>

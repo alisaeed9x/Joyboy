@@ -168,20 +168,8 @@ object TvMiniPlay {
             if (i > 0) v.nextFocusLeftId = chain[i - 1].id
             if (i < chain.size - 1) v.nextFocusRightId = chain[i + 1].id
         }
-        // OK قصير على السطر = تشغيل/إيقاف · OK مطوّل = الأزرار
-        root.setOnKeyListener { _, k, e ->
-            if (k != KeyEvent.KEYCODE_DPAD_CENTER && k != KeyEvent.KEYCODE_ENTER) return@setOnKeyListener false
-            if (expanded) return@setOnKeyListener false
-            if (e.action == KeyEvent.ACTION_DOWN) {
-                if (!okDown) { okDown = true; h.postDelayed(expandRun, LONG_PRESS_MS) }
-                true
-            } else {
-                okDown = false
-                h.removeCallbacks(expandRun)
-                true
-            }
-        }
-        root.setOnClickListener { if (!expanded) { okDown = false; h.removeCallbacks(expandRun); try { MusicEngine.toggle() } catch (_: Throwable) {} } }
+        // (v2430 — طلب علي) OK على الزرار العايم = لوحة التحكم
+        root.setOnClickListener { try { menu(a) } catch (e: Throwable) { LogStore.err("TvMiniPlay:menu", e) } }
         root.addView(text, FrameLayout.LayoutParams(-1, -2))
         root.addView(btns, FrameLayout.LayoutParams(-2, -2))
         line = text
@@ -190,6 +178,13 @@ object TvMiniPlay {
         bPrev = prev
         bNext = next
         return root
+    }
+
+    private fun menu(a: Activity) {
+        TvMusicMenu.controls(a, { full(a) }) {
+            stopNow(a)
+            if (a.intent?.getBooleanExtra("tv_music", false) == true) a.finish()
+        }
     }
 
     private val expandRun = Runnable { expand() }

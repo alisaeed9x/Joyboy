@@ -127,6 +127,29 @@ object AllRail {
         }
     }
 
+    /** (v2424) نفس سطر «آخر المشغّلة» للأغاني */
+    fun songStrip(act: Activity, ui: Ui, th: Theme, songs: List<Pair<String, () -> Unit>>, clear: () -> Unit): View {
+        val d = act.resources.displayMetrics.density
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
+        songs.forEachIndexed { i, (title, play) ->
+            val cell = LinearLayout(act).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; isFocusable = true
+                setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)); background = JbUi.surface(th, 12 * d, d, i == 0); setOnClickListener { play() }
+            }
+            cell.addView(ui.text("🎵", 20f, th.muted).apply { gravity = Gravity.CENTER; background = GradientDrawable().apply { cornerRadius = ui.dp(14).toFloat(); setColor(th.surface) } }, LinearLayout.LayoutParams(ui.dp(96), ui.dp(60)))
+            cell.addView(ui.text(title, 12f, th.text, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(6); marginEnd = ui.dp(4) })
+            row.addView(cell, LinearLayout.LayoutParams(ui.dp(if (i == 0) 260 else 220), ui.dp(68)).apply { marginEnd = ui.dp(8) })
+        }
+        row.addView(ui.text("🗑", 16f, th.muted, true).apply {
+            gravity = Gravity.CENTER; isFocusable = true; contentDescription = "مسح السجل"
+            background = JbUi.surface(th, 12 * d, d, false); setOnClickListener { clear() }
+        }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(68)))
+        return HorizontalScrollView(act).apply {
+            isHorizontalScrollBarEnabled = false; tag = SwipeFrame.NO_SWIPE; overScrollMode = View.OVER_SCROLL_NEVER
+            setPadding(0, ui.dp(2), 0, ui.dp(2)); addView(row, FrameLayout.LayoutParams(-2, -2))
+        }
+    }
+
     private fun card(act: Activity, ui: Ui, th: Theme, m: Item, cw: Int, chh: Int, gate: (() -> Unit) -> Unit,
                      openRecent: (Recent) -> Unit, openHidden: (WebVid) -> Unit, onChanged: () -> Unit): View {
         val hid = m.src == 3

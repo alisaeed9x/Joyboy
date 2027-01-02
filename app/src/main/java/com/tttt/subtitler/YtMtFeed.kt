@@ -119,7 +119,7 @@ object YtMtFeed {
 
     // (v1336) كاش اللوجوهات ثابت على القرص (av_cache.json بيتحمّل في attach) + كاش سالب 10 دقايق: القناة اللي فشل جلب لوجوها ميتجربش تاني قبل ما تعدي المدة
     private val avNeg = ConcurrentHashMap<String, Long>()
-    private const val AV_NEG_MS = 10L * 60 * 1000L
+    private const val AV_NEG_MS = 60L * 1000L
     private const val AV_MAX = 1000
     @Volatile private var avSaveAt = 0L
     private fun avNegHit(cid: String): Boolean { val t = avNeg[cid] ?: return false; if (System.currentTimeMillis() - t > AV_NEG_MS) { avNeg.remove(cid); return false }; return true }

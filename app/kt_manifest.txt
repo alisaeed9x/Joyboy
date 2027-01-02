@@ -500,6 +500,7 @@ com/tttt/subtitler/ModelKeep.kt
 com/tttt/subtitler/TvRelated.kt
 com/tttt/subtitler/TvBrowserGate.kt
 com/tttt/subtitler/TvMiniPlay.kt
+com/tttt/subtitler/TvMusicMenu.kt
 com/tttt/subtitler/TvHomeStorage.kt
 com/tttt/subtitler/MainBackup.kt
 com/tttt/subtitler/PlayerQuiz.kt
@@ -508,3 +509,7 @@ com/tttt/subtitler/TvNotify.kt
 com/tttt/subtitler/ArtPick.kt
 com/tttt/subtitler/TvConn.kt
 com/tttt/subtitler/TvLinkFg.kt
+com/tttt/subtitler/LinkBanner.kt
+com/tttt/subtitler/TvKeep.kt
+com/tttt/subtitler/MirrorSend.kt
+com/tttt/subtitler/MirrorShow.kt

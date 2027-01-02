@@ -392,7 +392,7 @@ object RemoteClient {
             } else {
                 fails++
                 if (fails >= 2 && state != St.LOST) { state = St.LOST; lastError = "الاتصال انقطع — بحاول أرجّع تلقائي"; fire() }
-                if (fails >= 3 && System.currentTimeMillis() - lastDisc > 20000L) {
+                if (fails >= 2 && System.currentTimeMillis() - lastDisc > 6000L) {   // (v2418 — طلب علي) ندوّر على التلفزيون على طول
                     lastDisc = System.currentTimeMillis()
                     val f = discover(3000L).firstOrNull { it.id == tv.id }
                     if (f != null && (f.ip != tv.ip || f.port != tv.port)) { tv.ip = f.ip; tv.port = f.port; saveTv(tv) }
@@ -476,6 +476,9 @@ object RemoteClient {
         val (c, b) = getBytes(path, ms)
         return Pair(c, String(b, Charsets.UTF_8))
     }
+
+    /** (v2426) بيطلب من التلفزيون يفتح شاشة العرض */
+    fun mirrorCmd(body: JSONObject): Pair<Int, String> = post("/mirror", body)
 
     private fun post(path: String, body: JSONObject): Pair<Int, String> {
         val tv = current ?: return Pair(-1, "مش متصل بتلفزيون")
@@ -635,7 +638,19 @@ object RemoteClient {
         s
     } catch (e: Throwable) { LogStore.err("RemoteClient:subs", e); "" }
 
+    /** (v2417 — طلب علي) مفاتيح جيميناي وجروك تروح للتلفزيون أيًا كان المحرك المختار. الفاضي مابيتبعتش فمابيمسحش حاجة هناك */
+    private fun sendSideKeys() {
+        for (id in EngineList.SIDE_KEY_IDS) {
+            val p = EngineRegistry.byId(id) ?: continue
+            if (p.keys.all().isEmpty()) continue
+            val j = JSONObject().put("side", id)
+            for ((wire, key) in p.syncKeyFields) { val v = Cfg.str(key); if (v.isNotBlank()) j.put(wire, v) }
+            post("/keys", j)
+        }
+    }
+
     fun sendKeys(): String? {
+        sendSideKeys()
         if (!hasKeys()) {
             val s = subsForTv()
             if (s.isNotBlank()) post("/keys", JSONObject().put("ytsubs", s))

@@ -77,7 +77,7 @@ object MusicEngine {
     private val rnd = java.util.Random()
     fun cycleMode(): Int { setMode((mode + 1) % 3); return mode }
     fun setMode(m: Int) { mode = m.coerceIn(0, 2); try { Cfg.put("music_mode", mode.toString()) } catch (_: Throwable) {}; changed() }
-    fun toggleShuffle(): Boolean { shuffle = !shuffle; pendingNext = -1; try { Cfg.put("music_shuffle", if (shuffle) "1" else "0") } catch (_: Throwable) {}; changed(); return shuffle }
+    fun toggleShuffle(): Boolean { shuffle = !shuffle; pendingNext = -1; if (shuffle) { history.clear(); played.clear(); current?.let { played.add(it.uri) } }; try { Cfg.put("music_shuffle", if (shuffle) "1" else "0") } catch (_: Throwable) {}; changed(); return shuffle }
 
     // (v200) سرعة التشغيل (الطبقة ثابتة) + مؤقت النوم (بعد X دقيقة بفيد تدريجي، أو لما الأغنية الحالية تخلص)
     @Volatile var speed = 1f; private set
@@ -128,19 +128,51 @@ object MusicEngine {
     }
 
     private fun openPlayer(ctx: Context, t: Track, startMs: Int) {
-        val uri = (if (CastCache.isCast(t.uri)) TvPrefetch.local(ctx, t.uri)?.let { Uri.fromFile(it) } else null) ?: Uri.parse(t.uri)
+        if (CastCache.isCast(t.uri)) TvKeep.note(ctx, t.uri)
+        val gen = ++castGen
+        val uri = (if (CastCache.isCast(t.uri)) (TvKeep.local(t.uri) ?: TvPrefetch.local(ctx, t.uri))?.let { Uri.fromFile(it) } else null) ?: Uri.parse(t.uri)
+        val fromPhone = CastCache.isCast(t.uri) && uri.scheme != "file" && DeviceUi.isTv(ctx)
         try {
             mp = MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 setWakeMode(ctx, android.os.PowerManager.PARTIAL_WAKE_LOCK)
                 val yh = if (YtAudio.isRemote(uri.toString())) YtAudio.headersFor(uri.toString()) else null   // (v337) ستريم يوتيوب: بهيدرز
                 if (yh != null && yh.isNotEmpty()) setDataSource(ctx, uri, yh) else setDataSource(ctx, uri)
-                setOnPreparedListener { ready = true; errRow = 0; applyVol(); if (startMs > 0) { try { it.seekTo(startMs) } catch (_: Throwable) {} }; if (wantPlay) { try { it.start() } catch (_: Throwable) {}; applySpeed() }; changed() }
-                setOnCompletionListener { p -> if (p === mp) onEnded() }
-                setOnErrorListener { p, what, extra -> if (p === mp) { ready = false; LogStore.add("🎵 خطأ تشغيل $what/$extra · " + t.uri.take(80)); main.post { if (isYtStream(t.uri)) ytFailed(t) else skipBad() } }; true }   // (v2402) + الرابط عشان نعرف مصدره
+                setOnPreparedListener { ready = true; errRow = 0; castTry = 0; applyVol(); if (startMs > 0) { try { it.seekTo(startMs) } catch (_: Throwable) {} }; if (wantPlay) { try { it.start() } catch (_: Throwable) {}; applySpeed() }; changed() }
+                setOnCompletionListener { p -> if (p === mp) {
+                    // (v2422) القطع ساعات بيبان «الأغنية خلصت» قبل آخرها
+                    val at = try { p.currentPosition } catch (_: Throwable) { 0 }
+                    val len = try { p.duration } catch (_: Throwable) { 0 }
+                    if (fromPhone && len > 0 && at > 0 && at < len - 5000) castLost(ctx, t, at, gen) else onEnded()
+                } }
+                setOnErrorListener { p, what, extra -> if (p === mp) { val at = maxOf(if (ready) try { p.currentPosition } catch (_: Throwable) { 0 } else 0, startMs); ready = false; LogStore.add("🎵 خطأ تشغيل $what/$extra · " + t.uri.take(80)); main.post { if (fromPhone) castLost(ctx, t, at, gen) else if (isYtStream(t.uri)) ytFailed(t) else skipBad() } }; true }   // (v2402) + الرابط عشان نعرف مصدره
                 prepareAsync()
             }
         } catch (e: Exception) { LogStore.err("music-play", e); release(); main.post { if (isYtStream(t.uri)) ytFailed(t) else skipBad() } }
+    }
+    private var castGen = 0
+    private var castTry = 0
+    /** (v2422 — طلب علي) أغنية الموبايل وقعت: ما ننطّش، نستنى ونكمّل من نفس الثانية */
+    private fun castLost(ctx: Context, t: Track, pos: Int, gen: Int) {
+        if (gen != castGen) return
+        release()
+        var left = 200
+        val wait = object : Runnable {
+            override fun run() {
+                if (gen != castGen || current?.uri != t.uri || mp != null) return
+                if (TvKeep.local(t.uri) != null || TvPrefetch.local(ctx, t.uri) != null) { openPlayer(ctx, t, pos); return }
+                if (TvLink.phoneUp()) {
+                    // الموبايل لسه محسوب متصل: كام محاولة، ولو الملف نفسه بايظ نعدّي
+                    if (castTry++ < 5) openPlayer(ctx, t, pos) else { castTry = 0; skipBad() }
+                    return
+                }
+                castTry = 0
+                TvNotify.show(ctx, "music.needphone", "📱 مستني الموبايل يرجع عشان أكمّل الأغنية", 5000L, TvNotify.P_VIDEO, 30000L)
+                if (left-- > 0) main.postDelayed(this, 3000L) else { wantPlay = false; changed() }
+            }
+        }
+        main.postDelayed(wait, 4000L)
+        changed()
     }
     /** (v2181) ملف بايظ/ممسوح: نعدّي للي بعده، ولو كل القايمة بايظة نقف */
     private fun skipBad() {
@@ -637,7 +669,7 @@ object TvPrefetch {
                 for (u in urls) {
                     if (mine != gen) break   // القايمة اتحرّكت: الطلب الأحدث يكمّل
                     if ((dir(app).listFiles()?.sumOf { it.length() } ?: 0L) > TOTAL) break
-                    if (local(app, u) == null) fetch(app, u)
+                    if (!TvKeep.wants(u) && local(app, u) == null) fetch(app, u)
                 }
             } catch (e: Throwable) { LogStore.err("TvPrefetch", e) }
         }
