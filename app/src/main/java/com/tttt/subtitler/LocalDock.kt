@@ -42,6 +42,8 @@ object LocalDock {
         val i = back ?: return
         i.putExtra("startms", posMs().coerceAtLeast(1L))
         close()
-        try { a.startActivity(i) } catch (e: Throwable) { LogStore.err("LocalDock:expand", e) }
+        // (v2432 — طلب علي) التكبير من المصغّر ليه حركته: من غير حركة أندرويد فوقها
+        i.putExtra("noanim", true); i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        try { a.startActivity(i); @Suppress("DEPRECATION") a.overridePendingTransition(0, 0) } catch (e: Throwable) { LogStore.err("LocalDock:expand", e) }
     }
 }
