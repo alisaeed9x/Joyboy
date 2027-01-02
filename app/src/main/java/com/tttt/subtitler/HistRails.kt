@@ -52,6 +52,22 @@ object HistRails {
         }
     }
 
+    /** (v2427) السجل صفحة فوق المتصفح بدل HistActivity؛ التشغيل بيروح لـMain زي ما كان */
+    fun overBrowser(act: androidx.activity.ComponentActivity) {
+        val th = Themes.current()
+        showOver(act, Ui(act, th), th) { src, ref, title ->
+            TabNav.pendingHistOpen = arrayOf(src, ref, title)
+            act.startActivity(android.content.Intent(act, MainActivity::class.java).addFlags(TabNav.F))
+        }
+        act.onBackPressedDispatcher.addCallback(act, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val closed = closeOverlay()
+                remove()
+                if (!closed) act.onBackPressedDispatcher.onBackPressed()
+            }
+        })
+    }
+
     /** true لو كان فيه سجل مفتوح واتقفل */
     fun closeOverlay(): Boolean {
         val v = overlay?.get() ?: return false
