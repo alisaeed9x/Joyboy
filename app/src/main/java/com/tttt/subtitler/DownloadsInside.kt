@@ -46,23 +46,17 @@ class DownloadsInside private constructor(private val act: androidx.fragment.app
             val content = act.findViewById<ViewGroup>(android.R.id.content)
             val th = Themes.current()
             val ui = Ui(act, th)
+            self.page = DownloadsPageHost.create(act) { self.close() }
             val root = FrameLayout(act).apply { isClickable = true; fitsSystemWindows = true; setBackgroundColor(th.bg) }
             self.root = root
-            val skel = HistRails.skeletonOver(root, th, ui)   // (v2436) السكلتون الأول، والصفحة التقيلة تتبني بعده
+            root.addView(DownloadsPageHost.view(act, self.page), FrameLayout.LayoutParams(-1, -1))
             val bar = BottomNav(act, ui, th, BottomNav.DL, false) { i -> self.close(); onNav(i) }
             bar.onHist = { self.close(); if (act is MainActivity) act.openHistFromDownloads() else HistRails.overBrowser(act) }
             root.addView(MtFloat.capsule(act, th, ui, bar), FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
             content.addView(root, FrameLayout.LayoutParams(-1, -1))
             root.requestApplyInsets()
-            root.startAnimation(android.view.animation.AnimationUtils.loadAnimation(act, R.anim.page_in_smooth))
-            root.postDelayed({
-                if (root.parent == null || act.isFinishing || act.isDestroyed) return@postDelayed
-                try {
-                    self.page = DownloadsPageHost.create(act) { self.close() }
-                    root.addView(DownloadsPageHost.view(act, self.page), 0, FrameLayout.LayoutParams(-1, -1))
-                    Skeleton.hide(skel)
-                } catch (e: Throwable) { LogStore.err("DownloadsInside:build", e); self.close() }
-            }, 200L)
+            root.alpha = 0f
+            HistRails.fadeWhenReady(root)   // (v2437) تظهر بعد ما تترسم
             return self
         }
     }

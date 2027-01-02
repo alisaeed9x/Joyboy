@@ -162,16 +162,6 @@ class JoyApp : Application() {
             }
             override fun onActivityCreated(a: Activity, b: Bundle?) { enter(); alive++ }
             override fun onActivityStarted(a: Activity) { enter(); started++ }
-            // (v2435) سكلتون ساكن لحد ما المتصفح يرسم أول مرة
-            override fun onActivityPostCreated(a: Activity, b: Bundle?) {
-                if (b != null || a !is com.jhaiian.clint.browser.MainActivity) return
-                try {
-                    val content = a.findViewById<android.view.ViewGroup>(android.R.id.content) ?: return
-                    val th = Themes.current()
-                    val v = Skeleton.show(content, 8, th.bg, th.card) ?: return
-                    content.post { content.postDelayed({ Skeleton.hide(v) }, 250L) }
-                } catch (e: Throwable) { LogStore.err("JoyApp:browserSkeleton", e) }
-            }
             override fun onActivityStopped(a: Activity) { if (started > 0) started--; if (started == 0) leftAt = android.os.SystemClock.elapsedRealtime() }
             override fun onActivityDestroyed(a: Activity) { if (alive > 0) alive--; if (alive == 0 && a.isFinishing) closed = true }
             override fun onActivityResumed(a: Activity) {}
