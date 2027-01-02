@@ -1,6 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- (v2371) دخول المتصفح: تلاشي + طلوع خفيف من غير ارتداد ولا تكبير -->
-<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/decelerate_cubic">
-    <alpha android:fromAlpha="0.0" android:toAlpha="1.0" android:duration="200"/>
-    <translate android:fromYDelta="2%p" android:toYDelta="0" android:duration="220"/>
-</set>
+<!-- (v2428) تلاشي بس: أي حركة للنافذة كانت بتحرّك الشريط السفلي معاها -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/decelerate_quad" android:fromAlpha="0.0" android:toAlpha="1.0" android:duration="180"/>
