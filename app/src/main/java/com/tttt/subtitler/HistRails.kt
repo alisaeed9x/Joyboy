@@ -43,13 +43,31 @@ object HistRails {
                 else -> goMain(when (n) { 0 -> "videos"; 1 -> "music"; 4 -> "youtube"; 7 -> "settings"; else -> "tasks" })
             }
         }
-        build(act, ui, th, { closeOverlay() }, { closeOverlay() }, { _, src, ref, title -> onOpen(src, ref, title) }, onNav) { root ->
-            overlay = java.lang.ref.WeakReference(root)
-            root.isClickable = true; root.fitsSystemWindows = true; 
-            content.addView(root, FrameLayout.LayoutParams(-1, -1))
-            root.requestApplyInsets()
-            root.startAnimation(android.view.animation.AnimationUtils.loadAnimation(act, R.anim.page_in_left))   // (v2371) نفس دخول HistActivity
-        }
+        // (v2436) السكلتون يظهر فورًا، والصفحة تتبني وراه؛ الشريط السفلي اللي تحت يفضل باين وثابت
+        val shell = FrameLayout(act).apply { fitsSystemWindows = true }
+        val skel = skeletonOver(shell, th, ui)
+        overlay = java.lang.ref.WeakReference(shell)
+        content.addView(shell, FrameLayout.LayoutParams(-1, -1))
+        shell.requestApplyInsets()
+        skel?.startAnimation(android.view.animation.AnimationUtils.loadAnimation(act, R.anim.page_in_left))
+        shell.postDelayed({
+            if (overlay?.get() !== shell || act.isFinishing || act.isDestroyed) return@postDelayed
+            try {
+                build(act, ui, th, { closeOverlay() }, { closeOverlay() }, { _, src, ref, title -> onOpen(src, ref, title) }, onNav) { root ->
+                    root.isClickable = true
+                    shell.addView(root, FrameLayout.LayoutParams(-1, -1))
+                    Skeleton.hide(skel)
+                }
+            } catch (e: Throwable) { LogStore.err("HistRails:showOver", e); closeOverlay() }
+        }, 200L)
+    }
+
+    /** (v2436) سكلتون فوق الصفحة كلها ما عدا مكان الشريط السفلي */
+    fun skeletonOver(host: FrameLayout, th: Theme, ui: Ui): View? {
+        val box = FrameLayout(host.context)
+        host.addView(box, FrameLayout.LayoutParams(-1, -1).apply { bottomMargin = ui.dp(84) })
+        Skeleton.show(box, 9, th.bg, th.card)
+        return box
     }
 
     /** (v2427) السجل صفحة فوق المتصفح بدل HistActivity؛ التشغيل بيروح لـMain زي ما كان */
