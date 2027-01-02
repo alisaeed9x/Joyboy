@@ -1,5 +1,39 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2430
+- `AllRail.kt` — أضاف: songStrip
+- `BottomNav.kt` — تعديل بره الدوال
+- `CastCache.kt` — عدّل: factory
+- `CastServer.kt` — أضاف: keepTail | عدّل: publish, publishMore
+- `DownloadsInside.kt` — أضاف: overBrowser | عدّل: close, show
+- `EngGroqPlug.kt` — تعديل بره الدوال
+- `EngineList.kt` — تعديل بره الدوال
+- `FtUi.kt` — أضاف: line, tile | عدّل: buildHome, buildRadar, buildReceive, homeMenu, paint | حذف: fillLive
+- `HistRails.kt` — أضاف: handleOnBackPressed, overBrowser
+- `JoyApp.kt` — عدّل: onCreate
+- `JoyboyBrowserBar.kt` — عدّل: buildBrowser, refresh, savedOrder
+- `LibraryUi.kt` — عدّل: neoSongRail, paintNeoBar, updateResume
+- `LinkBanner.kt` — أضاف: dp, install, message, onActivityCreated, onActivityDestroyed, onActivityPaused, onActivityResumed, onActivitySaveInstanceState, onActivityStarted, onActivityStopped, paint, run
+- `MediaOps.kt` — عدّل: step
+- `MirrorSend.kt` — أضاف: ask, fail, onActivityResult, onBind, onConfigurationChanged, onCreate, onDestroy, onRequestPermissionsResult, onStartCommand, push, screenSize, serve, startAudio, startCapture, startEncoder, startFg, stop, toggle
+- `MirrorShow.kt` — أضاف: audio, drain, feed, fit, onCreate, onStop, run, stopAll, surfaceChanged, surfaceCreated, surfaceDestroyed
+- `MusicService.kt` — أضاف: castLost | عدّل: around, openPlayer, run, toggleShuffle
+- `MusicUi.kt` — أضاف: go | عدّل: bigMsg, openNext, sendQueueToTv, showLyrics, tvQueueToggle
+- `PhoneLib.kt` — عدّل: send
+- `PlayTarget.kt` — عدّل: askWhere, askWhereClassic, install
+- `Player.kt` — أضاف: castWaitPhone | عدّل: buildPlayer, castRecoverOnce, onPositionDiscontinuity, tvTrPanel
+- `RemoteClient.kt` — أضاف: mirrorCmd, sendSideKeys | عدّل: loop, sendKeys
+- `TvHome.kt` — عدّل: builtinApps, runTarget, showHome, showTvSettings
+- `TvKeep.kt` — أضاف: addTransferListener, close, dir, fetch, file, getResponseHeaders, getUri, handle, id, load, local, note, open, read, row, showUi, swap, wants
+- `TvLink.kt` — عدّل: keys, musicCmd, route
+- `TvMiniPlay.kt` — أضاف: menu | عدّل: build
+- `TvModeFab.kt` — عدّل: enter
+- `TvMusicMenu.kt` — أضاف: button, controls, create, library, line, note, playLabel, repeatLabel, row, saved, show, shuffleLabel, songs, tvTracks
+- `TvSkinHomes.kt` — عدّل: launcherBand
+- `YtAgeLazy.kt` — عدّل: loop, want
+- `YtChannel.kt` — أضاف: gridAppend | عدّل: bindChan, fillMeta, loadMore, renderList
+- `YtMtFeed.kt` — تعديل بره الدوال
+
 ## v2416
 - `Player.kt` — عدّل: buildPlayer, onPlayerError, onPositionDiscontinuity
 
