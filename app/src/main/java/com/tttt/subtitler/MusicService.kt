@@ -77,7 +77,7 @@ object MusicEngine {
     private val rnd = java.util.Random()
     fun cycleMode(): Int { setMode((mode + 1) % 3); return mode }
     fun setMode(m: Int) { mode = m.coerceIn(0, 2); try { Cfg.put("music_mode", mode.toString()) } catch (_: Throwable) {}; changed() }
-    fun toggleShuffle(): Boolean { shuffle = !shuffle; pendingNext = -1; try { Cfg.put("music_shuffle", if (shuffle) "1" else "0") } catch (_: Throwable) {}; changed(); return shuffle }
+    fun toggleShuffle(): Boolean { shuffle = !shuffle; pendingNext = -1; if (shuffle) { history.clear(); played.clear(); current?.let { played.add(it.uri) } }; try { Cfg.put("music_shuffle", if (shuffle) "1" else "0") } catch (_: Throwable) {}; changed(); return shuffle }
 
     // (v200) سرعة التشغيل (الطبقة ثابتة) + مؤقت النوم (بعد X دقيقة بفيد تدريجي، أو لما الأغنية الحالية تخلص)
     @Volatile var speed = 1f; private set
