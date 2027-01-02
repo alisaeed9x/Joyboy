@@ -683,6 +683,7 @@ object RemoteClient {
         if (c != 200) return null
         val st = try { JSONObject(t).optJSONObject("st") } catch (_: Exception) { null }
         val w = st?.optInt("want") ?: 0   // التلفزيون طالب التالي/السابق
+        if (st != null) TvQueue.tvShuffle = st.optBoolean("shuffle")   // (v2431) عشوائي التلفزيون بيوصل للموبايل
         if (w != 0) TvQueue.remoteStep(w)
         return st
     }

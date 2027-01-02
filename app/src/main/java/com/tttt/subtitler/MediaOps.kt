@@ -396,11 +396,17 @@ object TvQueue {
         playCur(act)
     }
 
+    @Volatile var tvShuffle = false
+    private val shuffled = HashSet<String>()   // (v2431) اللي اتشغّل في اللفة دي: ما يتكررش لحد ما يخلصوا
     fun step(act: Activity, d: Int) {
         if (items.isEmpty()) return
         // (v2430) قايمة موسيقى على التلفزيون والعشوائي شغّال: التالي عشوائي مش بالترتيب
-        idx = if (MusicEngine.shuffle && how == "audio" && d > 0 && items.size > 2) (idx + 1 + java.util.Random().nextInt(items.size - 1)) % items.size
-              else (((idx + d) % items.size) + items.size) % items.size
+        idx = if ((MusicEngine.shuffle || tvShuffle) && how == "audio" && d > 0 && items.size > 1) {
+            items.getOrNull(idx)?.let { shuffled.add(it.uri) }
+            var pool = items.indices.filter { it != idx && items[it].uri !in shuffled }
+            if (pool.isEmpty()) { shuffled.clear(); pool = items.indices.filter { it != idx } }
+            pool.random()
+        } else (((idx + d) % items.size) + items.size) % items.size
         playCur(act)
     }
 

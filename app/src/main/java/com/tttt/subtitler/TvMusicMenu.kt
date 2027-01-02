@@ -116,27 +116,47 @@ object TvMusicMenu {
         w.show()
     }
 
-    /** كل الموسيقى: قوايمي، وبعدين فولدرات التلفزيون، وبعدين فولدرات الموبايل */
-    fun library(a: Activity, ask: Boolean = true) {
-        val w = Win(a, "🎵 قائمة الموسيقى", 420)
+    /** (v2431 — طلب علي) كل الموسيقى بتابات زي صفحة موسيقى الموبايل: الأغاني · الفولدرات · الفنانين · قوايمي */
+    fun library(a: Activity, ask: Boolean = true, tab: Int = 0) {
+        val w = Win(a, "🎵 قائمة الموسيقى", 520)
         val tv = tvTracks(a)
         val phone = TvAudio.lib
-        for ((name, list) in saved(tv, phone)) w.line("⭐ $name (${list.size})") { songs(a, name, list) }
-        for ((name, list) in tv.groupBy { it.folderName }) w.line("📺 $name (${list.size})") { songs(a, "📺 $name", list) }
-        for ((name, list) in phone.groupBy { it.folderName }) w.line("📱 $name (${list.size})") { songs(a, "📱 $name", list) }
-        // (v2431 — طلب علي) أغاني الموبايل بتتجاب لوحدها من غير زرار
-        if (ask && phone.isEmpty() && TvLink.phoneOn()) {
-            TvAudio.onLib = { if (w.d.isShowing && !a.isDestroyed) { w.d.dismiss(); library(a, false) } }
-            TvAudio.wantLib = true
-            w.note("⏳ بجيب أغاني الموبايل…")
-        } else if (phone.isEmpty()) {
-            if (TvLink.phoneOn()) w.line("📱 هات أغاني الموبايل") {
-                TvAudio.onLib = { if (w.d.isShowing && !a.isDestroyed) { w.d.dismiss(); library(a, false) } }
-                TvAudio.wantLib = true
-                Notice.show(a, "⏳ بجيب أغاني الموبايل…", 2500L)
-            } else w.note("📱 الموبايل مش متصل")
+        val all = tv.map { it to "📺 " } + phone.map { it to "📱 " }
+        val tabs = listOf("🎵 الأغاني", "📁 الفولدرات", "🎤 الفنانين", "⭐ قوايمي")
+        w.row(*tabs.mapIndexed { i, n ->
+            w.button((if (i == tab) "● " else "") + n, i == tab) { if (i != tab) { w.d.dismiss(); library(a, false, i) } }
+        }.toTypedArray())
+        fun group(name: String, list: List<Track>) = w.line("$name (${list.size})") { songs(a, name, list) }
+        when (tab) {
+            0 -> {
+                val sorted = all.sortedBy { it.first.title.lowercase() }
+                val list = sorted.map { it.first }
+                sorted.take(400).forEachIndexed { i, (t, src) ->
+                    w.line(src + t.title + if (t.artist.isNotBlank()) " — " + t.artist else "") { w.d.dismiss(); TvAudio.set("", ""); MusicEngine.play(a, list, i) }
+                }
+                if (list.size > 400) w.note("… و ${list.size - 400} كمان: افتحهم من الفولدرات أو الفنانين")
+            }
+            1 -> {
+                for ((name, list) in tv.groupBy { it.folderName }) group("📺 $name", list)
+                for ((name, list) in phone.groupBy { it.folderName }) group("📱 $name", list)
+            }
+            2 -> for ((name, list) in all.map { it.first }.groupBy { it.artist.ifBlank { "فنان غير معروف" } }.toSortedMap()) group("🎤 $name", list)
+            else -> {
+                val mine = saved(tv, phone)
+                for ((name, list) in mine) group("⭐ $name", list)
+                if (mine.isEmpty()) w.note("مفيش قوايم لسه")
+                w.line("➕ إنشاء قائمة") { w.d.dismiss(); create(a) }
+            }
         }
-        if (tv.isEmpty() && phone.isEmpty() && !TvLink.phoneOn()) w.note("مفيش أغاني على التلفزيون")
+        // أغاني الموبايل بتتجاب لوحدها
+        if (phone.isEmpty() && TvLink.phoneOn()) {
+            if (ask) {
+                TvAudio.onLib = { if (w.d.isShowing && !a.isDestroyed) { w.d.dismiss(); library(a, false, tab) } }
+                TvAudio.wantLib = true
+                w.note("⏳ بجيب أغاني الموبايل…")
+            } else w.line("📱 هات أغاني الموبايل") { w.d.dismiss(); library(a, true, tab) }
+        } else if (phone.isEmpty()) w.note("📱 الموبايل مش متصل")
+        if (all.isEmpty()) w.note("مفيش أغاني")
         w.show()
     }
 
